@@ -78,3 +78,18 @@ test('isolation: the other person sees none of it, and delete wipes game tables'
   const g = (await call('/api/game', 'GET', null, T2)).json; assert.equal(g.bosses.length, 0); assert.equal(g.capsules.length, 0); assert.ok(g.level.xp < 100);
   await call('/api/account', 'DELETE'); for (const t of ['xp_events', 'game', 'debt_peaks', 'capsules', 'budgets']) assert.equal(db.prepare(`SELECT count(*) c FROM ${t} WHERE user_id=?`).get(ME).c, 0, t);
 });
+test('sample data loads into an empty profile, refuses a full one, and clears', async () => {
+  const t = (await call('/api/signup', 'POST', { name: 'Demo', password: 'demo-long-password' }, null)).json.token;
+  const r = await call('/api/demo', 'POST', null, t); assert.equal(r.status, 200); assert.ok(r.json.state.transactionCount > 200); assert.equal(r.json.state.debts.length, 3);
+  assert.equal(r.json.state.onboarding.every(x => x.done), true, 'sample covers every setup step');
+  const pd = (await call('/api/payday', 'GET', null, t)).json; assert.ok(pd.plans.length > 0);
+  const g = (await call('/api/game', 'GET', null, t)).json; assert.equal(g.bosses.length, 3); assert.notEqual(g.weather.sky, 'fog'); assert.ok(g.mri.overall != null);
+  assert.equal((await call('/api/demo', 'POST', null, t)).status, 409);
+  const c = await call('/api/demo', 'DELETE', null, t); assert.equal(c.json.state.transactionCount, 0); assert.equal(c.json.state.debts.length, 0);
+});
+test('clearing sample data takes back the XP the sample earned (setup, bosses...) but keeps personal XP', async () => {
+  const t = (await call('/api/signup', 'POST', { name: 'Demo2', password: 'demo-long-password' }, null)).json.token;
+  await call('/api/game/lesson', 'POST', { id: 'apr' }, t); const before = (await call('/api/game', 'GET', null, t)).json.level.xp;
+  await call('/api/demo', 'POST', null, t); const mid = (await call('/api/game', 'GET', null, t)).json.level.xp; assert.ok(mid > before + 300);
+  await call('/api/demo', 'DELETE', null, t); const g = (await call('/api/game', 'GET', null, t)).json; assert.ok(g.recent.some(e => e.key === 'lesson:apr')); assert.ok(!g.recent.some(e => e.key.startsWith('setup:'))); assert.ok(g.keys.balance >= 0);
+});

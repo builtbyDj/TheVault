@@ -184,7 +184,6 @@ function bosses({ debtRows, peaks, payoffDates, order, today }) {
     const defeated = peak > 0 && hp <= 0.005;
     const tips = [];
     if (apr == null) tips.push('Reveal its weakness: enter the APR from your statement.');
-    else if (attack > 0) tips.push(`It costs you about ${money(attack)} in interest every month.`);
     if (d.card_limit) { const u = Math.round(hp / d.card_limit * 100); tips.push(`Utilization ${u}%.${u > 30 && d.closing_day ? ` Paying before day ${d.closing_day} (statement closing) helps your credit report most.` : ''}`); }
     if (d.promo_ends) tips.push(`Promo rate ends ${d.promo_ends}.`);
     return { id: d.id, name: d.name, kind: kind[1], icon: kind[2], seed: h, hp: r2(hp), maxHp: r2(peak), hpPct: peak > 0 ? Math.round(hp / peak * 100) : 100, damage: r2(peak - hp), attack, apr,
@@ -271,7 +270,7 @@ function lifeSim(ev, params, s) {
   const prepMonths = shortBy > 0 && sur > 0 ? Math.ceil(shortBy / sur) : null;
   const steps = [];
   if (shortBy > 0) steps.push(prepMonths ? `Build ${money(shortBy)} more first - about ${prepMonths} month${prepMonths === 1 ? '' : 's'} at your current ${money(sur)}/month surplus.` : `You would be ${money(shortBy)} short. Your current numbers have no monthly surplus to save it from, so income or costs must change first.`);
-  if (newSurplus < 0) steps.push(`Afterwards your months would run ${money(-newSurplus)} short${runway != null ? `; savings would last about ${runway} months` : ''}. Plan which costs change before it happens.`);
+  if (newSurplus < 0) steps.push(`Afterwards your months would run ${money(-newSurplus)} short${runway ? `; savings would last about ${runway} months` : runway === 0 ? ' and your savings would already be used up' : ''}. Plan which costs change before it happens.`);
   if (newSurplus > sur) steps.push(`That frees ${money(newSurplus - sur)}/month. Decide its job now (debt, buffer, goal) so it doesn't disappear.`);
   if (ev === 'job_loss') steps.push('Apply for unemployment the first week, call lenders about hardship programs before you miss a payment, and pause extra debt payments - minimums only.');
   if (ev === 'baby') steps.push('Check your employer\'s parental leave and add the baby to health insurance within 30 days of birth (a special enrollment window).');

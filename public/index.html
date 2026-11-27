@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The Vault</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>The Vault</title><meta name="theme-color" content="#5F3DEB"><link rel="stylesheet" href="vault.css"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="The Vault">
 <style>
 :root{--p:#7B5CFA;--p2:#5F3DEB;--soft:#EFEAFF;--bg:#F5F4FB;--ink:#1c1b2e;--mut:#6b6a80;--ok:#1f9e82;--warn:#e07b2f;--bad:#d9406f;--card:#fff}
 *{box-sizing:border-box}body{margin:0;font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,Segoe UI,sans-serif;background:var(--bg);color:var(--ink)}
@@ -51,7 +51,7 @@ function spend(){const c=S.categoryMonthlyAvg;const e=Object.entries(c).sort((a,
  let h=`<div class="card"><h3>Where it goes (monthly avg)</h3>${e.map(([k,v])=>`<div class="row"><span style="width:120px">${esc(k)}</span><div class="bar" style="flex:1"><i style="width:${v/mx*100}%"></i></div><b>${$$(v)}</b></div>`).join('')||'<p class="mut">Upload statements first.</p>'}</div>`;
  if(S.recurring.length)h+=`<div class="card"><h3>Recurring charges detected</h3>${S.recurring.map(r=>`<div class="row"><span>${esc(r.name)}</span><b>${$$(r.avgAmount)}</b></div>`).join('')}<div class="note">Only charges seen in 3+ months at a steady amount are called recurring.</div></div>`;
  return h+`<div class="card"><h3>Recent transactions</h3><div id="txs" class="mut">Loading…</div></div>`}
-async function loadTx(){const r=await api('/api/transactions');const el=$('#txs');if(!el)return;const cats=['Income','Groceries','Dining','Gas','Shopping','Phone/Internet','Insurance','Subscriptions','Debt payment','Car loan','Refund','Savings transfer','Other'];
+async function loadTx(){const r=await api('/api/transactions');const el=$('#txs');if(!el)return;const cats=['Income','Housing','Utilities','Groceries','Dining','Gas','Shopping','Phone/Internet','Insurance','Subscriptions','Debt payment','Car loan','Refund','Savings transfer','Other'];
  el.innerHTML=r.j.slice(0,60).map(t=>`<div class="row"><div><div>${esc(t.description.slice(0,34))}</div><div class="mut">${t.date}</div></div><div style="text-align:right"><b class="${t.amount<0?'':'pos'}">${$$(t.amount)}</b><br><select style="width:130px;font-size:12px;padding:3px" onchange="recat(${t.id},this.value)">${cats.map(c=>`<option ${c===t.category?'selected':''}>${c}</option>`).join('')}</select></div></div>`).join('')}
 async function recat(id,c){const r=await api('/api/transactions/recategorize','POST',{id,category:c});S=r.j}
 function plan(){const s=S;const P=k=>s.profile[k]||{};
@@ -247,5 +247,4 @@ function render(){const n=$('#nav');if(!T){n.style.display='none';$('#app').inne
  n.style.display='flex';n.innerHTML=TABS.map(([k,ic,l])=>`<a class="${tab===k||(k==='more'&&SUB.includes(tab))?'on':''}" onclick="tab='${k}';render()"><span class="ic">${ic}</span>${l}</a>`).join('');
  $('#app').innerHTML=(SUB.includes(tab)?`<a class="chip" onclick="tab='more';render()">‹ More</a>`:'')+{home,payday,debt,future,coach:coachTab,more,insights,spend,plan,docs,council,priv}[tab]();
  if(tab==='spend')loadTx();if(tab==='docs')loadDocs();if(tab==='priv')loadAud()}
-render();
-</script></body></html>
+</script><script src="avatar.js"></script><script src="vault-ui.js"></script></body></html>

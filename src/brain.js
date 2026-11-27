@@ -20,7 +20,13 @@ function compute(db, uid, asOf = new Date().toISOString().slice(0, 10)) {
   const cats = E.categoryTotals(txs); const catAvg = Object.fromEntries(Object.entries(cats).map(([k, v]) => [k, E.r2(v / monthsN)]));
   const debtMin = E.r2(debts.reduce((s, d) => s + (d.min_payment || 0), 0));
   const billTotal = E.r2(bills.reduce((s, b) => s + b.amount, 0));
-  const flexAvg = E.r2(['Groceries', 'Dining', 'Gas', 'Shopping', 'Subscriptions', 'Other', 'Cash App (unclassified)'].reduce((s, k) => s + (catAvg[k] || 0), 0));
+  // A bill you entered is already counted once as a fixed cost. Payments that match it (same name word, or the same
+  // amount within 2%) are left out of "flexible" spending so rent paid from checking is not counted twice.
+  const billWords = bills.map(b => ({ amt: b.amount, words: String(b.name || '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length >= 4 && !['bill', 'payment', 'monthly'].includes(w)) }));
+  const isBillPayment = t => t.amount < 0 && billWords.some(b => b.words.some(w => t.description.toLowerCase().includes(w)) || (b.amt > 20 && Math.abs(-t.amount - b.amt) <= b.amt * 0.02));
+  const flexCats = ['Groceries', 'Dining', 'Gas', 'Shopping', 'Subscriptions', 'Other', 'Cash App (unclassified)'];
+  const flexTx = txs.filter(t => flexCats.includes(t.category) && months.includes(t.date.slice(0, 7)) && !isBillPayment(t));
+  const flexAvg = E.r2(flexTx.reduce((s, t) => s - t.amount, 0) / monthsN);
   const outAvg = E.r2(txs.filter(t => t.amount < 0 && t.category !== 'Savings transfer' && months.includes(t.date.slice(0, 7))).reduce((a, t) => a - t.amount, 0) / monthsN);
   const observed = months.length ? { incomeAvg: income.avg, outflowAvg: outAvg, netAvg: E.r2(income.avg - outAvg), months: months.length } : null;
   const flow = incomeMonthly == null || !bills.length ? null : E.monthlyCashFlow({ incomeMonthly, bills, debtMinimums: debtMin, flexibleSpend: flexAvg });

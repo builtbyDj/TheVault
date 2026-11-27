@@ -2,7 +2,7 @@
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const TR = require('./transform'), L = require('./learn'), X = require('./extract'), I = require('./intel'), DB = require('./debt'), PD = require('./payday'), E = require('./engine');
 const D = require('./db'), { compute } = require('./brain'), { parseStatement, categorize } = require('./parse');
-const G = require('./game'), CSV = require('./csv');
+const G = require('./game'), CSV = require('./csv'), SAMPLE = require('./sample');
 const MODEL = (typeof process !== 'undefined' && process.env && process.env.VAULT_MODEL) || 'claude-opus-5-5';
 const envKey = () => (typeof process !== 'undefined' && process.env && process.env.ANTHROPIC_API_KEY) || null;
 // One Claude call. Numbers always come from the engines; the model only explains them.
@@ -147,7 +147,7 @@ function createApp(db) {
     const qs = G.quests({ week, today, debtRows: st.debts, plans: c.plans, bills: st.bills, events: weekEvents, quizTaken, negotiables: I.negotiables(negItems), negotiated: !!db.prepare('SELECT 1 FROM negotiations WHERE user_id=? LIMIT 1').get(uid), capsules: !!db.prepare('SELECT 1 FROM capsules WHERE user_id=? LIMIT 1').get(uid), avatarSet: !!(u && u.avatar), goals: st.goals });
     for (const q of qs) if (q.done) award(uid, 'quest', week + ':' + q.id, [q.xp, q.keys, 'Quest: ' + q.title]);
     streak = G.streak(actDates(), today);
-    const tot = xpTotals(uid), lv = G.levelInfo(tot.xp), gr = gameRow(uid); const keys = { earned: tot.keys + (lv.level - 1), spent: gr.keysSpent }; keys.balance = keys.earned - keys.spent;
+    const tot = xpTotals(uid), lv = G.levelInfo(tot.xp), gr = gameRow(uid); const keys = { earned: tot.keys + (lv.level - 1), spent: gr.keysSpent }; keys.balance = Math.max(0, keys.earned - keys.spent);
     const qr = db.prepare('SELECT overall FROM quiz_results WHERE user_id=? ORDER BY id DESC LIMIT 1').get(uid);
     const unl = G.unlocks({ level: lv.level, streakBest: streak.best, saved: savingsNow, emergencyMonths: c.emergencyMonths, bossesDefeated: bosses.filter(b => b.defeated).length, quizTaken });
     const deadlines = I.deadlines({ bills: st.bills, debts: st.debts, custom: db.prepare('SELECT * FROM deadlines WHERE user_id=?').all(uid), today, days: 21 });
@@ -472,6 +472,25 @@ function createApp(db) {
     }
     if (p === '/api/budgets' && m === 'POST') { const b = await body(req); const amt = Number(b.amount); if (!b.category || !(amt >= 0)) return json(res, 400, { error: 'Pick a category and an amount.' }); db.prepare('INSERT INTO budgets(user_id,category,amount) VALUES(?,?,?) ON CONFLICT(user_id,category) DO UPDATE SET amount=excluded.amount').run(uid, String(b.category).slice(0, 40), amt); award(uid, 'budget', String(b.category).slice(0, 40)); return json(res, 200, { ok: true }); }
     if (p === '/api/budgets' && m === 'DELETE') { const cat = url.searchParams.get('category'); db.prepare('DELETE FROM budgets WHERE user_id=? AND category=?').run(uid, cat); return json(res, 200, { ok: true }); }
+    // ---------------- sample data (made-up person) ----------------
+    if (p === '/api/demo' && m === 'POST') {
+      if (db.prepare('SELECT 1 FROM transactions WHERE user_id=? LIMIT 1').get(uid) || db.prepare('SELECT 1 FROM debts WHERE user_id=? LIMIT 1').get(uid)) return json(res, 409, { error: 'This profile already has data. Sample data can only be loaded into an empty profile.' });
+      const now = new Date(); let bal = 180.25; SAMPLE.reseed(424242);
+      for (let k = 4; k >= 1; k--) { const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - k, 1)); const r = SAMPLE.month(d.getUTCFullYear(), d.getUTCMonth() + 1, bal, { payDays: [1, 15], pay: [1460, 1510], cashOut: 2, counts: [['Groceries', 6], ['Dining', 12], ['Gas', 5], ['Shopping', 4]] }); bal = r.ending;
+        const e = D.encrypt(a.dek, Buffer.from(r.text)); const dr = db.prepare('INSERT INTO documents(user_id,name,mime,iv,tag,data,sha,created) VALUES(?,?,?,?,?,?,?,?)').run(uid, `sample-${d.toISOString().slice(0, 7)}.txt`, 'text/plain', e.iv, e.tag, e.data, crypto.randomBytes(8).toString('hex'), new Date().toISOString()); ingestText(uid, Number(dr.lastInsertRowid), r.text); }
+      const P = (k, v) => setProfile(uid, k, v, 'verified', 'sample data'); const td = todayStr(); const nextPay = td.slice(8) < '15' ? td.slice(0, 8) + '15' : PD.addDays(td.slice(0, 8) + '28', 7).slice(0, 8) + '01';
+      P('sample_data', 'true'); P('pay_schedule', 'semi-monthly'); P('pay_days', '1,15'); P('paycheck_amount', 1480); P('next_payday', nextPay); P('emergency_saved', 140); P('checking_balance', 85); P('disc_stability', 'stable'); P('disc_protected', 'Subscriptions'); P('salary_annual', 34000); P('k401_pct', 2); P('match_cap_pct', 4); P('match_rate_pct', 50);
+      for (const [n, amt, dd] of [['Rent', 1050, 1], ['Comcast internet', 70.58, 6], ['Verizon phone', 85, 9], ['City Utilities', 110, 12], ['Progressive insurance', 142.3, 14], ['Netflix', 15.49, 15], ['Spotify', 11.99, 20]]) db.prepare("INSERT INTO bills(user_id,name,amount,due_day,prov) VALUES(?,?,?,?,'verified')").run(uid, n, amt, dd);
+      for (const [n, b2, apr, mn, lim, dd, cl] of [['Capital One', 1840, 29.99, 55, 2500, 22, 18], ['Credit One', 640, 28.24, 35, 700, 24, 20], ['VW Credit (car)', 14200, 7.9, 292, null, 18, null]]) db.prepare("INSERT INTO debts(user_id,name,balance,apr,min_payment,card_limit,due_day,closing_day,prov_balance,prov_apr) VALUES(?,?,?,?,?,?,?,?,'verified','verified')").run(uid, n, b2, apr, mn, lim, dd, cl);
+      for (const [n, t, sv, dt] of [['Emergency fund', 1000, 140, null], ['Beach trip', 600, 60, PD.addDays(td, 200)]]) db.prepare('INSERT INTO goals(user_id,name,target,saved,target_date) VALUES(?,?,?,?,?)').run(uid, n, t, sv, dt);
+      D.audit(db, uid, 'sample_loaded'); return json(res, 200, { ok: true, state: snapshot(uid) });
+    }
+    if (p === '/api/demo' && m === 'DELETE') {
+      const since = (db.prepare("SELECT updated FROM profile WHERE user_id=? AND key='sample_data'").get(uid) || {}).updated;
+      if (since) db.prepare("DELETE FROM xp_events WHERE user_id=? AND ts>=? AND (key LIKE 'setup:%' OR key LIKE 'apr:%' OR key LIKE 'ach:%' OR key LIKE 'boss:%' OR key LIKE 'goal:%' OR key LIKE 'paydown:%' OR key LIKE 'saved:%' OR key LIKE 'upload:%' OR key LIKE 'quest:%' OR key LIKE 'payday%' OR key LIKE 'contribute:%' OR key LIKE 'strategy%' OR key LIKE 'streak:%')").run(uid, since);
+      for (const t of ['transactions', 'documents', 'debts', 'bills', 'goals', 'paychecks', 'profile', 'baselines', 'snapshots', 'debt_peaks', 'achievements', 'challenges', 'budgets', 'income_entries', 'invoices', 'deadlines', 'negotiations']) db.prepare(`DELETE FROM ${t} WHERE user_id=?`).run(uid);
+      D.audit(db, uid, 'sample_cleared'); return json(res, 200, { ok: true, state: snapshot(uid) });
+    }
     // ---------------- restore from an export / backup ----------------
     if (p === '/api/import' && m === 'POST') {
       const b = await body(req); const d = b.data; if (!d || d.vault !== 'export' || !Array.isArray(d.transactions)) return json(res, 400, { error: 'That is not a Vault export or backup file.' });
@@ -493,13 +512,12 @@ function createApp(db) {
     try {
       const url = new URL(req.url, 'http://x');
       if (url.pathname.startsWith('/api/')) return await api(req, res, url);
-      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer', 'content-security-policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdn.jsdelivr.net; img-src 'self' data: blob:; connect-src 'self' https://cdn.jsdelivr.net https://tessdata.projectnaptha.com" });
       const file = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
-      if (!/^[a-z0-9._-]+$/i.test(file) || !fs.existsSync(path.join(__dirname, '..', 'public', file))) { res.writeHead(404); return res.end('Not found'); }
-      const type = { html: 'text/html; charset=utf-8', js: 'text/javascript', json: 'application/json', png: 'image/png', svg: 'image/svg+xml', webmanifest: 'application/manifest+json' }[file.split('.').pop()] || 'application/octet-stream';
-      if (!/html/.test(type)) res.setHeader('content-type', type);
+      if (!/^[a-z0-9._-]+$/i.test(file) || !fs.existsSync(path.join(__dirname, '..', 'public', file))) { res.writeHead(404, { 'content-type': 'text/plain' }); return res.end('Not found'); }
+      const type = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json', png: 'image/png', svg: 'image/svg+xml', webmanifest: 'application/manifest+json' }[file.split('.').pop()] || 'application/octet-stream';
+      res.writeHead(200, { 'content-type': type, 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer', 'cache-control': 'no-cache', 'content-security-policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdn.jsdelivr.net; img-src 'self' data: blob:; connect-src 'self' https://cdn.jsdelivr.net https://tessdata.projectnaptha.com" });
       res.end(fs.readFileSync(path.join(__dirname, '..', 'public', file)));
-    } catch (e) { if (typeof process !== 'undefined' && process.env && process.env.VAULT_DEBUG) console.error(e); json(res, 500, { error: 'Server error' }); }
+    } catch (e) { if (typeof process !== 'undefined' && process.env && process.env.VAULT_DEBUG) console.error(e); if (!res.headersSent) json(res, 500, { error: 'Server error' }); else res.end(); }
   }
   const server = http.createServer(handle);
   return { server, sessions, handle, db };

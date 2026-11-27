@@ -34,7 +34,7 @@ test('bosses: HP from peak balance, attack = monthly interest, defeat at zero', 
   const b = G.bosses({ debtRows: [{ id: 1, name: 'Card A', balance: 3000, apr: 29.99, card_limit: 5000, closing_day: 20 }, { id: 2, name: 'Loan', balance: 0, apr: 8 }, { id: 3, name: 'Mystery', balance: 400, apr: null }], peaks: [{ debt_id: 1, peak: 4000 }, { debt_id: 2, peak: 900 }], order: ['Card A', 'Mystery'], today: '2026-11-27' });
   const a = b.find(x => x.id === 1); assert.equal(a.maxHp, 4000); assert.equal(a.hpPct, 75); assert.equal(a.damage, 1000); assert.equal(a.attack, 74.97); assert.equal(a.kind, 'Dragon'); assert.equal(a.target, true);
   assert.equal(b.find(x => x.id === 2).defeated, true); assert.equal(b[b.length - 1].id, 2, 'defeated bosses sort last');
-  assert.equal(b.find(x => x.id === 3).kind, 'Mystery'); assert.ok(b.find(x => x.id === 3).tips[0].includes('APR'));
+  assert.equal(b.find(x => x.id === 3).kind, 'Mystery'); assert.ok(b.find(x => x.id === 3).tips[0].includes('APR')); assert.ok(!a.tips.some(t => t.includes('interest every month')), 'attack already shows interest');
 });
 test('weather: shortfall -> storm, covered -> sunny with daily allowance, no plan -> fog', () => {
   const plan = (d, status, personal) => ({ payDate: d, status, unfunded: status === 'shortfall' ? [{ short: 120 }] : [], lines: [{ kind: 'personal', amount: personal }] });

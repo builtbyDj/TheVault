@@ -86,7 +86,7 @@ function spendingPatterns(txs, protectedCats = []) {
   const months = new Set(spend.map(t => t.date.slice(0, 7))).size || 1; const tot = -sum(spend.map(t => t.amount));
   const conv = spend.filter(t => /Dining/.test(t.category) || /uber|doordash|grubhub|eats|starbucks|dunkin/i.test(t.description)); const small = spend.filter(t => t.amount > -15);
   const days = {}; for (const t of spend) (days[t.date + '|' + t.category] ||= []).push(t);
-  const impulse = Object.values(days).filter(a => a.length >= 3 && !['Gas', 'Groceries', 'Income', 'Debt payment', 'Car loan', 'Insurance', 'Utilities', 'Phone/Internet', 'Cash App (unclassified)', 'Other deposit'].includes(a[0].category)).map(a => ({ date: a[0].date, category: a[0].category, count: a.length, total: r2(-sum(a.map(x => x.amount))) }));
+  const impulse = Object.values(days).filter(a => a.length >= 3 && !['Gas', 'Groceries', 'Income', 'Debt payment', 'Car loan', 'Insurance', 'Utilities', 'Housing', 'Phone/Internet', 'Cash App (unclassified)', 'Other deposit'].includes(a[0].category)).map(a => ({ date: a[0].date, category: a[0].category, count: a.length, total: r2(-sum(a.map(x => x.amount))) }));
   const incomeDates = [...new Set(txs.filter(t => t.category === 'Income' && t.amount > 0).map(t => t.date))];
   const near = spend.filter(t => incomeDates.some(d => { const k = daysBetween(d, t.date); return k >= 0 && k <= 2; })); const paydayShare = r2(-sum(near.map(t => t.amount)) / tot * 100);
   const wk = spend.filter(t => { const d = new Date(t.date + 'T00:00:00Z').getUTCDay(); return d === 0 || d === 5 || d === 6; }); const weekendShare = r2(-sum(wk.map(t => t.amount)) / tot * 100);
