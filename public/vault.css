@@ -68,3 +68,6 @@
 .lock-note{font-size:11px;color:var(--mut)}
 .heat{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.heat i{aspect-ratio:1;border-radius:6px;background:var(--soft);display:block}
 .wrap{display:grid;grid-template-columns:1fr 1fr;gap:10px}.wrap div{background:var(--soft);border-radius:16px;padding:12px;text-align:center}.wrap b{display:block;font:600 24px Fraunces,Georgia,serif}
+.toast{pointer-events:none}
+main{padding-bottom:calc(130px + env(safe-area-inset-bottom))!important}
+nav{padding-bottom:calc(12px + env(safe-area-inset-bottom))!important;z-index:50}

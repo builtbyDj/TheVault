@@ -244,7 +244,7 @@ function coachX() { if (!GM) loadGM(); return coachTab(); }
 const _docs = docs;
 function docsX() {
   return `<div class="card"><h3>Try it with sample data</h3><div class="mut">Not ready to add your own statements? Load four months of made-up data (a sample person with a car loan, two cards and rent) and click around. Clear it any time.</div><button class="ghost" onclick="loadSample()">Load sample data</button></div>` +
-    _docs().replace('accept=".pdf,.txt,.csv"', 'accept=".pdf,.txt,.csv,image/*"').replace('Bank statements (Chime format), credit-card statements and paystubs are read; anything else is stored encrypted only. PDF or text.', 'Chime statements, any bank\'s CSV export, credit-card statements, paystubs and screenshots of them. PDF, CSV, text or image.');
+    _docs().replace('accept=".pdf,.txt,.csv"', 'accept=".pdf,.txt,.csv,image/*"').replace('Bank statements (Chime format), credit-card statements and paystubs are read; anything else is stored encrypted only. PDF or text.', 'Chime statements, any bank\'s CSV export, credit-card statements, paystubs and screenshots of them. PDF, CSV, text or image.').replace('Parsed on the server', LOCAL ? 'Read right here on your device (nothing is uploaded anywhere)' : 'Read on your computer');
 }
 async function fileText(f) {
   if (/\.(csv|txt)$/i.test(f.name) || /^text\//.test(f.type)) return await f.text();
@@ -254,8 +254,9 @@ async function fileText(f) {
 }
 async function ocr(f) {
   try {
-    if (!window.Tesseract) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js'; s.onload = ok; s.onerror = () => no(new Error('Could not download the text reader.')); document.head.appendChild(s); });
-    const r = await window.Tesseract.recognize(f, 'eng'); return r.data.text;
+    const base = window.VAULT_OCR ? new URL(window.VAULT_OCR, document.baseURI).href : null; // self-hosted in the browser edition
+    if (!window.Tesseract) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = base ? base + 'tesseract.min.js' : 'https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js'; s.onload = ok; s.onerror = () => no(new Error('Could not load the text reader.')); document.head.appendChild(s); });
+    const r = await window.Tesseract.recognize(f, 'eng', base ? { workerPath: base + 'worker.min.js', corePath: base.replace(/\/$/, ''), langPath: base.replace(/\/$/, '') } : {}); return r.data.text;
   } catch (e) { toast('Could not read the image here: ' + esc(e.message) + ' Type the numbers on the Plan tab instead.', 6000); return ''; }
 }
 upload = async function () {

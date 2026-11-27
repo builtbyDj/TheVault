@@ -74,3 +74,7 @@ test('CSV import: single amount, debit/credit columns, quoted commas, bad rows s
   assert.equal(CSV.looksLikeCsv('Date,Description,Amount\n2026-10-01,x,1'), true); assert.equal(CSV.looksLikeCsv('hello world'), false);
   assert.equal(CSV.toNum('($12.50)'), -12.5); assert.equal(CSV.parseCsv('Foo,Bar\n1,2').error.length > 0, true);
 });
+test('weather before the first planned paycheck warns about a short one', () => {
+  const w = G.weather({ today: '2026-11-27', plans: [{ payDate: '2026-12-01', status: 'shortfall', unfunded: [{ short: 75 }], lines: [] }], deadlines: [] });
+  assert.equal(w.sky, 'rain'); assert.ok(w.headline.includes('$75.00'));
+});

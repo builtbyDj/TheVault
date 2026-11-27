@@ -7,7 +7,7 @@ function parseStatement(text) {
   const begin = text.match(/Beginning balance on [^\n]*?(-?\$[\d,]+\.\d\d)/);
   const end = text.match(/Ending balance on [^\n]*?(-?\$[\d,]+\.\d\d)/);
   const txs = [];
-  const re = /^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(.+?)\s{2,}([A-Za-z][A-Za-z ]*?)\s{2,}(-?\$[\d,]+\.\d\d)\s+(-?\$[\d,]+\.\d\d)/;
+  const re = /^\s*(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(.+?)\s{2,}([A-Za-z][A-Za-z ]*?)\s{2,}(-?\$[\d,]+\.\d\d)\s+(-?\$[\d,]+\.\d\d)/;
   for (let i = 0; i < lines.length; i++) {
     const m = lines[i].match(re);
     if (!m) continue;
