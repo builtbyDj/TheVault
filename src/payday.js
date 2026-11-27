@@ -137,7 +137,10 @@ function actionList(plan) {
   for (const l of L.filter(x => ['essential'].includes(x.kind))) acts.push(`Budget $${l.amount.toFixed(2)} for ${l.name} until ${plan.windowEnd}.`);
   for (const l of L.filter(x => ['emergency', 'extra_debt', 'goal'].includes(x.kind))) acts.push(`Move $${l.amount.toFixed(2)}: ${l.name}.`);
   const p = L.find(x => x.kind === 'personal'); if (p) acts.push(`You can spend up to $${p.amount.toFixed(2)} on whatever you want before ${plan.windowEnd}.`);
-  for (const u of plan.unfunded) acts.push(`NOT COVERED: ${u.name} is short $${u.short.toFixed(2)}. Contact the biller before the due date or find income; do not borrow to cover it blindly.`);
+  for (const u of plan.unfunded) {
+    const ess = plan.lines.some(l => l.name === u.name && l.kind === 'essential');
+    acts.push(ess ? `NOT COVERED: ${u.name} is short $${u.short.toFixed(2)}. Stretch what you have until the next check (pantry meals, combine trips); local food and gas help is listed at 211.org. Avoid payday loans for this.` : `NOT COVERED: ${u.name} is short $${u.short.toFixed(2)}. Contact the biller before the due date or find income; do not borrow to cover it blindly.`);
+  }
   return acts;
 }
 module.exports = { generatePaydates, generatePlans, applyOverrides, comparePlanActual, learnEstimate, actionList, dedupeObligations, occurrences, addDays };

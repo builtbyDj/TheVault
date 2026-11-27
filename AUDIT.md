@@ -50,3 +50,24 @@ Ingestion/profile -> discovery -> spending patterns -> budget -> payday <-> debt
 - Retirement/match model and savings-account comparison: Implemented; user enters offers (no live rate lookup).
 - Premium UI (Home/Payday/Debt/Future/Coach/More): driven in a browser with zero JS errors; visually reviewed Home and Future only.
 - Still not built: credit report analysis, live promo/rate research, MFA/HTTPS, encryption of transactions/profile at rest, push alerts.
+
+## Version 2 (2026-11-27)
+
+Tested = automated tests in `test/` (125 passing) plus end-to-end browser runs of both editions (create profile → avatar → sample data → every tab → studio → life simulator → boss payment → lock → unlock) with zero page errors.
+
+| Area | Status | Notes |
+|---|---|---|
+| Browser edition (no install) | **T** (E2E) | Same server code in the page on sql.js. Per-person database fully encrypted at rest (closes the "transactions/profile unencrypted" gap for this edition). Installable, offline. Auto-locks after 15 min in the background. |
+| Profiles and avatars | **T** | Name-only sign-up, profile picker ("Who's checking in?"), hide-from-picker, login by profile, animated SVG avatars with moods. |
+| Gamification | **T** | XP/levels/titles, Vault Keys, avatar shop with milestone-locked items, weekly quests, streak shields, debt bosses, celebrations, monthly recap, time capsules. XP never rewards spending/borrowing. |
+| Financial Weather / MRI / Life Simulator | **T** | The three Anchor-pitch screens from doc 13's "forgot" list. Unknown inputs show as unknown. |
+| CSV import (any bank) | **T** | No statement totals to reconcile against; the app says so. |
+| PDF in browser | **T** (E2E) | pdf.js text rebuilt in `pdftotext -layout` columns; synthetic statement reconciled. Not yet tried on your real PDFs in the browser. |
+| Screenshots (OCR) | **T** (E2E, browser edition) | Card statement screenshot → review card with every field. Computer edition loads the OCR engine from a CDN. |
+| Monthly budget vs actual | **T** | Per-category budgets; defaults to your monthly average. |
+| Balance-transfer and invoice screens | **I** | Previously API-only. |
+| Backup / restore / move between editions | **T** | Encrypted `.vaultbackup` (PBKDF2 + AES-GCM, in the browser); restore remaps ids and keeps game progress. |
+| Bug fixed | **T** | Bills paid from checking that landed in "Other" were counted twice (once as a bill, once as flexible spending), overstating gaps. Re-check any gap you saw before. |
+| Privacy | **T** | Real statements removed from the repo (synthetic fixtures instead); per-user AI key never returned or exported. |
+
+Still not built: push/email reminders, credit-report import, live rate/program search, MFA and hosted multi-device sync (by design the browser edition keeps data on the device), compliance review.

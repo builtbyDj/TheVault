@@ -1,10 +1,49 @@
 # The Vault
-Upload-first personal finance reasoning engine. No bank login, no money movement.
-Requires Node 22.5+ (built-in node:sqlite); optional `pdftotext` (poppler) for PDF statements.
 
-    npm test        # 23 tests: engine math, statement reconciliation, auth, isolation, encryption, delete
-    npm run seed    # optional: loads fixtures/ statements into demo@vault.local / vault-demo-1234
-    npm start       # http://127.0.0.1:3000
-    ANTHROPIC_API_KEY=... npm start   # enables the Council (LLM explains; engine computes)
+An upload-first personal finance app with a game layer. No bank login and no money movement. Deterministic, tested engines do the math; AI (optional) only explains it.
 
-Not built: hosted deployment/TLS, MFA, email reminders, AI extraction for non-Chime statement formats, SOC 2.
+**New user? Read [START-HERE.md](START-HERE.md).**
+
+## Two editions, one codebase
+
+| | Computer edition | Browser edition |
+|---|---|---|
+| Run | `npm start` → http://127.0.0.1:3000 | `npm run build:web` → `dist/` (GitHub Pages) |
+| Engine | `src/server.js` on Node 22.5+ (`node:sqlite`) | the same `src/server.js` bundled into the page, on sql.js |
+| Storage | `vault.sqlite`; uploaded documents AES-256-GCM encrypted | one SQLite database per person, **fully encrypted** (AES-GCM, PBKDF2-SHA256 310k) in IndexedDB |
+| PDFs | `pdftotext` (poppler) | pdf.js, rebuilt into the same column layout |
+| Screenshots | OCR in the page (CDN) | OCR in the page (self-hosted, offline) |
+| Runtime deps | none | built with esbuild |
+
+`web/local.js` routes `fetch('/api/...')` to the in-page server, so `public/` (the UI) is identical in both editions.
+
+## Commands
+
+    npm test            # 125 tests: engines, parser, API, isolation, encryption, game layer, CSV, import/export
+    npm start           # computer edition
+    npm run seed        # demo login demo@vault.local / vault-demo-1234 (synthetic data)
+    npm ci && npm run build:web && npm run serve:web   # browser edition at http://127.0.0.1:8080
+    npm run fixtures    # regenerate the synthetic statements in fixtures/
+
+`.github/workflows/pages.yml` runs the tests on every push and publishes `dist/` to GitHub Pages from `main`. One-time setup: Settings > Pages > Source: GitHub Actions.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `src/engine.js debt.js payday.js intel.js transform.js learn.js` | Money engines (cash flow, payoff strategies, paycheck waterfall, pivots, projections, lessons/quiz/coach) |
+| `src/game.js` | Game layer: XP/levels, keys, streak shields, quests, debt bosses, weather, MRI, life simulator, avatar catalog, capsules, monthly recap. Pure functions. |
+| `src/brain.js` | Unified profile with provenance (verified / estimated / missing) |
+| `src/parse.js csv.js extract.js` | Chime statements (reconciled to the penny), generic bank CSV, card statement / paystub extraction (every value must appear in the source) |
+| `src/server.js` | API, auth, XP hooks, export/import, sample data |
+| `src/sample.js` | Made-up statements for the demo and tests |
+| `public/` | UI: `index.html` (core screens), `vault-ui.js` (picker, Me hub, studio, bosses, weather, MRI, life sim, budgets, backup), `avatar.js` (SVG avatars and bosses), `vault.css` |
+| `web/` | Browser-edition runtime, Node shims, PDF reader |
+
+## Privacy rules in code
+
+- Real statements never go in git. `fixtures/` is synthetic; put your own in `private-fixtures/` (git-ignored) to run `test/private-fixtures.test.js` against them.
+- Per-user AI keys are stored as `ai_key_secret` and are never returned by `/api/state`, written to snapshots, or exported.
+- XP never rewards spending or borrowing; missing a week costs nothing; no random rewards.
+
+Not financial, tax, legal or investment advice.
