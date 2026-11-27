@@ -32,6 +32,9 @@ function schema(db) {
   CREATE TABLE IF NOT EXISTS debt_peaks(user_id INTEGER NOT NULL, debt_id INTEGER NOT NULL, name TEXT, peak REAL, apr REAL, defeated TEXT, PRIMARY KEY(user_id,debt_id));
   CREATE TABLE IF NOT EXISTS capsules(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, created TEXT, unlock_date TEXT, unlock_when TEXT, message TEXT, opened TEXT);
   CREATE TABLE IF NOT EXISTS budgets(user_id INTEGER NOT NULL, category TEXT NOT NULL, amount REAL, PRIMARY KEY(user_id,category));
+  CREATE TABLE IF NOT EXISTS sub_reviews(user_id INTEGER NOT NULL, key TEXT NOT NULL, name TEXT, amount REAL, decision TEXT, updated TEXT, PRIMARY KEY(user_id,key));
+  CREATE TABLE IF NOT EXISTS cat_rules(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, pattern TEXT NOT NULL, category TEXT NOT NULL, created TEXT);
+  CREATE TABLE IF NOT EXISTS cat_alias(user_id INTEGER NOT NULL, from_cat TEXT NOT NULL, to_cat TEXT NOT NULL, PRIMARY KEY(user_id,from_cat));
   `);
   for (const c of ['promo_apr REAL', 'promo_ends TEXT', 'annual_fee REAL', 'closing_day INTEGER']) { try { db.exec('ALTER TABLE debts ADD COLUMN ' + c); } catch {} }
   for (const c of ['target_date TEXT', 'priority INTEGER DEFAULT 5']) { try { db.exec('ALTER TABLE goals ADD COLUMN ' + c); } catch {} }

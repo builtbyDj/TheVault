@@ -1,8 +1,8 @@
 'use strict';
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const TR = require('./transform'), L = require('./learn'), X = require('./extract'), I = require('./intel'), DB = require('./debt'), PD = require('./payday'), E = require('./engine');
-const D = require('./db'), { compute } = require('./brain'), { parseStatement, categorize } = require('./parse');
-const G = require('./game'), CSV = require('./csv'), SAMPLE = require('./sample');
+const D = require('./db'), { compute, subKey } = require('./brain'), { parseStatement, categorize } = require('./parse');
+const G = require('./game'), CSV = require('./csv'), SAMPLE = require('./sample'), ST = require('./statement');
 const MODEL = (typeof process !== 'undefined' && process.env && process.env.VAULT_MODEL) || 'claude-opus-5-5';
 const envKey = () => (typeof process !== 'undefined' && process.env && process.env.ANTHROPIC_API_KEY) || null;
 // One Claude call. Numbers always come from the engines; the model only explains them.
@@ -25,16 +25,38 @@ function createApp(db) {
   const snapshot = uid => { const st = compute(db, uid); db.prepare('INSERT INTO snapshots(user_id,ts,json) VALUES(?,?,?)').run(uid, new Date().toISOString(), JSON.stringify(st)); return st; };
   const fails = new Map();
 
-  function ingestText(uid, docId, text) {
-    let st = parseStatement(text), format = 'statement'; let added = 0;
-    if (!st.transactions.length && CSV.looksLikeCsv(text)) { const c = CSV.parseCsv(text); st = { transactions: c.transactions, beginning: null, ending: null, reconciles: null, skipped: c.skipped }; format = 'csv'; }
+  // Category for a transaction: your remembered rules first, then employer words, then built-in rules, then renames/merges.
+  const catFn = uid => {
     const pw = (db.prepare("SELECT value FROM profile WHERE user_id=? AND key='payroll_keywords'").get(uid) || {}).value;
-    const ins = db.prepare('INSERT OR IGNORE INTO transactions(user_id,doc_id,date,description,type,amount,category,seq) VALUES(?,?,?,?,?,?,?,?)');
-    const seen = {};
-    for (const t of st.transactions) { const k = [t.date, t.description, t.amount, t.type].join('|'); const seq = seen[k] = (seen[k] ?? -1) + 1; const r = ins.run(uid, docId, t.date, I.redact(t.description), t.type, t.amount, categorize(t, { payrollWords: pw }), seq); added += Number(r.changes); }
-    if (st.transactions.length) award(uid, format === 'csv' ? 'csv' : 'upload', docId);
-    return { found: st.transactions.length, added, beginning: st.beginning, ending: st.ending, reconciles: st.reconciles, format, skipped: st.skipped || 0, note: format === 'csv' ? 'CSV exports have no statement totals, so I could not double-check them against a balance. Spot-check a few rows.' : undefined };
+    const rules = db.prepare('SELECT pattern,category FROM cat_rules WHERE user_id=? ORDER BY id DESC').all(uid);
+    const alias = Object.fromEntries(db.prepare('SELECT from_cat,to_cat FROM cat_alias WHERE user_id=?').all(uid).map(r => [r.from_cat, r.to_cat]));
+    return t => { const hay = (t.description + ' ' + (t.detail || '')).toLowerCase(); const r = rules.find(x => hay.includes(String(x.pattern).toLowerCase())); let c = r ? r.category : categorize(t, { payrollWords: pw }); for (let i = 0; i < 5 && alias[c]; i++) c = alias[c]; return c; };
+  };
+  function insertTxs(uid, docId, txs, cats) {
+    const ins = db.prepare('INSERT OR IGNORE INTO transactions(user_id,doc_id,date,description,type,amount,category,seq) VALUES(?,?,?,?,?,?,?,?)'); const cat = catFn(uid); const seen = {}; let added = 0;
+    txs.forEach((t, i) => { const type = t.type || (t.amount >= 0 ? 'Deposit' : 'Purchase'); const desc = I.redact(t.description); const k = [t.date, desc, t.amount, type].join('|'); const seq = seen[k] = (seen[k] ?? -1) + 1; added += Number(ins.run(uid, docId, t.date, desc, type, t.amount, (cats && cats[i]) || cat(t), seq).changes); });
+    return added;
   }
+  function ingestText(uid, docId, text, opts = {}) {
+    const st = ST.readStatement(text, opts); const added = insertTxs(uid, docId, st.transactions);
+    if (st.transactions.length) award(uid, st.format === 'csv' ? 'csv' : 'upload', docId);
+    return { found: st.transactions.length, added, beginning: st.beginning, ending: st.ending, reconciles: st.reconciles, format: st.format, bank: st.bank, skipped: st.skipped || 0, warnings: st.warnings, note: st.warnings[0] };
+  }
+  // Is this a card statement / paystub (review its numbers) rather than a list of bank transactions?
+  const isExtractDoc = (text, st) => ['card_statement', 'paystub'].includes(X.detectType(text)) && !['chime', 'csv'].includes(st.format);
+  async function docText(b) {
+    if (typeof b.text === 'string' && b.text.trim()) return { text: b.text };
+    if (!b.data) return { error: 'Choose a file or paste the text.', status: 400 };
+    const buf = Buffer.from(b.data, 'base64');
+    if (/\.pdf$/i.test(b.name || '') || b.mime === 'application/pdf') {
+      let text = null; const tmp = path.join(require('os').tmpdir(), 'vault-' + crypto.randomBytes(8).toString('hex') + '.pdf');
+      try { fs.writeFileSync(tmp, buf, { mode: 0o600 }); text = require('node:child_process').execFileSync('pdftotext', ['-layout', tmp, '-'], { encoding: 'utf8', timeout: 20000 }); } catch { text = null; } finally { try { fs.unlinkSync(tmp); } catch {} }
+      return text == null ? { error: 'Could not read this PDF here (pdftotext missing or file unreadable). Paste the statement text instead, or use the browser version which reads PDFs itself.', status: 422 } : { text };
+    }
+    if (/^image\//.test(b.mime || '')) return { error: 'Screenshots are read on your device first - use the Add statements screen in the app.', status: 422 };
+    return { text: buf.toString('utf8') };
+  }
+
 
 
   const toDebt = d => ({ name: d.name, balance: d.balance, apr: d.apr, minPayment: d.min_payment, dueDay: d.due_day, cardLimit: d.card_limit, promoApr: d.promo_apr, promoEnds: d.promo_ends, annualFee: d.annual_fee, closingDay: d.closing_day });
@@ -75,7 +97,8 @@ function createApp(db) {
     const efTarget = Math.max(500, 0); const efSaved = Number(v('emergency_saved') ?? 0);
     const ds = debtSetup(uid); const prio = DB.priorityOrder(ds.debts, ds.strategy, { budget: ds.budget })[0];
     const out = PD.generatePlans({ priorityDebt: prio, strategyLabel: ds.approved ? ds.strategy : 'avalanche - not yet approved by you', frequency: freq, anchor, payDays, irregularDates: irr, expected: Number(v('paycheck_amount') || 0), actualByDate, count,
-      bills: st.bills.map(b => ({ name: b.name, amount: b.amount, dueDay: b.due_day })), debts: st.debts.map(d => ({ name: d.name, balance: d.balance, apr: d.apr, minPayment: d.min_payment, dueDay: d.due_day })), essentials: ess,
+      bills: st.bills.filter(b => !b.cancelled).map(b => ({ name: b.name, amount: b.amount, dueDay: b.due_day })), giving: Number(v('giving_pct')) > 0 ? { pct: Math.min(50, Number(v('giving_pct'))), name: v('giving_name') || 'Giving', first: v('giving_when') === 'first' } : null,
+      subSavings: st.subscriptions.cancelMonthly > 0 ? { monthly: st.subscriptions.cancelMonthly, ...subTarget(uid, st) } : null, debts: st.debts.map(d => ({ name: d.name, balance: d.balance, apr: d.apr, minPayment: d.min_payment, dueDay: d.due_day })), essentials: ess,
       emergency: { saved: efSaved, target: efTarget }, goals: st.goals.map(g => ({ name: g.name, target: g.target, saved: g.saved })) });
     out.plans = out.plans.map(pl => { const o = ovr[pl.payDate]; if (!o) return pl; const r = PD.applyOverrides(pl, o); return r.ok ? { ...r.plan, adjusted: true } : pl; });
     out.plans.forEach(pl => {
@@ -166,8 +189,16 @@ function createApp(db) {
   const T = ['debts', 'bills', 'goals', 'income_entries', 'invoices', 'deadlines', 'negotiations'];
   const COLS = { debts: ['name', 'balance', 'apr', 'min_payment', 'due_day', 'card_limit', 'promo_apr', 'promo_ends', 'annual_fee', 'closing_day', 'prov_balance', 'prov_apr'], bills: ['name', 'amount', 'due_day', 'prov'], goals: ['name', 'target', 'saved', 'kind', 'target_date'], income_entries: ['stream', 'kind', 'date', 'amount', 'expense', 'hours'], invoices: ['client', 'amount', 'due', 'paid'], deadlines: ['name', 'date', 'kind'], negotiations: ['bill', 'old_amount', 'new_amount', 'date', 'note'] };
 
-  const USER_TABLES = ['baselines', 'achievements', 'challenges', 'quiz_results', 'income_entries', 'invoices', 'deadlines', 'negotiations', 'paychecks', 'profile', 'transactions', 'debts', 'bills', 'goals', 'xp_events', 'game', 'debt_peaks', 'capsules', 'budgets'];
-  const EXPORT_TABLES = ['transactions', 'debts', 'bills', 'goals', 'income_entries', 'invoices', 'deadlines', 'negotiations', 'paychecks', 'baselines', 'achievements', 'challenges', 'quiz_results', 'xp_events', 'game', 'debt_peaks', 'capsules', 'budgets', 'audit'];
+  const BUILTIN_CATS = ['Income', 'Housing', 'Utilities', 'Groceries', 'Dining', 'Gas', 'Shopping', 'Phone/Internet', 'Insurance', 'Subscriptions', 'Debt payment', 'Car loan', 'Refund', 'Savings transfer', 'Cash App (unclassified)', 'Other deposit', 'Other'];
+  const merchantPattern = d => String(d || '').replace(/[#*0-9]+/g, ' ').replace(/\b(pos|purchase|debit|card|recurring|payment|ach|web|pmt|online|mobile|www|com|inc|llc)\b/gi, ' ').trim().split(/\s+/).filter(w => w.length >= 2).slice(0, 2).join(' ').slice(0, 40);
+  function subTarget(uid, st) {
+    const t = (st.profile.sub_savings_target || {}).value; const saved = Number((st.profile.emergency_saved || {}).value || 0); const debtsLeft = st.debts.filter(d => d.balance > 0); const goal = st.goals.find(g => (g.saved || 0) < g.target);
+    const target = t || (saved < 1000 ? 'emergency' : debtsLeft.length ? 'debt' : goal ? 'goal' : 'emergency');
+    const pri = debtsLeft.filter(d => d.apr != null).sort((a, b) => b.apr - a.apr)[0];
+    return { target, targetName: target === 'debt' ? (pri ? pri.name : 'your priority debt') : target === 'goal' ? (goal ? goal.name : 'your goal') : 'Emergency fund' };
+  }
+  const USER_TABLES = ['baselines', 'achievements', 'challenges', 'quiz_results', 'income_entries', 'invoices', 'deadlines', 'negotiations', 'paychecks', 'profile', 'transactions', 'debts', 'bills', 'goals', 'xp_events', 'game', 'debt_peaks', 'capsules', 'budgets', 'sub_reviews', 'cat_rules', 'cat_alias'];
+  const EXPORT_TABLES = ['transactions', 'debts', 'bills', 'goals', 'income_entries', 'invoices', 'deadlines', 'negotiations', 'paychecks', 'baselines', 'achievements', 'challenges', 'quiz_results', 'xp_events', 'game', 'debt_peaks', 'capsules', 'budgets', 'sub_reviews', 'cat_rules', 'cat_alias', 'audit'];
   async function api(req, res, url) {
     const p = url.pathname, m = req.method;
     if (p === '/api/signup' && m === 'POST') {
@@ -197,7 +228,7 @@ function createApp(db) {
     if (p === '/api/logout') { sessions.delete(a.token); return json(res, 200, { ok: true }); }
     if (p === '/api/state' && m === 'GET') return json(res, 200, compute(db, uid));
     if (p === '/api/profile' && m === 'POST') {
-      const b = await body(req); const allowed = ['monthly_income', 'pay_schedule', 'emergency_saved', 'checking_balance', 'debt_budget', 'next_payday', 'salary_annual', 'k401_pct', 'match_cap_pct', 'match_rate_pct', 'vested_pct', 'retirement_balance', 'return_pct', 'savings_apy', 'disc_employment', 'disc_stability', 'disc_struggles', 'disc_triggers', 'disc_protected', 'disc_lifestyle', 'disc_goals', 'tax_rate_pct', 'target_hourly', 'debt_strategy', 'debt_extra', 'paycheck_amount', 'pay_days', 'irregular_dates', 'goal_text', 'is_entrepreneur', 'state', 'payroll_keywords'];
+      const b = await body(req); const allowed = ['monthly_income', 'pay_schedule', 'emergency_saved', 'checking_balance', 'debt_budget', 'next_payday', 'salary_annual', 'k401_pct', 'match_cap_pct', 'match_rate_pct', 'vested_pct', 'retirement_balance', 'return_pct', 'savings_apy', 'disc_employment', 'disc_stability', 'disc_struggles', 'disc_triggers', 'disc_protected', 'disc_lifestyle', 'disc_goals', 'tax_rate_pct', 'target_hourly', 'debt_strategy', 'debt_extra', 'paycheck_amount', 'pay_days', 'irregular_dates', 'goal_text', 'is_entrepreneur', 'state', 'payroll_keywords', 'giving_pct', 'giving_name', 'giving_when', 'sub_savings_target'];
       if (!allowed.includes(b.key)) return json(res, 400, { error: 'Unknown field.' });
       setProfile(uid, b.key, b.value, ['verified', 'estimated'].includes(b.provenance) ? b.provenance : 'estimated', b.source || 'user');
       if (/^disc_/.test(b.key)) award(uid, 'discovery');
@@ -208,25 +239,18 @@ function createApp(db) {
       const b = await body(req); if (!b.name || !b.data) return json(res, 400, { error: 'name and base64 data required' });
       const buf = Buffer.from(b.data, 'base64'); const sha = crypto.createHash('sha256').update(buf).digest('hex');
       if (db.prepare('SELECT 1 FROM documents WHERE user_id=? AND sha=?').get(uid, sha)) return json(res, 409, { error: 'This exact file was already uploaded.' });
-      let text = null;
-      if (typeof b.text === 'string' && b.text.trim()) text = b.text; // read in the browser (pdf.js / OCR)
-      else if (/\.pdf$/i.test(b.name) || b.mime === 'application/pdf') {
-        const tmp = path.join(require('os').tmpdir(), 'vault-' + crypto.randomBytes(8).toString('hex') + '.pdf');
-        try { fs.writeFileSync(tmp, buf, { mode: 0o600 }); text = require('node:child_process').execFileSync('pdftotext', ['-layout', tmp, '-'], { encoding: 'utf8', timeout: 20000 }); }
-        catch { text = null; } finally { try { fs.unlinkSync(tmp); } catch {} }
-        if (text == null) return json(res, 422, { error: 'Could not read this PDF here (pdftotext missing or file unreadable). Paste the statement text instead.' });
-      } else if (/^image\//.test(b.mime || '')) return json(res, 422, { error: 'Screenshots are read on your device first - use the Upload screen in the app.' });
-      else text = buf.toString('utf8');
+      const dt = await docText(b); if (dt.error) return json(res, dt.status, { error: dt.error }); const text = dt.text;
       const e = D.encrypt(a.dek, buf);
       const r = db.prepare('INSERT INTO documents(user_id,name,mime,iv,tag,data,sha,created) VALUES(?,?,?,?,?,?,?,?)').run(uid, b.name, b.mime || '', e.iv, e.tag, e.data, sha, new Date().toISOString());
-      const res2 = ingestText(uid, Number(r.lastInsertRowid), text); D.audit(db, uid, 'upload', `${b.name} +${res2.added}`);
+      const pre = ST.readStatement(text); const res2 = isExtractDoc(text, pre) ? { found: 0, added: 0, format: 'document', warnings: [] } : ingestText(uid, Number(r.lastInsertRowid), text); D.audit(db, uid, 'upload', `${b.name} +${res2.added}`);
       if (!res2.found) { const ex = await X.extractDocument(text, { key: aiKey(uid) }); return json(res, 200, { ...res2, extraction: ex, warning: ex.type === 'unknown' ? 'Stored, but I could not tell what this document is, and no transactions were recognized. Nothing was guessed.' : null }); }
       return json(res, 200, { ...res2, state: snapshot(uid) });
     }
     if (p === '/api/paste' && m === 'POST') {
       const b = await body(req); const e = D.encrypt(a.dek, Buffer.from(String(b.text || '')));
       const r = db.prepare('INSERT INTO documents(user_id,name,mime,iv,tag,data,sha,created) VALUES(?,?,?,?,?,?,?,?)').run(uid, 'pasted-statement.txt', 'text/plain', e.iv, e.tag, e.data, crypto.randomBytes(8).toString('hex'), new Date().toISOString());
-      const out = ingestText(uid, Number(r.lastInsertRowid), String(b.text || '')); D.audit(db, uid, 'paste', `+${out.added}`); return json(res, 200, { ...out, state: snapshot(uid) });
+      const txt = String(b.text || ''); if (isExtractDoc(txt, ST.readStatement(txt))) { const ex = await X.extractDocument(txt, { key: aiKey(uid) }); return json(res, 200, { found: 0, added: 0, extraction: ex }); }
+      const out = ingestText(uid, Number(r.lastInsertRowid), txt); D.audit(db, uid, 'paste', `+${out.added}`); return json(res, 200, { ...out, state: snapshot(uid) });
     }
     if (p === '/api/documents' && m === 'GET') return json(res, 200, db.prepare('SELECT id,name,mime,created,length(data) AS bytes FROM documents WHERE user_id=?').all(uid));
     if (p === '/api/transactions' && m === 'GET') return json(res, 200, db.prepare('SELECT id,date,description,type,amount,category FROM transactions WHERE user_id=? ORDER BY date DESC LIMIT 500').all(uid));
@@ -239,7 +263,8 @@ function createApp(db) {
       if (m === 'PUT' && id) { const b = await body(req); const set = cols.filter(c => c in b); if (set.length) db.prepare(`UPDATE ${t} SET ${set.map(c => c + '=?').join(',')} WHERE id=? AND user_id=?`).run(...set.map(c => b[c] === '' ? null : b[c]), id, uid); D.audit(db, uid, 'edit_' + t, id); return json(res, 200, snapshot(uid)); }
       if (m === 'DELETE' && id) { db.prepare(`DELETE FROM ${t} WHERE id=? AND user_id=?`).run(id, uid); if (t === 'debts') db.prepare('DELETE FROM debt_peaks WHERE user_id=? AND debt_id=? AND defeated IS NULL').run(uid, id); D.audit(db, uid, 'del_' + t, id); return json(res, 200, snapshot(uid)); }
     }
-    if (p === '/api/transactions/recategorize' && m === 'POST') { const b = await body(req); db.prepare('UPDATE transactions SET category=? WHERE id=? AND user_id=?').run(String(b.category), b.id, uid); D.audit(db, uid, 'recategorize', b.id); return json(res, 200, snapshot(uid)); }
+    if (p === '/api/transactions/recategorize' && m === 'POST') { const b = await body(req); db.prepare('UPDATE transactions SET category=? WHERE id=? AND user_id=?').run(String(b.category).slice(0, 40), b.id, uid);
+      if (b.remember) { const t = db.prepare('SELECT description FROM transactions WHERE id=? AND user_id=?').get(b.id, uid); const pat = merchantPattern(t ? t.description : ''); if (pat) { db.prepare('DELETE FROM cat_rules WHERE user_id=? AND lower(pattern)=lower(?)').run(uid, pat); db.prepare('INSERT INTO cat_rules(user_id,pattern,category,created) VALUES(?,?,?,?)').run(uid, pat, String(b.category).slice(0, 40), todayStr()); db.prepare('UPDATE transactions SET category=? WHERE user_id=? AND instr(lower(description), lower(?)) > 0').run(String(b.category).slice(0, 40), uid, pat); } } D.audit(db, uid, 'recategorize', b.id); return json(res, 200, snapshot(uid)); }
 
 
 
@@ -425,6 +450,72 @@ function createApp(db) {
       const r = await askClaude(key, 'You are the reasoning layer of Vault, a personal finance tool. Use ONLY the numbers in FACTS; never compute or invent figures. Present tradeoffs, not commands. Say what is missing. You are not a licensed advisor.', `FACTS: ${facts}\n\nQUESTION: ${String(b.question || '').slice(0, 1000)}`);
       D.audit(db, uid, 'council'); return json(res, 200, { configured: true, answer: r.text || r.error });
     }
+    // ---------------- guided "add a month": preview, review, commit ----------------
+    if (p === '/api/import/preview' && m === 'POST') {
+      const b = await body(req); const dt = await docText(b); if (dt.error) return json(res, dt.status, { error: dt.error });
+      const st = ST.readStatement(dt.text, { csvMap: b.csvMap, isCsv: /\.csv$/i.test(b.name || '') || /csv/.test(b.mime || '') });
+      if (isExtractDoc(dt.text, st) || (!st.transactions.length && st.format !== 'csv')) { const ex = await X.extractDocument(dt.text, { key: aiKey(uid) }); return json(res, 200, { kind: ex.type === 'unknown' ? 'unknown' : 'extraction', extraction: ex, text: dt.text }); }
+      const have = {}; for (const t of db.prepare('SELECT date,description,amount FROM transactions WHERE user_id=?').all(uid)) { const k = t.date + '|' + t.description + '|' + t.amount; have[k] = (have[k] || 0) + 1; }
+      const cat = catFn(uid); const seen = {};
+      const txs = st.transactions.map((t, i) => { const desc = I.redact(t.description); const k = t.date + '|' + desc + '|' + t.amount; seen[k] = (seen[k] || 0) + 1; return { i, date: t.date, description: desc, detail: t.detail || '', amount: t.amount, category: cat(t), duplicate: seen[k] <= (have[k] || 0), how: t.how || null }; });
+      const byMonth = {}; for (const t of txs) { const mo = t.date.slice(0, 7); const x = byMonth[mo] ||= { month: mo, count: 0, moneyIn: 0, moneyOut: 0, duplicates: 0 }; x.count++; if (t.amount >= 0) x.moneyIn = E.r2(x.moneyIn + t.amount); else x.moneyOut = E.r2(x.moneyOut - t.amount); if (t.duplicate) x.duplicates++; }
+      const cats = [...new Set([...db.prepare('SELECT DISTINCT category FROM transactions WHERE user_id=?').all(uid).map(r => r.category), ...txs.map(t => t.category), ...BUILTIN_CATS])].filter(Boolean).sort();
+      return json(res, 200, { kind: 'transactions', format: st.format, bank: st.bank, period: st.period, beginning: st.beginning, ending: st.ending, computedEnding: st.computedEnding, reconciles: st.reconciles, warnings: st.warnings, csv: st.csv || null, skipped: st.skipped || 0, months: Object.values(byMonth).sort((x, y) => x.month.localeCompare(y.month)), transactions: txs, categories: cats, text: b.text ? undefined : dt.text });
+    }
+    if (p === '/api/import/commit' && m === 'POST') {
+      const b = await body(req); const rows = (Array.isArray(b.transactions) ? b.transactions : []).filter(t => /^\d{4}-\d{2}-\d{2}$/.test(t.date) && Number.isFinite(Number(t.amount)) && String(t.description || '').trim()).slice(0, 5000);
+      if (!rows.length) return json(res, 400, { error: 'Nothing selected to add.' });
+      for (const ru of (b.rules || []).slice(0, 50)) { const pat = String(ru.pattern || '').trim().slice(0, 60), c = String(ru.category || '').trim().slice(0, 40); if (pat.length >= 3 && c && !db.prepare('SELECT 1 FROM cat_rules WHERE user_id=? AND lower(pattern)=lower(?)').get(uid, pat)) db.prepare('INSERT INTO cat_rules(user_id,pattern,category,created) VALUES(?,?,?,?)').run(uid, pat, c, todayStr()); }
+      const text = String(b.text || rows.map(t => `${t.date} ${t.description} ${t.amount}`).join('\n')); const e = D.encrypt(a.dek, Buffer.from(text));
+      const dr = db.prepare('INSERT INTO documents(user_id,name,mime,iv,tag,data,sha,created) VALUES(?,?,?,?,?,?,?,?)').run(uid, String(b.name || 'statement').slice(0, 120), 'text/plain', e.iv, e.tag, e.data, crypto.randomBytes(8).toString('hex'), new Date().toISOString());
+      const txs = rows.map(t => ({ date: t.date, description: String(t.description).slice(0, 120), amount: E.r2(Number(t.amount)), type: Number(t.amount) >= 0 ? 'Deposit' : 'Purchase', detail: t.detail || '' }));
+      const added = insertTxs(uid, Number(dr.lastInsertRowid), txs, rows.map(t => t.category ? String(t.category).slice(0, 40) : null));
+      award(uid, 'upload', Number(dr.lastInsertRowid)); D.audit(db, uid, 'import_commit', `${b.name || ''} +${added}`);
+      const spent = E.r2(-txs.filter(t => t.amount < 0).reduce((s2, t) => s2 + t.amount, 0)), earned = E.r2(txs.filter(t => t.amount > 0).reduce((s2, t) => s2 + t.amount, 0));
+      return json(res, 200, { added, skipped: rows.length - added, moneyIn: earned, moneyOut: spent, state: snapshot(uid) });
+    }
+    // ---------------- categories: rename, merge, remembered rules ----------------
+    if (p === '/api/categories' && m === 'GET') {
+      const st = compute(db, uid); const counts = db.prepare('SELECT category, count(*) n FROM transactions WHERE user_id=? GROUP BY category').all(uid); const bud = Object.fromEntries(db.prepare('SELECT category,amount FROM budgets WHERE user_id=?').all(uid).map(r => [r.category, r.amount]));
+      return json(res, 200, { categories: counts.map(c => ({ name: c.category, count: c.n, monthlyAvg: st.categoryMonthlyAvg[c.category] || 0, budget: bud[c.category] ?? null, builtin: BUILTIN_CATS.includes(c.category), usedForEssentials: ['Groceries', 'Gas'].includes(c.category) })).sort((x, y) => y.count - x.count), rules: db.prepare('SELECT id,pattern,category,created FROM cat_rules WHERE user_id=? ORDER BY id DESC').all(uid), aliases: db.prepare('SELECT from_cat,to_cat FROM cat_alias WHERE user_id=?').all(uid), all: [...new Set([...BUILTIN_CATS, ...counts.map(c => c.category)])].sort() });
+    }
+    if (p === '/api/categories/rename' && m === 'POST') {
+      const b = await body(req); const from = String(b.from || '').trim(), to = String(b.to || '').trim().slice(0, 40); if (!from || !to || from === to) return json(res, 400, { error: 'Pick a category and a new name.' });
+      const moved = Number(db.prepare('UPDATE transactions SET category=? WHERE user_id=? AND category=?').run(to, uid, from).changes); db.prepare('UPDATE cat_rules SET category=? WHERE user_id=? AND category=?').run(to, uid, from);
+      const bf = db.prepare('SELECT amount FROM budgets WHERE user_id=? AND category=?').get(uid, from); if (bf) { const bt = db.prepare('SELECT amount FROM budgets WHERE user_id=? AND category=?').get(uid, to); db.prepare('INSERT INTO budgets(user_id,category,amount) VALUES(?,?,?) ON CONFLICT(user_id,category) DO UPDATE SET amount=excluded.amount').run(uid, to, E.r2((bt ? bt.amount : 0) + bf.amount)); db.prepare('DELETE FROM budgets WHERE user_id=? AND category=?').run(uid, from); }
+      db.prepare('UPDATE cat_alias SET to_cat=? WHERE user_id=? AND to_cat=?').run(to, uid, from); db.prepare('DELETE FROM cat_alias WHERE user_id=? AND from_cat=?').run(uid, to);
+      db.prepare('INSERT INTO cat_alias(user_id,from_cat,to_cat) VALUES(?,?,?) ON CONFLICT(user_id,from_cat) DO UPDATE SET to_cat=excluded.to_cat').run(uid, from, to);
+      D.audit(db, uid, 'category_rename', `${from} -> ${to}`); return json(res, 200, { moved, state: snapshot(uid) });
+    }
+    if (p === '/api/rules' && m === 'POST') {
+      const b = await body(req); const pat = String(b.pattern || '').trim().slice(0, 60), c = String(b.category || '').trim().slice(0, 40); if (pat.length < 3 || !c) return json(res, 400, { error: 'Use at least 3 letters of the merchant name and pick a category.' });
+      db.prepare('DELETE FROM cat_rules WHERE user_id=? AND lower(pattern)=lower(?)').run(uid, pat); db.prepare('INSERT INTO cat_rules(user_id,pattern,category,created) VALUES(?,?,?,?)').run(uid, pat, c, todayStr());
+      const applied = b.apply === false ? 0 : Number(db.prepare("UPDATE transactions SET category=? WHERE user_id=? AND instr(lower(description), lower(?)) > 0").run(c, uid, pat).changes);
+      D.audit(db, uid, 'rule_add', `${pat} -> ${c}`); return json(res, 200, { applied, state: snapshot(uid) });
+    }
+    { const rm = p.match(/^\/api\/rules\/(\d+)$/); if (rm && m === 'DELETE') { db.prepare('DELETE FROM cat_rules WHERE id=? AND user_id=?').run(rm[1], uid); return json(res, 200, { ok: true }); } }
+    // ---------------- subscription review ----------------
+    if (p === '/api/subscriptions' && m === 'GET') { const st = compute(db, uid); const g = paydayBuild(uid); const line = (g.plans[0] || { lines: [] }).lines.find(l => l.kind === 'sub_savings'); return json(res, 200, { ...st.subscriptions, target: subTarget(uid, st), perPaycheck: line ? line.amount : null }); }
+    if (p === '/api/subscriptions' && m === 'POST') {
+      const b = await body(req); const key = String(b.key || '').slice(0, 40); if (!key) return json(res, 400, { error: 'Missing subscription.' });
+      if (b.decision == null || b.decision === '') db.prepare('DELETE FROM sub_reviews WHERE user_id=? AND key=?').run(uid, key);
+      else { if (!['keep', 'could', 'cancel'].includes(b.decision)) return json(res, 400, { error: 'Choose Keep, Could cancel or Cancel.' }); db.prepare('INSERT INTO sub_reviews(user_id,key,name,amount,decision,updated) VALUES(?,?,?,?,?,?) ON CONFLICT(user_id,key) DO UPDATE SET decision=excluded.decision,updated=excluded.updated,name=excluded.name,amount=excluded.amount').run(uid, key, String(b.name || '').slice(0, 120), Number(b.amount) || 0, b.decision, todayStr()); award(uid, 'sub_review', key); if (b.decision === 'cancel') award(uid, 'sub_cancel', key); }
+      if (b.target) setProfile(uid, 'sub_savings_target', String(b.target), 'verified', 'user');
+      D.audit(db, uid, 'subscription_review', `${key} ${b.decision}`); const st = snapshot(uid); return json(res, 200, { ...st.subscriptions, target: subTarget(uid, st) });
+    }
+    // ---------------- month-vs-month category trends ----------------
+    if (p === '/api/trends' && m === 'GET') {
+      const n = Math.min(12, Math.max(2, Number(url.searchParams.get('months')) || 6)); const txs = db.prepare('SELECT date,description,amount,category FROM transactions WHERE user_id=? AND amount<0').all(uid);
+      const mc = {}; for (const t of txs) { const k = t.date.slice(0, 7); mc[k] = (mc[k] || 0) + 1; } const months = Object.keys(mc).filter(k => mc[k] >= 5).sort().slice(-n);
+      const skip = ['Savings transfer', 'Refund', 'Income', 'Other deposit']; const by = {};
+      for (const t of txs) { const mo = t.date.slice(0, 7); if (!months.includes(mo) || skip.includes(t.category)) continue; const c = by[t.category] ||= { category: t.category, totals: {}, top: {} }; c.totals[mo] = E.r2((c.totals[mo] || 0) - t.amount); if (!c.top[mo] || -t.amount > -c.top[mo].amount) c.top[mo] = t; }
+      const last = months[months.length - 1]; const prior = months.slice(-4, -1);
+      const rows = Object.values(by).map(c => { const series = months.map(mo => ({ month: mo, amount: c.totals[mo] || 0 })); const lastAmt = c.totals[last] || 0; const avg = prior.length ? E.r2(prior.reduce((s2, mo) => s2 + (c.totals[mo] || 0), 0) / prior.length) : null; const change = avg != null ? E.r2(lastAmt - avg) : null; const pct = avg ? Math.round(change / avg * 100) : null;
+        const spike = avg != null && change >= 25 && (avg === 0 || lastAmt >= avg * 1.4); const drop = avg != null && change <= -25 && lastAmt <= avg * 0.7; const top = c.top[last];
+        const note = spike ? `${c.category} ${avg ? `jumped ${pct}%` : 'is new'} (+${TR.money(change)}) vs your ${prior.length}-month average.${top ? ` Biggest: ${top.description} ${TR.money(-top.amount)} on ${top.date.slice(5)}.` : ''}` : drop ? `${c.category} is down ${Math.abs(pct)}% (${TR.money(change)}) vs your average. Nice.` : null;
+        return { category: c.category, series, last: lastAmt, average: avg, change, changePct: pct, spike, drop, note }; }).sort((x, y) => y.last - x.last);
+      return json(res, 200, { months, latest: last || null, rows, spikes: rows.filter(r => r.spike).map(r => r.note), note: 'Compares your latest month with the average of the months before it. A spike is +40% and at least $25.' });
+    }
     // ---------------- me / avatar ----------------
     if (p === '/api/me' && m === 'GET') { const u = userRow(uid); return json(res, 200, { id: uid, name: u.display_name, email: /@vault\.local$/.test(u.email) ? null : u.email, avatar: avatarOf(u), hidden: !!u.hidden, aiKeySet: !!aiKey(uid), aiFromServer: !!envKey() }); }
     if (p === '/api/me' && m === 'PUT') {
@@ -467,8 +558,10 @@ function createApp(db) {
       const set = Object.fromEntries(db.prepare('SELECT category,amount FROM budgets WHERE user_id=?').all(uid).map(r => [r.category, r.amount]));
       const actual = {}; for (const t of txs.filter(t => t.date.slice(0, 7) === month)) actual[t.category] = E.r2((actual[t.category] || 0) - t.amount);
       const skip = ['Savings transfer', 'Refund', 'Income', 'Other deposit']; const cats = [...new Set([...Object.keys(st.categoryMonthlyAvg), ...Object.keys(set), ...Object.keys(actual)])].filter(k => !skip.includes(k));
-      const rows = cats.map(k => { const budget = set[k] != null ? set[k] : E.r2(st.categoryMonthlyAvg[k] || 0); const act = actual[k] || 0; return { category: k, budget, source: set[k] != null ? 'you set' : 'your average', actual: act, left: E.r2(budget - act), pct: budget ? Math.round(act / budget * 100) : null }; }).sort((a, b) => b.budget - a.budget);
-      return json(res, 200, { month, months, rows, totalBudget: E.r2(rows.reduce((s, r) => s + r.budget, 0)), totalActual: E.r2(rows.reduce((s, r) => s + r.actual, 0)), note: 'Actuals come from the statements you uploaded for that month. Categories you have not set default to your monthly average.' });
+      const rows = cats.map(k => { const budget = set[k] != null ? set[k] : E.r2(st.categoryMonthlyAvg[k] || 0); const act = actual[k] || 0; return { category: k, budget, source: set[k] != null ? 'you set' : 'your average', actual: act, left: E.r2(budget - act), pct: budget ? Math.round(act / budget * 100) : null, level: !budget ? (act > 0 ? 'over' : 'ok') : act > budget + 0.005 ? 'over' : act >= budget * 0.8 ? 'warn' : 'ok' }; }).sort((a, b) => b.budget - a.budget);
+      const daysLeft = month === todayStr().slice(0, 7) ? Math.max(0, new Date(Date.UTC(+month.slice(0, 4), +month.slice(5, 7), 0)).getUTCDate() - +todayStr().slice(8, 10)) : null;
+      const alerts = rows.filter(r => r.level !== 'ok' && r.budget > 0).map(r => ({ category: r.category, level: r.level, text: r.level === 'over' ? `${r.category}: ${TR.money(r.actual)} of ${TR.money(r.budget)} - ${TR.money(r.actual - r.budget)} over.` : `${r.category}: ${r.pct}% used (${TR.money(r.budget - r.actual)} left)${daysLeft != null ? ` with ${daysLeft} days to go` : ''}.` }));
+      return json(res, 200, { month, months, rows, alerts, daysLeft, totalBudget: E.r2(rows.reduce((s, r) => s + r.budget, 0)), totalActual: E.r2(rows.reduce((s, r) => s + r.actual, 0)), note: 'Actuals come from the statements you uploaded for that month. Categories you have not set default to your monthly average.' });
     }
     if (p === '/api/budgets' && m === 'POST') { const b = await body(req); const amt = Number(b.amount); if (!b.category || !(amt >= 0)) return json(res, 400, { error: 'Pick a category and an amount.' }); db.prepare('INSERT INTO budgets(user_id,category,amount) VALUES(?,?,?) ON CONFLICT(user_id,category) DO UPDATE SET amount=excluded.amount').run(uid, String(b.category).slice(0, 40), amt); award(uid, 'budget', String(b.category).slice(0, 40)); return json(res, 200, { ok: true }); }
     if (p === '/api/budgets' && m === 'DELETE') { const cat = url.searchParams.get('category'); db.prepare('DELETE FROM budgets WHERE user_id=? AND category=?').run(uid, cat); return json(res, 200, { ok: true }); }
@@ -488,7 +581,7 @@ function createApp(db) {
     if (p === '/api/demo' && m === 'DELETE') {
       const since = (db.prepare("SELECT updated FROM profile WHERE user_id=? AND key='sample_data'").get(uid) || {}).updated;
       if (since) db.prepare("DELETE FROM xp_events WHERE user_id=? AND ts>=? AND (key LIKE 'setup:%' OR key LIKE 'apr:%' OR key LIKE 'ach:%' OR key LIKE 'boss:%' OR key LIKE 'goal:%' OR key LIKE 'paydown:%' OR key LIKE 'saved:%' OR key LIKE 'upload:%' OR key LIKE 'quest:%' OR key LIKE 'payday%' OR key LIKE 'contribute:%' OR key LIKE 'strategy%' OR key LIKE 'streak:%')").run(uid, since);
-      for (const t of ['transactions', 'documents', 'debts', 'bills', 'goals', 'paychecks', 'profile', 'baselines', 'snapshots', 'debt_peaks', 'achievements', 'challenges', 'budgets', 'income_entries', 'invoices', 'deadlines', 'negotiations']) db.prepare(`DELETE FROM ${t} WHERE user_id=?`).run(uid);
+      for (const t of ['sub_reviews', 'cat_rules', 'cat_alias', 'transactions', 'documents', 'debts', 'bills', 'goals', 'paychecks', 'profile', 'baselines', 'snapshots', 'debt_peaks', 'achievements', 'challenges', 'budgets', 'income_entries', 'invoices', 'deadlines', 'negotiations']) db.prepare(`DELETE FROM ${t} WHERE user_id=?`).run(uid);
       D.audit(db, uid, 'sample_cleared'); return json(res, 200, { ok: true, state: snapshot(uid) });
     }
     // ---------------- restore from an export / backup ----------------
@@ -497,7 +590,7 @@ function createApp(db) {
       for (const t of USER_TABLES) if (t !== 'audit') db.prepare(`DELETE FROM ${t} WHERE user_id=?`).run(uid);
       const idMap = { debts: {}, goals: {} }; const cols = t => db.prepare(`PRAGMA table_info(${t})`).all().map(c => c.name);
       for (const t of ['profile', ...EXPORT_TABLES]) { if (t === 'audit' || !Array.isArray(d[t])) continue; const cs = cols(t).filter(c => c !== 'user_id');
-        for (const row0 of d[t]) { const row = { ...row0 }; const oldId = row.id; if ('id' in row && ['debts', 'goals', 'transactions', 'income_entries', 'invoices', 'deadlines', 'negotiations', 'quiz_results', 'capsules'].includes(t)) delete row.id;
+        for (const row0 of d[t]) { const row = { ...row0 }; const oldId = row.id; if ('id' in row && ['debts', 'goals', 'transactions', 'income_entries', 'invoices', 'deadlines', 'negotiations', 'quiz_results', 'capsules', 'cat_rules'].includes(t)) delete row.id;
           if (t === 'transactions') row.doc_id = null; if (t === 'debt_peaks') row.debt_id = idMap.debts[row.debt_id] ?? row.debt_id; if (t === 'xp_events') { const km = String(row.key).match(/^(apr|boss|goal):(\d+)$/); if (km) row.key = km[1] + ':' + ((km[1] === 'goal' ? idMap.goals : idMap.debts)[km[2]] ?? km[2]); }
           if (t === 'capsules' && /^goal:/.test(row.unlock_when || '')) row.unlock_when = 'goal:' + (idMap.goals[row.unlock_when.slice(5)] ?? row.unlock_when.slice(5));
           if (t === 'profile' && row.key === 'ai_key_secret') continue;

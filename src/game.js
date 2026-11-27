@@ -128,7 +128,7 @@ const XP = {
   welcome: [50, 1, 'Opened your Vault'], upload: [40, 0, 'Added a statement'], payday_start: [30, 0, 'Used Payday Mode'], payday_confirm: [100, 1, 'Confirmed what you did with a paycheck'],
   contribute: [15, 0, 'Moved money into a savings bucket'], strategy: [80, 1, 'Approved a debt strategy'], quiz: [60, 0, 'Took the knowledge check'], lesson: [25, 0, 'Read a lesson'],
   challenge_start: [20, 0, 'Started a challenge'], checkin: [40, 0, 'Weekly check-in'], negotiation: [75, 1, 'Negotiated a bill'], discovery: [60, 0, 'Told the Vault about you'],
-  capsule: [40, 0, 'Wrote to future you'], avatar: [20, 0, 'Styled your avatar'], daily: [10, 0, 'Daily money check'], life_sim: [20, 0, 'Ran a life simulation'], invoice: [15, 0, 'Logged an invoice'], budget: [30, 0, 'Set a category budget'], csv: [40, 0, 'Imported transactions']
+  capsule: [40, 0, 'Wrote to future you'], sub_review: [15, 0, 'Reviewed a subscription'], sub_cancel: [60, 1, 'Cancelled a subscription you did not need'], avatar: [20, 0, 'Styled your avatar'], daily: [10, 0, 'Daily money check'], life_sim: [20, 0, 'Ran a life simulation'], invoice: [15, 0, 'Logged an invoice'], budget: [30, 0, 'Set a category budget'], csv: [40, 0, 'Imported transactions']
 };
 // Awards derived from the current state (re-checked every time; keys make them one-time).
 function derivedAwards(s) {

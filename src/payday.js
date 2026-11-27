@@ -73,6 +73,9 @@ function generatePlans(inp) {
     const income = r2(expAt(d)); let left = income; const lines = []; const unfunded = [];
     const take = (key, kind, name, amt, extra = {}) => { const pay = r2(Math.max(0, Math.min(left, amt))); left = r2(left - pay); lines.push({ key, kind, name, amount: pay, needed: r2(amt), ...extra }); if (pay + 0.005 < amt && ['bill', 'min', 'essential'].includes(kind)) unfunded.push({ name, short: r2(amt - pay) }); };
     const perCheck = monthly => ppy ? monthly * 12 / ppy : monthly * gapDays(frequency, dates, i) / 30.4;
+    // Giving (optional): "first" comes off the top by the person's choice; "after" comes after bills, essentials and minimums.
+    const gv = inp.giving && inp.giving.pct > 0 ? inp.giving : null; const gAmt = gv ? r2(income * gv.pct / 100) : 0;
+    if (gv && gv.first) take('giving', 'giving', `${gv.name || 'Giving'} (${gv.pct}%)`, gAmt, { note: 'off the top, by your choice' });
     // 1 housing/bills by earliest due, 2 essentials, 3 debt minimums
     for (const r of reserves[i].filter(x => x.kind === 'bill').sort((a, b) => a.due.localeCompare(b.due))) take(r.key, 'bill', r.name + (r.part ? ` (${r.part})` : ''), r.amount, { due: r.due, reserve: r.reserve });
     for (const b of noDay.filter(x => x.kind === 'bill')) take(`bill:${norm(b.name)}|spread|${d}`, 'bill', b.name, r2(perCheck(b.amount)), { note: 'no due day - spread across paychecks' });
@@ -85,6 +88,9 @@ function generatePlans(inp) {
     else if (left <= 0.005) status = 'tight';
     // discretionary only when essentials & minimums are fully funded
     if (status !== 'shortfall') {
+      if (gv && !gv.first) take('giving', 'giving', `${gv.name || 'Giving'} (${gv.pct}%)`, gAmt, { note: 'after bills and minimums' });
+      // Money freed by subscriptions you cancelled gets a job instead of disappearing into spending.
+      if (inp.subSavings && inp.subSavings.monthly > 0) take('sub_savings', 'sub_savings', `Cancelled subscriptions → ${inp.subSavings.targetName || 'savings'}`, r2(perCheck(inp.subSavings.monthly)), { target: inp.subSavings.target });
       const bufTarget = r2(Math.min(left, income * 0.05)); take('buffer', 'buffer', 'Cash buffer (stay above $0)', bufTarget);
       let R = left; const efNeed = Math.max(0, (inp.emergency?.target ?? 0) - (inp.emergency?.saved ?? 0));
       const hi = debts.find(x => x.name === inp.priorityDebt && x.balance > 0) || debts.filter(x => x.apr != null && x.balance > 0).sort((a, b) => b.apr - a.apr)[0];
@@ -135,7 +141,9 @@ function actionList(plan) {
   const acts = []; const L = plan.lines.filter(l => l.amount > 0);
   for (const l of L.filter(x => ['bill', 'min'].includes(x.kind))) acts.push(l.reserve ? `Set aside $${l.amount.toFixed(2)} toward ${l.name} (due ${l.due}).` : `Pay ${l.name}: $${l.amount.toFixed(2)}${l.due ? ' by ' + l.due : ''}.`);
   for (const l of L.filter(x => ['essential'].includes(x.kind))) acts.push(`Budget $${l.amount.toFixed(2)} for ${l.name} until ${plan.windowEnd}.`);
-  for (const l of L.filter(x => ['emergency', 'extra_debt', 'goal'].includes(x.kind))) acts.push(`Move $${l.amount.toFixed(2)}: ${l.name}.`);
+  const g = L.find(x => x.kind === 'giving'); if (g) acts[g.note === 'off the top, by your choice' ? 'unshift' : 'push'](`Set aside $${g.amount.toFixed(2)} for ${g.name}.`);
+  for (const l of L.filter(x => ['emergency', 'extra_debt', 'goal', 'sub_savings'].includes(x.kind))) acts.push(`Move $${l.amount.toFixed(2)}: ${l.name}.`);
+  if (plan.unfunded.length && plan.lines.some(l => l.kind === 'giving' && l.note === 'off the top, by your choice' && l.amount > 0)) acts.push('Your giving comes first by your choice, and this paycheck is short. You can switch giving to "after bills" in Pay setup for tight checks.');
   const p = L.find(x => x.kind === 'personal'); if (p) acts.push(`You can spend up to $${p.amount.toFixed(2)} on whatever you want before ${plan.windowEnd}.`);
   for (const u of plan.unfunded) {
     const ess = plan.lines.some(l => l.name === u.name && l.kind === 'essential');
