@@ -37,7 +37,7 @@ api = async function (p, m = 'GET', b) { const r = await _api(p, m, b); if (m !=
 
 /* ---------------- profile picker / sign in / create ---------------- */
 function auth() {
-  if (!AU.profiles) { _api('/api/profiles').then(r => { AU.profiles = r.ok ? r.j : []; if (!AU.profiles.length && AU.mode === 'pick') AU.mode = 'create'; render(); }); return '<p class="mut" style="margin-top:40px;text-align:center">Opening your Vault…</p>'; }
+  if (!AU.profiles) { _api('/api/profiles').then(r => { AU.profiles = r.ok ? r.j : []; if (!r.ok) AU.err = r.j.error || 'Could not open your Vault in this browser.'; if (!AU.profiles.length && AU.mode === 'pick') AU.mode = 'create'; render(); }).catch(e => { AU.profiles = []; AU.mode = 'create'; AU.err = 'Could not start: ' + e.message; render(); }); return '<p class="mut" style="margin-top:40px;text-align:center">Opening your Vault…</p>'; }
   const brand = `<div style="text-align:center;margin:26px 0 14px"><h1 style="font-size:34px">The Vault</h1><div class="mut">Your money, your plan, your progress. No bank login - nothing here can move money.</div></div>`;
   const err = AU.err ? `<p class="neg" style="text-align:center">${esc(AU.err)}</p>` : '';
   if (AU.mode === 'create') return brand + createFlow() + err;

@@ -12,7 +12,9 @@ let SQL = null, active = null, saveTimer = null;
 window.VAULT_LOCAL = true;
 
 // ---------- IndexedDB ----------
-const idb = () => new Promise((ok, no) => { const r = indexedDB.open(IDB, 1); r.onupgradeneeded = () => r.result.createObjectStore(STORE, { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+// Some browsers block storage for files opened from disk (or in private mode). Fail loudly instead of hanging.
+const STORAGE_MSG = 'This browser will not let the app save data here (common for files opened from disk in Safari/Firefox, private windows, or previews). Open this file in Chrome or Edge, or use the website version.';
+const idb = () => new Promise((ok, no) => { let r; try { if (!window.indexedDB) throw new Error(STORAGE_MSG); r = indexedDB.open(IDB, 1); } catch (e) { return no(new Error(STORAGE_MSG)); } const t = setTimeout(() => no(new Error(STORAGE_MSG)), 6000); r.onupgradeneeded = () => r.result.createObjectStore(STORE, { keyPath: 'id' }); r.onsuccess = () => { clearTimeout(t); ok(r.result); }; r.onerror = () => { clearTimeout(t); no(new Error(STORAGE_MSG)); }; r.onblocked = () => { clearTimeout(t); no(new Error(STORAGE_MSG)); }; });
 async function tx(mode, fn) { const db = await idb(); return new Promise((ok, no) => { const t = db.transaction(STORE, mode); const s = t.objectStore(STORE); let out; Promise.resolve(fn(s)).then(v => { out = v; }); t.oncomplete = () => ok(out); t.onerror = () => no(t.error); }); }
 const req2p = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
 const allProfiles = () => tx('readonly', s => req2p(s.getAll()));
@@ -110,7 +112,7 @@ window.fetch = async function (input, init = {}) {
   const path = url.pathname.slice(url.pathname.indexOf('/api/')) + url.search;
   const auth = (init.headers && (init.headers.authorization || init.headers.Authorization)) || ''; const token = auth.replace('Bearer ', '');
   try { const r = await local((init.method || 'GET').toUpperCase(), path, init.body || '', token); return new Response(r.body, { status: r.status, headers: r.headers }); }
-  catch (e) { console.error(e); return new Response(JSON.stringify({ error: 'Something went wrong on this device: ' + e.message }), { status: 500, headers: { 'content-type': 'application/json' } }); }
+  catch (e) { console.error(e); return new Response(JSON.stringify({ error: e.message === STORAGE_MSG ? STORAGE_MSG : 'Something went wrong on this device: ' + e.message }), { status: 500, headers: { 'content-type': 'application/json' } }); }
 };
 window.VaultLocal = { lock, persist };
 

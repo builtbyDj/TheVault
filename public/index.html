@@ -1,5 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>The Vault</title><meta name="theme-color" content="#5F3DEB"><link rel="stylesheet" href="vault.css"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="The Vault">
 <style>
+.boothelp{opacity:0;animation:bootshow .4s 4s forwards;max-width:520px;margin:18px auto 0}@keyframes bootshow{to{opacity:1}}
 :root{--p:#7B5CFA;--p2:#5F3DEB;--soft:#EFEAFF;--bg:#F5F4FB;--ink:#1c1b2e;--mut:#6b6a80;--ok:#1f9e82;--warn:#e07b2f;--bad:#d9406f;--card:#fff}
 *{box-sizing:border-box}body{margin:0;font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,Segoe UI,sans-serif;background:var(--bg);color:var(--ink)}
 h1,h2,h3{font-family:Fraunces,Georgia,serif;margin:0}main{max-width:760px;margin:0 auto;padding:16px 16px 96px}
@@ -34,8 +35,13 @@ input[type=range]{padding:0;accent-color:var(--g1)}.sl{margin:10px 0}.sl .row{bo
 table.t{width:100%;border-collapse:collapse;font-size:13px}table.t td,table.t th{padding:6px 4px;text-align:right;border-bottom:1px solid #eeeaff}table.t td:first-child,table.t th:first-child{text-align:left}
 .more a{display:flex;justify-content:space-between;padding:16px 4px;border-bottom:1px solid #eeeaff;cursor:pointer;font-weight:600}
 nav a .ic{display:block;font-size:18px}
-</style></head><body><main id="app"></main><nav id="nav" style="display:none"></nav>
-<script>
+</style></head><body><main id="app"><div id="boot" style="text-align:center;margin-top:70px"><h1>The Vault</h1><p class="mut">Opening&hellip;</p>
+<div class="boothelp"><div class="card" style="text-align:left"><b>Still blank or stuck here?</b> The program you opened this with is only <i>previewing</i> the file, not running it.<ul style="padding-left:18px;line-height:1.6">
+<li><b>Computer:</b> save the file, then right-click it &rarr; <b>Open with</b> &rarr; Chrome, Edge, Firefox or Safari.</li>
+<li><b>iPhone / iPad:</b> the Files app can only preview it. Use the website instead and choose <b>Add to Home Screen</b>.</li>
+<li><b>Android:</b> open it with <b>Chrome</b>.</li></ul><div id="booterr" class="neg"></div></div></div>
+<noscript><div class="card">The Vault needs JavaScript. Open this file in Chrome, Edge, Firefox or Safari.</div></noscript></div></main><nav id="nav" style="display:none"></nav>
+<script>window.addEventListener("error",function(e){var b=document.getElementById("booterr");if(b)b.textContent="Error: "+(e.message||"the app could not start")});</script><script>
 const $=s=>document.querySelector(s);let T=localStorage.getItem('vt')||'',S=null,tab='home',msg='';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $$=n=>n==null?'—':(n<0?'-':'')+'$'+Math.abs(n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
