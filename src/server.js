@@ -1,0 +1,511 @@
+'use strict';
+const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
+const TR = require('./transform'), L = require('./learn'), X = require('./extract'), I = require('./intel'), DB = require('./debt'), PD = require('./payday'), E = require('./engine');
+const D = require('./db'), { compute } = require('./brain'), { parseStatement, categorize } = require('./parse');
+const G = require('./game'), CSV = require('./csv');
+const MODEL = (typeof process !== 'undefined' && process.env && process.env.VAULT_MODEL) || 'claude-opus-5-5';
+const envKey = () => (typeof process !== 'undefined' && process.env && process.env.ANTHROPIC_API_KEY) || null;
+// One Claude call. Numbers always come from the engines; the model only explains them.
+async function askClaude(key, system, content) {
+  try {
+    const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-beta': 'server-side-fallback-2026-07-01', 'anthropic-dangerous-direct-browser-access': 'true', 'content-type': 'application/json' },
+      body: JSON.stringify({ model: MODEL, max_tokens: 16000, fallbacks: 'default', output_config: { effort: 'low' }, system, messages: [{ role: 'user', content }] }) });
+    const j = await r.json(); if (!r.ok) return { error: (j.error && j.error.message) || ('AI request failed (' + r.status + ')') };
+    if (j.stop_reason === 'refusal') return { error: 'The AI declined to answer this one. Every number on your screens still comes from the calculators.' };
+    return { text: (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n').trim() };
+  } catch (e) { return { error: 'Could not reach the AI service: ' + e.message }; }
+}
+
+function createApp(db) {
+  const sessions = new Map(); // token -> {uid, dek, exp}
+  const json = (res, code, obj) => { res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }); res.end(JSON.stringify(obj)); };
+  const body = req => new Promise((ok, no) => { let b = '', n = 0; req.on('data', c => { n += c.length; if (n > 25e6) { no(new Error('too large')); req.destroy(); } else b += c; }); req.on('end', () => { try { ok(b ? JSON.parse(b) : {}); } catch (e) { no(e); } }); });
+  const authOf = req => { const t = (req.headers.authorization || '').replace('Bearer ', ''); const s = sessions.get(t); if (!s || s.exp < Date.now()) return null; return { ...s, token: t }; };
+  const setProfile = (uid, key, value, provenance, source) => db.prepare('INSERT INTO profile(user_id,key,value,provenance,source,updated) VALUES(?,?,?,?,?,?) ON CONFLICT(user_id,key) DO UPDATE SET value=excluded.value,provenance=excluded.provenance,source=excluded.source,updated=excluded.updated').run(uid, key, value == null ? null : String(value), provenance, source || 'user', new Date().toISOString());
+  const snapshot = uid => { const st = compute(db, uid); db.prepare('INSERT INTO snapshots(user_id,ts,json) VALUES(?,?,?)').run(uid, new Date().toISOString(), JSON.stringify(st)); return st; };
+  const fails = new Map();
+
+  function ingestText(uid, docId, text) {
+    let st = parseStatement(text), format = 'statement'; let added = 0;
+    if (!st.transactions.length && CSV.looksLikeCsv(text)) { const c = CSV.parseCsv(text); st = { transactions: c.transactions, beginning: null, ending: null, reconciles: null, skipped: c.skipped }; format = 'csv'; }
+    const pw = (db.prepare("SELECT value FROM profile WHERE user_id=? AND key='payroll_keywords'").get(uid) || {}).value;
+    const ins = db.prepare('INSERT OR IGNORE INTO transactions(user_id,doc_id,date,description,type,amount,category,seq) VALUES(?,?,?,?,?,?,?,?)');
+    const seen = {};
+    for (const t of st.transactions) { const k = [t.date, t.description, t.amount, t.type].join('|'); const seq = seen[k] = (seen[k] ?? -1) + 1; const r = ins.run(uid, docId, t.date, I.redact(t.description), t.type, t.amount, categorize(t, { payrollWords: pw }), seq); added += Number(r.changes); }
+    if (st.transactions.length) award(uid, format === 'csv' ? 'csv' : 'upload', docId);
+    return { found: st.transactions.length, added, beginning: st.beginning, ending: st.ending, reconciles: st.reconciles, format, skipped: st.skipped || 0, note: format === 'csv' ? 'CSV exports have no statement totals, so I could not double-check them against a balance. Spot-check a few rows.' : undefined };
+  }
+
+
+  const toDebt = d => ({ name: d.name, balance: d.balance, apr: d.apr, minPayment: d.min_payment, dueDay: d.due_day, cardLimit: d.card_limit, promoApr: d.promo_apr, promoEnds: d.promo_ends, annualFee: d.annual_fee, closingDay: d.closing_day });
+  function debtSetup(uid, extraOverride, stratOverride) {
+    const st = compute(db, uid); const debts = st.debts.map(toDebt); const P = st.profile;
+    const mins = debts.reduce((a, d) => a + (d.minPayment || 0), 0);
+    const approved = P.debt_strategy ? { strategy: P.debt_strategy.value, extra: Number(P.debt_extra?.value || 0) } : null;
+    const extra = extraOverride != null ? Number(extraOverride) : approved ? approved.extra : 0; const strategy = stratOverride || approved?.strategy || 'avalanche';
+    const budget = E.r2(mins + extra);
+    return { st, debts, mins: E.r2(mins), approved, extra, strategy, budget };
+  }
+  const PPY = { weekly: 52, biweekly: 26, 'semi-monthly': 24, monthly: 12 };
+  const todayStr = () => new Date().toISOString().slice(0, 10);
+  function paydayBuild(uid, count = 6) {
+    const st = compute(db, uid); const P = st.profile; const v = k => P[k]?.value;
+    const missing = [];
+    if (!v('pay_schedule')) missing.push('Choose how often you are paid.');
+    if (!v('paycheck_amount')) missing.push('Enter your usual take-home per paycheck.');
+    if (v('pay_schedule') !== 'irregular' && !v('next_payday')) missing.push('Enter your next payday date.');
+    if (v('pay_schedule') === 'semi-monthly' && !v('pay_days')) missing.push('Semi-monthly: which two days of the month (default 1 and 15)?');
+    if (v('pay_schedule') === 'irregular' && !v('irregular_dates')) missing.push('Irregular income: enter expected paycheck dates (YYYY-MM-DD, comma separated).');
+    if (!st.bills.length) missing.push('Add your bills with due days (rent first).');
+    if (missing.length && !v('pay_schedule')) return { missing, plans: [], warnings: [] };
+    const freq = v('pay_schedule'), tdy = todayStr();
+    let anchor = v('next_payday') || tdy; const step = { weekly: 7, biweekly: 14 }[freq];
+    if (step) while (PD.addDays(anchor, step) < PD.addDays(tdy, -14)) anchor = PD.addDays(anchor, step);
+    else if (freq === 'monthly' || freq === 'semi-monthly') { const a = PD.addDays(tdy, -14); if (anchor < a) anchor = a.slice(0, 7) + '-01'; }
+    const rows = db.prepare('SELECT * FROM paychecks WHERE user_id=?').all(uid); const actualByDate = {}, ovr = {}, conf = {};
+    for (const r of rows) { if (r.actual != null) actualByDate[r.pay_date] = r.actual; if (r.overrides) ovr[r.pay_date] = JSON.parse(r.overrides); if (r.confirmed) { const c2 = JSON.parse(r.confirmed); delete c2._applied; conf[r.pay_date] = c2; } }
+    const billNames = st.bills.map(b => b.name).join(' ');
+    const catM = st.categoryMonthlyAvg; const ess = [];
+    const learned = k => P['learn_' + k]?.value != null ? Number(P['learn_' + k].value) : null;
+    for (const [name, cats, skip] of [['Groceries', ['Groceries'], null], ['Gas', ['Gas'], null], ['Insurance', ['Insurance'], /insur|progressive|geico|state ?farm/i], ['Phone/Internet', ['Phone/Internet'], /phone|internet|comcast|xfinity|verizon|t-?mobile|at&t/i], ['Utilities', ['Utilities'], /electric|water|energy|duke|utilit/i]]) {
+      if (skip && skip.test(billNames)) continue; const m = learned(name) ?? cats.reduce((a, c) => a + (catM[c] || 0), 0); if (m > 0) ess.push({ name, monthly: E.r2(m) });
+    }
+    const irr = v('irregular_dates') ? String(v('irregular_dates')).split(/[,\s]+/).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x)) : [];
+    const payDays = v('pay_days') ? String(v('pay_days')).split(/[,\s]+/).map(Number).filter(Boolean) : [1, 15];
+    const efTarget = Math.max(500, 0); const efSaved = Number(v('emergency_saved') ?? 0);
+    const ds = debtSetup(uid); const prio = DB.priorityOrder(ds.debts, ds.strategy, { budget: ds.budget })[0];
+    const out = PD.generatePlans({ priorityDebt: prio, strategyLabel: ds.approved ? ds.strategy : 'avalanche - not yet approved by you', frequency: freq, anchor, payDays, irregularDates: irr, expected: Number(v('paycheck_amount') || 0), actualByDate, count,
+      bills: st.bills.map(b => ({ name: b.name, amount: b.amount, dueDay: b.due_day })), debts: st.debts.map(d => ({ name: d.name, balance: d.balance, apr: d.apr, minPayment: d.min_payment, dueDay: d.due_day })), essentials: ess,
+      emergency: { saved: efSaved, target: efTarget }, goals: st.goals.map(g => ({ name: g.name, target: g.target, saved: g.saved })) });
+    out.plans = out.plans.map(pl => { const o = ovr[pl.payDate]; if (!o) return pl; const r = PD.applyOverrides(pl, o); return r.ok ? { ...r.plan, adjusted: true } : pl; });
+    out.plans.forEach(pl => {
+      pl.confirmed = conf[pl.payDate] || null; pl.actions = PD.actionList(pl);
+      const x = pl.lines.find(l => l.kind === 'extra_debt' && l.amount > 0); const ppy2 = PPY[freq];
+      if (x && ppy2 && !pl.confirmed) { const imp = DB.paydayImpact(ds.debts, ds.strategy, ds.mins + (ds.approved ? ds.extra : 0), x.amount, ppy2); const buf = pl.lines.find(l => l.kind === 'buffer'); if (imp) { pl.debtImpact = imp; pl.actions.unshift(`After your essentials and minimums you have $${(x.amount + (buf ? buf.amount : 0)).toFixed(2)} to work with. Putting $${x.amount.toFixed(2)} toward ${imp.targetDebt || 'your priority debt'} and keeping ${buf ? '$' + buf.amount.toFixed(2) : 'the rest'} as a cash buffer moves your debt-free date from ${imp.dateBefore} to ${imp.dateAfter} (about $${imp.interestSaved.toFixed(2)} less interest) if you keep this up each payday.${ds.approved ? '' : ' You have not approved a debt strategy yet - review it on the Debt tab.'}`); } }
+    });
+    out.missing = missing; out.emergencyGap = Math.max(0, efTarget - efSaved); out.essentialsUsed = ess; out.today = tdy;
+    return out;
+  }
+
+  function xCtx(uid) {
+    const st = compute(db, uid), ds = debtSetup(uid), today = todayStr(); const P = st.profile; const v = k => P[k]?.value; const nv = k => v(k) != null && v(k) !== '' ? Number(v(k)) : null;
+    const txs = db.prepare('SELECT date,description,amount,category FROM transactions WHERE user_id=? ORDER BY date').all(uid);
+    const surplus = st.flow ? st.flow.remaining : st.observed ? st.observed.netAvg : null; const saved = Number(v('emergency_saved') ?? 0);
+    const essentials = st.essentials || 0; const emergencyMonths = essentials ? E.r2(saved / essentials) : 0;
+    const goals = st.goals.map(g => ({ id: g.id, name: g.name, target: g.target, saved: g.saved || 0, targetDate: g.target_date, priority: g.priority ?? 5 }));
+    const salary = nv('salary_annual'); const ret = salary ? TR.retirement({ salary, contribPct: nv('k401_pct') || 0, matchCapPct: nv('match_cap_pct') || 0, matchRatePct: nv('match_rate_pct') ?? 100, balance: nv('retirement_balance') || 0, vestedPct: nv('vested_pct') ?? 100, returnPct: nv('return_pct') ?? 6 }, !(surplus != null && surplus < 0)) : null;
+    const entries = db.prepare('SELECT * FROM income_entries WHERE user_id=?').all(uid); const streams = I.incomeStreams(entries, [], { today }).streams;
+    const mc = {}; for (const t of txs) { const k = t.date.slice(0, 7); (mc[k] ||= { n: 0, net: 0 }); mc[k].n++; if (t.category !== 'Savings transfer') mc[k].net += t.amount; }
+    const monthlyNets = Object.values(mc).filter(x => x.n >= 10).map(x => E.r2(x.net));
+    const snaps = db.prepare('SELECT ts,json FROM snapshots WHERE user_id=? ORDER BY id').all(uid); const byMonth = {}; for (const sn of snaps) { try { const j = JSON.parse(sn.json); byMonth[sn.ts.slice(0, 7)] = Number(j.profile?.emergency_saved?.value ?? 0); } catch {} }
+    const g = paydayBuild(uid); const confirmed = g.plans.filter(p => p.confirmed); const onTime = confirmed.filter(p => p.lines.filter(l => ['bill', 'min'].includes(l.kind) && l.amount > 0).every(l => (p.confirmed[l.key] ?? 0) + 0.005 >= l.amount)).length;
+    const nextEmerg = (g.plans.find(p => !p.actual) || g.plans[0])?.lines.find(l => l.key === 'emergency');
+    const dueSoon = db.prepare("SELECT date FROM deadlines WHERE user_id=? AND kind='insurance'").all(uid).some(d => { const k = I.daysBetween(today, d.date); return k >= 0 && k <= 45; });
+    const patterns = I.spendingPatterns(txs, String(v('disc_protected') || '').split(',').map(x => x.trim()).filter(Boolean));
+    const util = DB.utilizationOpportunities(ds.debts); const cmp = DB.compareAll(ds.debts, ds.budget, { startYM: today.slice(0, 7) }); const cur = cmp.results[ds.strategy] || cmp.results.avalanche;
+    const sim = (x) => { const b = DB.simulate(ds.debts, ds.budget, ds.strategy, { startYM: today.slice(0, 7) }), a = DB.simulate(ds.debts, ds.budget + x, ds.strategy, { startYM: today.slice(0, 7) }); return b.feasible && a.feasible && !b.empty ? { before: b, after: a, interestSaved: E.r2(b.totalInterest - a.totalInterest) } : null; };
+    const minOnly = DB.simulate(ds.debts, ds.mins, 'avalanche', { startYM: today.slice(0, 7) });
+    const c = { today, st, ds, startYM: today.slice(0, 7), debts: ds.debts, saved, essentials, emergencyMonths, surplus, flowShortfall: surplus != null && surplus < 0 ? E.r2(-surplus) : 0, incomeMonthly: st.income.monthly, goals, retirement: ret, util: util.overall != null ? { overall: util.overall } : null, utilGap: util.toReachOverallTarget, streams, streamCount: streams.length, hasSideIncome: entries.length > 0, monthlyNets, trackedDays: txs.length ? I.daysBetween(txs[0].date, txs[txs.length - 1].date) : 0, txDates: [...new Set(txs.map(t => t.date))], monthlySavings: Object.keys(byMonth).sort().map(k => byMonth[k]), confirmedChecks: confirmed.length, onTimeChecks: onTime, payday: { emergencyPerCheck: nextEmerg ? nextEmerg.amount : null }, plans: g.plans, insuranceSoon: dueSoon, spending: patterns, convenienceMonthly: patterns?.convenienceMonthly ?? null, missing: st.missingPrompts.filter(x => /APR|take-home income|savings/.test(x)), allMissing: st.missingPrompts, scenarioExtra: sim, interestSavedIfExtra: x => { const r = sim(x); return r ? r.interestSaved : null; },
+      payoffNote: cmp.explanation && cmp.cheapest ? `For you, ${cmp.cheapest} is cheapest; the priciest option costs ${TR.money(Math.max(...Object.values(cmp.extraCostVsCheapest || { x: 0 })))} more.` : null, minOnlyNote: minOnly.feasible && !minOnly.empty ? `Paying only minimums, you would pay about ${TR.money(minOnly.totalInterest)} in interest and take ${minOnly.months} months.` : null,
+      debtFree: cur && cur.feasible && !cur.empty ? { date: cur.debtFreeDate, interest: cur.totalInterest, betterNote: cmp.cheapest && cmp.cheapest !== ds.strategy ? `${cmp.cheapest} would be cheaper.` : '' } : null, cmp, apy: nv('savings_apy') || 0, strategy: ds.strategy, saveRate: nextEmerg ? E.r2(nextEmerg.amount * (PPY[v('pay_schedule')] || 26) / 12) : 0 };
+    c.baseline = (() => { const row = db.prepare('SELECT json FROM baselines WHERE user_id=?').get(uid); if (row) return JSON.parse(row.json); if (txs.length || ds.debts.length) { const b = TR.makeBaseline(c); db.prepare('INSERT INTO baselines(user_id,ts,json) VALUES(?,?,?)').run(uid, today, JSON.stringify(b)); D.audit(db, uid, 'baseline_captured'); return b; } return null; })();
+    c.nextMove = TR.nextBestMove(c); return c;
+  }
+  function opportunities(c) {
+    const o = []; const lo = c.plans.filter(p => p.confirmed && p.actual).map(p => E.r2(p.income - Object.entries(p.confirmed).reduce((a, [k, x]) => a + x, 0)));
+    if (lo.length >= 3 && lo.slice(-3).every(x => x > 20)) { const avg = E.r2(lo.slice(-3).reduce((a, b) => a + b, 0) / 3); o.push({ title: `About ${TR.money(avg)} left after obligations for 3 pay periods`, detail: `Suggested split: ${TR.money(avg * 0.4)} emergency fund, ${TR.money(avg * 0.3)} to your priority debt, ${TR.money(avg * 0.15)} to a goal, ${TR.money(avg * 0.15)} flexibility.`, evidence: 'Your confirmed paychecks' }); }
+    if (c.retirement && c.retirement.unusedMatchYear > 0) o.push({ title: 'You may be leaving employer match unclaimed', detail: `About ${TR.money(c.retirement.unusedMatchYear)} a year, based on the benefits info you entered.${c.retirement.safeToIncrease ? '' : ' Cover essentials first.'}`, evidence: 'Retirement inputs you provided' });
+    if (c.insuranceSoon) o.push({ title: 'Insurance renewal is approaching', detail: 'A good time to compare quotes and ask about discounts.', evidence: 'Your deadlines' });
+    const first = c.baseline, nowDebt = c.debts.reduce((a, d) => a + (d.balance || 0), 0); if (first && first.totalDebt - nowDebt >= 50) o.push({ title: 'Your debt has dropped - strategy recalculated', detail: `Total debt is down ${TR.money(first.totalDebt - nowDebt)} since you started.`, evidence: 'Baseline vs now' });
+    const st = c.streams.filter(s => s.months >= 3 && s.monthOverMonth > 0); if (st.length) o.push({ title: `${st[0].name} income is growing`, detail: `Net profit ${TR.money(st[0].netProfit)} so far. Set aside a share for taxes.`, evidence: 'Your logged income' });
+    return o;
+  }
+  // ---------------- game layer ----------------
+  const award = (uid, kind, suffix = '', over) => { const r = over || G.XP[kind]; if (!r) return 0; const [xp, keys, reason] = r; const key = kind + (suffix !== '' && suffix != null ? ':' + suffix : '');
+    return Number(db.prepare('INSERT OR IGNORE INTO xp_events(user_id,key,ts,xp,keys,reason) VALUES(?,?,?,?,?,?)').run(uid, key, new Date().toISOString(), xp, keys, reason).changes); };
+  const gameRow = uid => { let g = db.prepare('SELECT * FROM game WHERE user_id=?').get(uid); if (!g) { db.prepare('INSERT INTO game(user_id) VALUES(?)').run(uid); g = db.prepare('SELECT * FROM game WHERE user_id=?').get(uid); } return { owned: JSON.parse(g.owned || '[]'), keysSpent: g.keys_spent || 0, seen: JSON.parse(g.seen || '{}') }; };
+  const xpTotals = uid => db.prepare('SELECT coalesce(sum(xp),0) xp, coalesce(sum(keys),0) keys FROM xp_events WHERE user_id=?').get(uid);
+  const userRow = uid => db.prepare('SELECT id,email,display_name,avatar,hidden FROM users WHERE id=?').get(uid);
+  const avatarOf = u => { try { return u.avatar ? JSON.parse(u.avatar) : G.defaultAvatar(u.display_name || u.email); } catch { return G.defaultAvatar(String(u.id)); } };
+  const aiKey = uid => envKey() || (db.prepare("SELECT value FROM profile WHERE user_id=? AND key='ai_key_secret'").get(uid) || {}).value || null;
+  function gameState(uid) {
+    const c = xCtx(uid); const today = c.today; const st = c.st;
+    for (const d of st.debts) db.prepare('INSERT INTO debt_peaks(user_id,debt_id,name,peak,apr) VALUES(?,?,?,?,?) ON CONFLICT(user_id,debt_id) DO UPDATE SET peak=max(peak,excluded.peak),name=excluded.name,apr=excluded.apr').run(uid, d.id, d.name, d.balance || 0, d.apr);
+    const peaks = db.prepare('SELECT * FROM debt_peaks WHERE user_id=?').all(uid); const cur = c.cmp.results[c.strategy] || c.cmp.results.avalanche;
+    const payoffDates = cur && cur.perDebt ? Object.fromEntries(Object.entries(cur.perDebt).map(([k, v]) => [k, v.payoffDate])) : {};
+    const bosses = G.bosses({ debtRows: st.debts, peaks, payoffDates, order: cur && cur.order, today });
+    for (const b of bosses) if (b.defeated && !(peaks.find(p => p.debt_id === b.id) || {}).defeated) db.prepare('UPDATE debt_peaks SET defeated=? WHERE user_id=? AND debt_id=?').run(today, uid, b.id);
+    const ach = TR.achievements(c); const savingsNow = TR.makeBaseline(c).savings;
+    const actDates = () => db.prepare('SELECT ts FROM xp_events WHERE user_id=?').all(uid).map(r => r.ts.slice(0, 10));
+    let streak = G.streak(actDates(), today);
+    for (const a of G.derivedAwards({ onboarding: st.onboarding, debtRows: st.debts, achievements: ach, bosses, goals: st.goals, debtPaidDown: bosses.reduce((s, b) => s + b.damage, 0), savingsGrowth: c.baseline ? savingsNow - c.baseline.savings : 0, streak })) award(uid, a.key.split(':')[0], a.key.split(':').slice(1).join(':'), [a.xp, a.keys, a.reason]);
+    const week = G.isoWeek(today), weekStart = G.mondayOf(today);
+    const weekEvents = db.prepare('SELECT key FROM xp_events WHERE user_id=? AND ts>=?').all(uid, weekStart).map(r => r.key);
+    const quizTaken = !!db.prepare('SELECT 1 FROM quiz_results WHERE user_id=? LIMIT 1').get(uid);
+    const negItems = [...st.bills.map(b => ({ name: b.name, amount: b.amount })), ...st.recurring.map(r => ({ name: r.name, amount: r.avgAmount }))];
+    const u = userRow(uid);
+    const qs = G.quests({ week, today, debtRows: st.debts, plans: c.plans, bills: st.bills, events: weekEvents, quizTaken, negotiables: I.negotiables(negItems), negotiated: !!db.prepare('SELECT 1 FROM negotiations WHERE user_id=? LIMIT 1').get(uid), capsules: !!db.prepare('SELECT 1 FROM capsules WHERE user_id=? LIMIT 1').get(uid), avatarSet: !!(u && u.avatar), goals: st.goals });
+    for (const q of qs) if (q.done) award(uid, 'quest', week + ':' + q.id, [q.xp, q.keys, 'Quest: ' + q.title]);
+    streak = G.streak(actDates(), today);
+    const tot = xpTotals(uid), lv = G.levelInfo(tot.xp), gr = gameRow(uid); const keys = { earned: tot.keys + (lv.level - 1), spent: gr.keysSpent }; keys.balance = keys.earned - keys.spent;
+    const qr = db.prepare('SELECT overall FROM quiz_results WHERE user_id=? ORDER BY id DESC LIMIT 1').get(uid);
+    const unl = G.unlocks({ level: lv.level, streakBest: streak.best, saved: savingsNow, emergencyMonths: c.emergencyMonths, bossesDefeated: bosses.filter(b => b.defeated).length, quizTaken });
+    const deadlines = I.deadlines({ bills: st.bills, debts: st.debts, custom: db.prepare('SELECT * FROM deadlines WHERE user_id=?').all(uid), today, days: 21 });
+    const checking = st.profile.checking_balance && st.profile.checking_balance.value != null && st.profile.checking_balance.value !== '' ? Number(st.profile.checking_balance.value) : null;
+    const wx = G.weather({ today, plans: c.plans, surplus: c.surplus, saved: c.saved, checking, deadlines });
+    const ob = st.onboarding; const m = G.mri({ incomeMonthly: c.incomeMonthly, surplus: c.surplus, debtMin: c.ds.mins, essentials: c.essentials, saved: c.saved, utilization: c.util ? c.util.overall : null, quiz: qr ? qr.overall : null, dataConfidence: ob.length ? Math.round(ob.filter(x => x.done).length / ob.length * 100) : null, missing: c.allMissing });
+    const events = db.prepare('SELECT key,ts,xp,keys,reason FROM xp_events WHERE user_id=? ORDER BY ts DESC').all(uid);
+    const lastTs = gr.seen.lastTs || ''; const fresh = events.filter(e => e.ts > lastTs && (e.xp >= 100 || /^(boss|ach|goal|quest|streak|setup):/.test(e.key))).slice(0, 6);
+    const goalsDone = st.goals.filter(g => g.target > 0 && g.saved >= g.target).map(g => g.id); const totalDebt = st.debts.reduce((s, d) => s + (d.balance || 0), 0);
+    const capsules = db.prepare('SELECT * FROM capsules WHERE user_id=? ORDER BY id DESC').all(uid).map(x => G.capsuleState(x, { today, totalDebt, hadDebt: peaks.length > 0, saved: savingsNow, goalsDone }));
+    const ym = today.slice(0, 7), prevYm = G.addDays(ym + '-01', -1).slice(0, 7);
+    return { me: { id: uid, name: (u && u.display_name) || 'You', avatar: avatarOf(u), customized: !!(u && u.avatar) }, level: lv, keys, streak, quests: qs.map(q => ({ ...q, done: q.done })), bosses, weather: wx, mri: m, unlocks: unl,
+      catalog: G.catalogView(gr.owned, unl, keys.balance), fresh, levelUp: gr.seen.level != null && lv.level > gr.seen.level ? lv.level : null, recent: events.slice(0, 20), recap: { thisMonth: G.recap(events, ym), lastMonth: G.recap(events, prevYm) },
+      capsules, lifeEvents: Object.fromEntries(Object.entries(G.LIFE).map(([k, v]) => [k, { label: v.label, icon: v.icon, defaults: v.defaults, fields: v.fields }])), lessonsRead: events.filter(e => e.key.startsWith('lesson:')).map(e => e.key.slice(7)), week, today };
+  }
+  const T = ['debts', 'bills', 'goals', 'income_entries', 'invoices', 'deadlines', 'negotiations'];
+  const COLS = { debts: ['name', 'balance', 'apr', 'min_payment', 'due_day', 'card_limit', 'promo_apr', 'promo_ends', 'annual_fee', 'closing_day', 'prov_balance', 'prov_apr'], bills: ['name', 'amount', 'due_day', 'prov'], goals: ['name', 'target', 'saved', 'kind', 'target_date'], income_entries: ['stream', 'kind', 'date', 'amount', 'expense', 'hours'], invoices: ['client', 'amount', 'due', 'paid'], deadlines: ['name', 'date', 'kind'], negotiations: ['bill', 'old_amount', 'new_amount', 'date', 'note'] };
+
+  const USER_TABLES = ['baselines', 'achievements', 'challenges', 'quiz_results', 'income_entries', 'invoices', 'deadlines', 'negotiations', 'paychecks', 'profile', 'transactions', 'debts', 'bills', 'goals', 'xp_events', 'game', 'debt_peaks', 'capsules', 'budgets'];
+  const EXPORT_TABLES = ['transactions', 'debts', 'bills', 'goals', 'income_entries', 'invoices', 'deadlines', 'negotiations', 'paychecks', 'baselines', 'achievements', 'challenges', 'quiz_results', 'xp_events', 'game', 'debt_peaks', 'capsules', 'budgets', 'audit'];
+  async function api(req, res, url) {
+    const p = url.pathname, m = req.method;
+    if (p === '/api/signup' && m === 'POST') {
+      const b = await body(req); const name = String(b.name || '').trim().slice(0, 40); let email = String(b.email || '').toLowerCase().trim();
+      if (!email && name) email = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + crypto.randomBytes(3).toString('hex') + '@vault.local';
+      if (!/^\S+@\S+\.\S+$/.test(email) || String(b.password || '').length < 10) return json(res, 400, { error: 'Enter your name (or email) and a password of 10+ characters.' });
+      if (db.prepare('SELECT 1 FROM users WHERE email=?').get(email)) return json(res, 409, { error: 'Account exists.' });
+      const k = D.newUserKeys(b.password);
+      let av = null; if (b.avatar) { const v = G.validateAvatar(b.avatar, [], {}); if (v.ok) av = JSON.stringify(v.avatar); }
+      const r = db.prepare('INSERT INTO users(email,salt,pw_hash,dek_iv,dek_tag,dek_enc,created,display_name,avatar,hidden) VALUES(?,?,?,?,?,?,?,?,?,?)').run(email, k.salt, k.pw_hash, k.dek_iv, k.dek_tag, k.dek_enc, new Date().toISOString(), name || email.split('@')[0], av, b.hidden ? 1 : 0);
+      const uid = Number(r.lastInsertRowid); D.audit(db, uid, 'signup'); award(uid, 'welcome'); if (av) award(uid, 'avatar');
+      db.prepare('INSERT OR IGNORE INTO game(user_id,seen) VALUES(?,?)').run(uid, JSON.stringify({ lastTs: new Date().toISOString(), level: 1 }));
+      const token = crypto.randomBytes(32).toString('hex'); sessions.set(token, { uid, dek: k.dek, exp: Date.now() + 864e5 }); return json(res, 200, { token });
+    }
+    if (p === '/api/login' && m === 'POST') {
+      const b = await body(req); const email = String(b.email || '').toLowerCase().trim(); const fkey = b.id != null ? 'id:' + b.id : email;
+      const f = fails.get(fkey) || { n: 0, until: 0 }; if (f.until > Date.now()) return json(res, 429, { error: 'Too many attempts. Try again in a few minutes.' });
+      const u = b.id != null ? db.prepare('SELECT * FROM users WHERE id=?').get(Number(b.id)) : db.prepare('SELECT * FROM users WHERE email=?').get(email); let dek = null;
+      try { dek = u && D.unlock(u, String(b.password || '')); } catch { dek = null; }
+      if (!dek) { f.n++; if (f.n >= 5) { f.until = Date.now() + 3e5; f.n = 0; } fails.set(fkey, f); if (u) D.audit(db, u.id, 'login_failed'); return json(res, 401, { error: b.id != null ? 'Wrong password.' : 'Wrong email or password.' }); }
+      fails.delete(fkey); D.audit(db, u.id, 'login');
+      const token = crypto.randomBytes(32).toString('hex'); sessions.set(token, { uid: u.id, dek, exp: Date.now() + 864e5 }); return json(res, 200, { token });
+    }
+    if (p === '/api/profiles' && m === 'GET') return json(res, 200, db.prepare('SELECT id,email,display_name,avatar FROM users WHERE coalesce(hidden,0)=0 ORDER BY id').all().map(u => ({ id: u.id, name: u.display_name || u.email.split('@')[0], avatar: avatarOf(u), level: G.levelInfo(xpTotals(u.id).xp).level })));
+    const a = authOf(req); if (!a) return json(res, 401, { error: 'Sign in required.' });
+    const uid = a.uid;
+    if (p === '/api/logout') { sessions.delete(a.token); return json(res, 200, { ok: true }); }
+    if (p === '/api/state' && m === 'GET') return json(res, 200, compute(db, uid));
+    if (p === '/api/profile' && m === 'POST') {
+      const b = await body(req); const allowed = ['monthly_income', 'pay_schedule', 'emergency_saved', 'checking_balance', 'debt_budget', 'next_payday', 'salary_annual', 'k401_pct', 'match_cap_pct', 'match_rate_pct', 'vested_pct', 'retirement_balance', 'return_pct', 'savings_apy', 'disc_employment', 'disc_stability', 'disc_struggles', 'disc_triggers', 'disc_protected', 'disc_lifestyle', 'disc_goals', 'tax_rate_pct', 'target_hourly', 'debt_strategy', 'debt_extra', 'paycheck_amount', 'pay_days', 'irregular_dates', 'goal_text', 'is_entrepreneur', 'state', 'payroll_keywords'];
+      if (!allowed.includes(b.key)) return json(res, 400, { error: 'Unknown field.' });
+      setProfile(uid, b.key, b.value, ['verified', 'estimated'].includes(b.provenance) ? b.provenance : 'estimated', b.source || 'user');
+      if (/^disc_/.test(b.key)) award(uid, 'discovery');
+      if (b.key === 'payroll_keywords') for (const t of db.prepare("SELECT id,description,type FROM transactions WHERE user_id=? AND type='Deposit'").all(uid)) db.prepare('UPDATE transactions SET category=? WHERE id=? AND user_id=?').run(categorize(t, { payrollWords: b.value }), t.id, uid);
+      D.audit(db, uid, 'profile_set', b.key); return json(res, 200, snapshot(uid));
+    }
+    if (p === '/api/upload' && m === 'POST') {
+      const b = await body(req); if (!b.name || !b.data) return json(res, 400, { error: 'name and base64 data required' });
+      const buf = Buffer.from(b.data, 'base64'); const sha = crypto.createHash('sha256').update(buf).digest('hex');
+      if (db.prepare('SELECT 1 FROM documents WHERE user_id=? AND sha=?').get(uid, sha)) return json(res, 409, { error: 'This exact file was already uploaded.' });
+      let text = null;
+      if (typeof b.text === 'string' && b.text.trim()) text = b.text; // read in the browser (pdf.js / OCR)
+      else if (/\.pdf$/i.test(b.name) || b.mime === 'application/pdf') {
+        const tmp = path.join(require('os').tmpdir(), 'vault-' + crypto.randomBytes(8).toString('hex') + '.pdf');
+        try { fs.writeFileSync(tmp, buf, { mode: 0o600 }); text = require('node:child_process').execFileSync('pdftotext', ['-layout', tmp, '-'], { encoding: 'utf8', timeout: 20000 }); }
+        catch { text = null; } finally { try { fs.unlinkSync(tmp); } catch {} }
+        if (text == null) return json(res, 422, { error: 'Could not read this PDF here (pdftotext missing or file unreadable). Paste the statement text instead.' });
+      } else if (/^image\//.test(b.mime || '')) return json(res, 422, { error: 'Screenshots are read on your device first - use the Upload screen in the app.' });
+      else text = buf.toString('utf8');
+      const e = D.encrypt(a.dek, buf);
+      const r = db.prepare('INSERT INTO documents(user_id,name,mime,iv,tag,data,sha,created) VALUES(?,?,?,?,?,?,?,?)').run(uid, b.name, b.mime || '', e.iv, e.tag, e.data, sha, new Date().toISOString());
+      const res2 = ingestText(uid, Number(r.lastInsertRowid), text); D.audit(db, uid, 'upload', `${b.name} +${res2.added}`);
+      if (!res2.found) { const ex = await X.extractDocument(text, { key: aiKey(uid) }); return json(res, 200, { ...res2, extraction: ex, warning: ex.type === 'unknown' ? 'Stored, but I could not tell what this document is, and no transactions were recognized. Nothing was guessed.' : null }); }
+      return json(res, 200, { ...res2, state: snapshot(uid) });
+    }
+    if (p === '/api/paste' && m === 'POST') {
+      const b = await body(req); const e = D.encrypt(a.dek, Buffer.from(String(b.text || '')));
+      const r = db.prepare('INSERT INTO documents(user_id,name,mime,iv,tag,data,sha,created) VALUES(?,?,?,?,?,?,?,?)').run(uid, 'pasted-statement.txt', 'text/plain', e.iv, e.tag, e.data, crypto.randomBytes(8).toString('hex'), new Date().toISOString());
+      const out = ingestText(uid, Number(r.lastInsertRowid), String(b.text || '')); D.audit(db, uid, 'paste', `+${out.added}`); return json(res, 200, { ...out, state: snapshot(uid) });
+    }
+    if (p === '/api/documents' && m === 'GET') return json(res, 200, db.prepare('SELECT id,name,mime,created,length(data) AS bytes FROM documents WHERE user_id=?').all(uid));
+    if (p === '/api/transactions' && m === 'GET') return json(res, 200, db.prepare('SELECT id,date,description,type,amount,category FROM transactions WHERE user_id=? ORDER BY date DESC LIMIT 500').all(uid));
+    const tm = p.match(/^\/api\/(debts|bills|goals|income_entries|invoices|deadlines|negotiations)(?:\/(\d+))?$/);
+    if (tm) {
+      const t = tm[1], id = tm[2], cols = COLS[t];
+      if (m === 'GET') return json(res, 200, db.prepare(`SELECT * FROM ${t} WHERE user_id=?`).all(uid));
+      if (m === 'POST') { const b = await body(req); const vals = cols.map(c => b[c] === '' ? null : (b[c] ?? null)); const ir = db.prepare(`INSERT INTO ${t}(user_id,${cols.join(',')}) VALUES(?,${cols.map(() => '?').join(',')})`).run(uid, ...vals); D.audit(db, uid, 'add_' + t, b.name);
+        if (t === 'negotiations' && Number(b.new_amount) < Number(b.old_amount)) award(uid, 'negotiation', Number(ir.lastInsertRowid)); if (t === 'invoices') award(uid, 'invoice', Number(ir.lastInsertRowid)); return json(res, 200, snapshot(uid)); }
+      if (m === 'PUT' && id) { const b = await body(req); const set = cols.filter(c => c in b); if (set.length) db.prepare(`UPDATE ${t} SET ${set.map(c => c + '=?').join(',')} WHERE id=? AND user_id=?`).run(...set.map(c => b[c] === '' ? null : b[c]), id, uid); D.audit(db, uid, 'edit_' + t, id); return json(res, 200, snapshot(uid)); }
+      if (m === 'DELETE' && id) { db.prepare(`DELETE FROM ${t} WHERE id=? AND user_id=?`).run(id, uid); if (t === 'debts') db.prepare('DELETE FROM debt_peaks WHERE user_id=? AND debt_id=? AND defeated IS NULL').run(uid, id); D.audit(db, uid, 'del_' + t, id); return json(res, 200, snapshot(uid)); }
+    }
+    if (p === '/api/transactions/recategorize' && m === 'POST') { const b = await body(req); db.prepare('UPDATE transactions SET category=? WHERE id=? AND user_id=?').run(String(b.category), b.id, uid); D.audit(db, uid, 'recategorize', b.id); return json(res, 200, snapshot(uid)); }
+
+
+
+
+    if (p === '/api/extract/apply' && m === 'POST') {
+      const b = await body(req); const f = b.fields || {}; const n = k => (f[k] == null || f[k] === '') ? null : Number(f[k]);
+      if (b.type === 'card_statement') {
+        if (!b.name) return json(res, 400, { error: 'Name this account (e.g. Capital One).' });
+        const dueDay = f.payment_due_date ? Number(String(f.payment_due_date).slice(8, 10)) || null : n('due_day'), closeDay = f.closing_date ? Number(String(f.closing_date).slice(8, 10)) || null : n('closing_day');
+        const vals = { balance: n('balance'), apr: n('apr'), min_payment: n('min_payment'), due_day: dueDay, card_limit: n('card_limit'), annual_fee: n('annual_fee'), promo_apr: n('promo_apr'), promo_ends: f.promo_ends || null, closing_day: closeDay };
+        if (Object.values(vals).some(x => typeof x === 'number' && Number.isNaN(x))) return json(res, 400, { error: 'A number looks invalid.' });
+        const ex = db.prepare('SELECT id FROM debts WHERE user_id=? AND lower(name)=lower(?)').get(uid, b.name);
+        if (ex) { const set = Object.keys(vals).filter(k => vals[k] != null); db.prepare(`UPDATE debts SET ${set.map(k => k + '=?').join(',')}, prov_balance='verified', prov_apr=? WHERE id=? AND user_id=?`).run(...set.map(k => vals[k]), vals.apr != null ? 'verified' : 'missing', ex.id, uid); }
+        else db.prepare('INSERT INTO debts(user_id,name,balance,apr,min_payment,due_day,card_limit,annual_fee,promo_apr,promo_ends,closing_day,prov_balance,prov_apr) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run(uid, b.name, vals.balance, vals.apr, vals.min_payment, vals.due_day, vals.card_limit, vals.annual_fee, vals.promo_apr, vals.promo_ends, vals.closing_day, 'verified', vals.apr != null ? 'verified' : 'missing');
+        D.audit(db, uid, 'extract_apply_card', b.name); return json(res, 200, snapshot(uid));
+      }
+      if (b.type === 'paystub') {
+        if (n('net_pay') == null) return json(res, 400, { error: 'Net pay is required.' });
+        setProfile(uid, 'paycheck_amount', n('net_pay'), 'verified', 'paystub confirmed by user');
+        if (f.pay_frequency_guess) setProfile(uid, 'pay_schedule', f.pay_frequency_guess, 'verified', 'paystub confirmed by user');
+        const step = { weekly: 7, biweekly: 14 }[f.pay_frequency_guess]; if (f.pay_date && step) { let nx = PD.addDays(f.pay_date, step); while (nx < todayStr()) nx = PD.addDays(nx, step); setProfile(uid, 'next_payday', nx, 'estimated', 'projected from paystub pay date'); }
+        D.audit(db, uid, 'extract_apply_paystub'); return json(res, 200, snapshot(uid));
+      }
+      return json(res, 400, { error: 'Unknown document type.' });
+    }
+    if (p === '/api/calendar.ics' && m === 'GET') {
+      const g = paydayBuild(uid, 6), st = compute(db, uid); const dl = I.deadlines({ bills: st.bills, debts: st.debts, custom: db.prepare('SELECT * FROM deadlines WHERE user_id=?').all(uid), today: todayStr(), days: 90 });
+      const ev = []; const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z'; const d8 = s => s.replace(/-/g, '');
+      const esc2 = t => String(t).replace(/[,;\\]/g, c => '\\' + c).replace(/\n/g, '\\n');
+      for (const pl of g.plans) ev.push([`Payday $${pl.income}`, pl.payDate, `Plan: allocated ${pl.allocated}, status ${pl.status}`]);
+      for (const d of dl) ev.push([d.name + (d.amount ? ` ($${d.amount})` : ''), d.date, d.kind]);
+      const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Vault//EN', ...ev.flatMap(([t, d, desc], i) => ['BEGIN:VEVENT', `UID:vault-${d8(d)}-${i}@local`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${d8(d)}`, `SUMMARY:${esc2(t)}`, `DESCRIPTION:${esc2(desc)}`, 'END:VEVENT']), 'END:VCALENDAR'];
+      res.writeHead(200, { 'content-type': 'text/calendar', 'cache-control': 'no-store' }); return res.end(lines.join('\r\n'));
+    }
+    if (p === '/api/report/monthly' && m === 'GET') {
+      const st = compute(db, uid), ds = debtSetup(uid); const cmp = DB.compareAll(ds.debts, ds.budget, { startYM: todayStr().slice(0, 7) }); const c = cmp.cheapest ? cmp.results[cmp.cheapest] : null; const f$ = n => '$' + (n ?? 0).toFixed(2);
+      const L = [`# Vault monthly report - ${todayStr()}`, '', `Roadmap stage: ${st.roadmap.stage} - ${st.roadmap.name} (${st.roadmap.why})`, ''];
+      if (st.observed) L.push('## Cash flow (from your statements, monthly average)', `- Money in ${f$(st.observed.incomeAvg)}`, `- Money out ${f$(st.observed.outflowAvg)}`, `- Net ${f$(st.observed.netAvg)}`, '');
+      L.push('## Where it goes', ...Object.entries(st.categoryMonthlyAvg).sort((a, b) => b[1] - a[1]).map(([k, v]) => `- ${k}: ${f$(v)}`), '');
+      L.push('## Debts', ...(st.debts.map(d => `- ${d.name}: ${f$(d.balance)}${d.apr != null ? ` at ${d.apr}%` : ' (APR needed)'}`)), c ? `- Debt-free ${c.debtFreeDate} under ${cmp.cheapest} (${f$(c.totalInterest + c.totalFees)} interest and fees)` : '- Payoff plan needs APRs and minimums.', '');
+      if (st.emergency) L.push('## Emergency fund', `- Saved ${f$(st.emergency.saved)}; next milestone ${f$(st.emergency.nextMilestone)}`, '');
+      L.push('## Still needed from you', ...(st.missingPrompts.length ? st.missingPrompts.map(x => '- ' + x) : ['- Nothing - your profile is complete.']), '', 'Vault provides information and modeling, not licensed financial, tax or legal advice.');
+      return json(res, 200, { markdown: L.join('\n') });
+    }
+
+    if (p === '/api/x/dashboard' && m === 'GET') {
+      const c = xCtx(uid); const rec = TR.recommend(c); const three = TR.threeScenarios(c, {}, c.saveRate, c.ds.approved ? c.ds.extra : 0);
+      const qr = db.prepare('SELECT ts,scores,overall FROM quiz_results WHERE user_id=? ORDER BY id').all(uid); const kn = qr.length ? { latest: JSON.parse(qr[qr.length - 1].scores), overall: qr[qr.length - 1].overall, change: qr.length > 1 ? qr[qr.length - 1].overall - qr[0].overall : null, taken: qr.length, level: L.scoreQuiz(Object.fromEntries([])).level } : null;
+      if (kn) kn.level = kn.overall < 50 ? 'beginner' : kn.overall < 80 ? 'intermediate' : 'advanced';
+      const ach = TR.achievements(c); const have = new Set(db.prepare('SELECT key FROM achievements WHERE user_id=?').all(uid).map(r => r.key)); const fresh = [];
+      for (const a of ach) if (a.earned && !have.has(a.key)) { db.prepare('INSERT OR IGNORE INTO achievements(user_id,key,ts) VALUES(?,?,?)').run(uid, a.key, c.today); fresh.push(a.key); }
+      const dates = Object.fromEntries(db.prepare('SELECT key,ts FROM achievements WHERE user_id=?').all(uid).map(r => [r.key, r.ts]));
+      const chs = db.prepare('SELECT * FROM challenges WHERE user_id=?').all(uid).map(ch => ({ key: ch.key, label: TR.CHALLENGES[ch.key]?.label, desc: TR.CHALLENGES[ch.key]?.desc, status: ch.status, start: ch.start, ...TR.challengeProgress(ch, c) }));
+      const metrics = TR.successMetrics(c.baseline, c, kn); const now = TR.makeBaseline(c); const b = c.baseline;
+      const nwNow = now.savings - now.totalDebt, nwBase = b ? b.savings - b.totalDebt : null;
+      const cont = three.continue, rc = three.recommended; const r9 = x => x.rows.find(r => r.months === 9);
+      const answers = { betterOff: b ? (Math.abs(nwNow - nwBase) < 1 ? `No change yet - your savings minus debt is the same as when you started (${b.ts}). Your first move below is what changes that.` : nwNow - nwBase > 0 ? `Yes - your savings minus debt is ${TR.money(nwNow - nwBase)} better than when you started (${b.ts}).` : `Not yet - savings minus debt is ${TR.money(nwBase - nwNow)} lower than at your start. That is okay; the plan below shows how it turns around.`) : 'Add a statement or debts and I will capture your starting point.',
+        progress: metrics ? [metrics.totalDebtChange != null ? `Total debt ${metrics.totalDebtChange <= 0 ? 'down' : 'up'} ${TR.money(metrics.totalDebtChange)}` : null, metrics.savingsChange != null ? `Savings ${metrics.savingsChange >= 0 ? 'up' : 'down'} ${TR.money(metrics.savingsChange)}` : null, metrics.monthlyInterestChange != null ? `Monthly interest ${metrics.monthlyInterestChange <= 0 ? 'down' : 'up'} ${TR.money(metrics.monthlyInterestChange)}` : null].filter(Boolean) : [],
+        blocking: [c.flowShortfall ? `A monthly gap of ${TR.money(c.flowShortfall)}` : null, now.monthlyInterest > 0 ? `${TR.money(now.monthlyInterest)}/month going to interest` : null, c.saved < 1000 ? 'No starter fund yet' : null, ...c.allMissing.slice(0, 2)].filter(Boolean),
+        ifContinue: cont.debtFreeDate ? `At your current pace you are debt-free ${cont.debtFreeDate}. In 9 months: debt ${TR.money(r9(cont).debt)}, savings ${TR.money(r9(cont).savings)}.` : 'I need APRs and minimums to project your debt.', whatToChange: rc.debtFreeDate && cont.debtFreeDate ? `Following the recommended split gets you debt-free ${rc.debtFreeDate}, saving ${TR.money(cont.totalInterest - rc.totalInterest)} in interest.` : rec.note };
+      D.audit(db, uid, 'dashboard_view');
+      return json(res, 200, { today: c.today, baseline: b, now, projection: three, nextMove: c.nextMove, answers, achievements: ach.map(a => ({ ...a, date: dates[a.key] || null })), newAchievements: fresh, challenges: chs, challengeCatalog: TR.CHALLENGES, metrics, knowledge: kn, lessons: L.lessons(c, kn?.level === 'beginner' || !kn ? 'beginner' : 'x').slice(0, 5), retirement: c.retirement, goals: { buckets: c.goals, ...I.goalPlan(c.goals.map(g => ({ ...g })), Math.max(0, c.surplus || 0), c.today), note: 'Virtual buckets: tracked allocations inside this app, not money held at a bank.' },
+        opportunities: opportunities(c), debtChart: (() => { const r = c.cmp.results[c.strategy]; return r && r.feasible && !r.empty ? { strategy: c.strategy, series: r.series.slice(0, 121), debtFreeDate: r.debtFreeDate, startYM: c.startYM } : null; })(), emergency: { saved: c.saved, months: c.emergencyMonths, target: Math.max(1000, c.essentials * 3) }, disclaimers: ['Projections are estimates from the numbers you entered; they are not guarantees.', 'Virtual savings are tracked allocations, not verified bank balances.', 'Information and modeling only - not licensed financial, tax, legal or investment advice.'] });
+    }
+    if (p === '/api/x/project' && m === 'POST') { const b = await body(req); const c = xCtx(uid); const n = k => Math.max(-1e6, Number(b[k]) || 0); return json(res, 200, TR.threeScenarios(c, { extraDebt: n('extraDebt'), extraSave: n('extraSave'), incomeDelta: n('incomeDelta'), expenseCut: n('expenseCut') }, c.saveRate, c.ds.approved ? c.ds.extra : 0)); }
+    if (p === '/api/x/retirement' && m === 'POST') { const b = await body(req); const map = { salary: 'salary_annual', contribPct: 'k401_pct', matchCapPct: 'match_cap_pct', matchRatePct: 'match_rate_pct', vestedPct: 'vested_pct', balance: 'retirement_balance', returnPct: 'return_pct' }; for (const [k, key] of Object.entries(map)) if (b[k] != null && b[k] !== '' && Number.isFinite(Number(b[k]))) setProfile(uid, key, Number(b[k]), 'verified', 'user entered'); D.audit(db, uid, 'retirement_inputs'); return json(res, 200, xCtx(uid).retirement || { needs: 'Enter your annual salary.' }); }
+    if (p === '/api/x/savings-compare' && m === 'POST') { const b = await body(req); const offers = (b.offers || []).slice(0, 6).map(o => ({ name: String(o.name || 'Account'), apy: Number(o.apy) || 0, minBalance: Number(o.minBalance) || 0, monthlyFee: Number(o.monthlyFee) || 0, insured: o.insured, promoEnds: o.promoEnds || null, withdrawalLimit: o.withdrawalLimit || null })); return json(res, 200, { results: TR.compareSavings(offers, Number(b.amount) || 0, Number(b.months) || 12), note: TR.SAVINGS_NOTE }); }
+    if (p === '/api/x/learn' && m === 'GET') { const c = xCtx(uid); const qr = db.prepare('SELECT ts,scores,overall FROM quiz_results WHERE user_id=? ORDER BY id').all(uid).map(r => ({ ts: r.ts, scores: JSON.parse(r.scores), overall: r.overall })); const lvl = qr.length ? (qr[qr.length - 1].overall < 50 ? 'beginner' : qr[qr.length - 1].overall < 80 ? 'intermediate' : 'advanced') : 'beginner'; return json(res, 200, { level: lvl, lessons: L.lessons(c, lvl), quiz: L.quizPublic(), history: qr, topics: ['Budgeting', 'Credit', 'Debt', 'Savings', 'Interest', 'Retirement', 'Investing', 'Planning'] }); }
+    if (p === '/api/x/quiz' && m === 'POST') { const b = await body(req); const r = L.scoreQuiz(b.answers || {}); if (r.overall == null) return json(res, 400, { error: 'Answer at least one question.' }); const qi = db.prepare('INSERT INTO quiz_results(user_id,ts,scores,overall) VALUES(?,?,?,?)').run(uid, todayStr(), JSON.stringify(r.scores), r.overall); D.audit(db, uid, 'quiz', r.overall); award(uid, 'quiz', Number(qi.lastInsertRowid)); return json(res, 200, r); }
+    if (p === '/api/x/challenge' && m === 'POST') {
+      const b = await body(req); if (!TR.CHALLENGES[b.key]) return json(res, 400, { error: 'Unknown challenge.' }); const c = xCtx(uid); const ex = db.prepare('SELECT * FROM challenges WHERE user_id=? AND key=?').get(uid, b.key);
+      if (b.action === 'start') { const data = { startSavings: E.r2(c.saved + c.goals.reduce((a, g) => a + g.saved, 0)), startDebt: E.r2(c.debts.reduce((a, d) => a + (d.balance || 0), 0)), checkins: 0 }; db.prepare("INSERT INTO challenges(user_id,key,start,target,status,data) VALUES(?,?,?,?, 'active', ?) ON CONFLICT(user_id,key) DO UPDATE SET start=excluded.start,target=excluded.target,status='active',data=excluded.data").run(uid, b.key, c.today, Number(b.target) || null, JSON.stringify(data)); award(uid, 'challenge_start', b.key + ':' + c.today); }
+      else if (b.action === 'checkin' && ex) { const d = JSON.parse(ex.data || '{}'); d.checkins = (d.checkins || 0) + 1; db.prepare('UPDATE challenges SET data=? WHERE user_id=? AND key=?').run(JSON.stringify(d), uid, b.key); award(uid, 'checkin', G.isoWeek(c.today)); }
+      else if (b.action === 'stop' && ex) db.prepare("UPDATE challenges SET status='stopped' WHERE user_id=? AND key=?").run(uid, b.key);
+      return json(res, 200, { ok: true });
+    }
+    { const gm = p.match(/^\/api\/goals\/(\d+)\/contribute$/); if (gm && m === 'POST') { const b = await body(req); const amt = Number(b.amount); if (!(amt > 0)) return json(res, 400, { error: 'Enter an amount above zero.' }); const g = db.prepare('SELECT saved FROM goals WHERE id=? AND user_id=?').get(gm[1], uid); if (!g) return json(res, 404, { error: 'No such goal.' }); db.prepare('UPDATE goals SET saved=? WHERE id=? AND user_id=?').run(E.r2((g.saved || 0) + amt), gm[1], uid); D.audit(db, uid, 'goal_contribute', `${gm[1]} +${amt}`);
+      const td = todayStr(), nToday = db.prepare('SELECT count(*) n FROM xp_events WHERE user_id=? AND key LIKE ?').get(uid, 'contribute:' + td + ':%').n; if (nToday < 3) award(uid, 'contribute', td + ':' + nToday); return json(res, 200, snapshot(uid)); } }
+    if (p === '/api/x/coach' && m === 'POST') {
+      const b = await body(req); const c = xCtx(uid); const r = L.coach(b.q, c); const key = aiKey(uid); const generic = /extra \$200/.test(r.answer) && key;
+      if (generic) { try { const facts = JSON.stringify({ surplus: c.surplus, saved: c.saved, emergencyMonths: c.emergencyMonths, debts: c.debts.map(d => ({ n: d.name, bal: d.balance, apr: d.apr })), nextMove: c.nextMove, debtFree: c.debtFree }); const rr = await askClaude(key, 'You are the coach in Vault. Use ONLY numbers in FACTS; never compute new figures. Be warm and plain-spoken, explain terms simply, give one concrete next action. Keep it under 150 words. Not a licensed advisor.', `FACTS: ${facts}\nQUESTION: ${String(b.q).slice(0, 600)}`); if (rr.text) return json(res, 200, { answer: rr.text, usedLanguageModel: true, next: c.nextMove.title }); } catch {} }
+      D.audit(db, uid, 'coach'); return json(res, 200, { ...r, nextMove: c.nextMove });
+    }
+    if (p === '/api/x/briefing' && m === 'GET') {
+      const c = xCtx(uid); const w = c.st.week; const txs = db.prepare('SELECT date,amount,category FROM transactions WHERE user_id=? ORDER BY date').all(uid); const wk = txs.length ? I.weeklyReview(txs, txs[txs.length - 1].date) : null; const b = c.baseline, now = TR.makeBaseline(c);
+      const improved = [], declined = []; if (b) { const dd = b.totalDebt - now.totalDebt; (dd > 0 ? improved : dd < 0 ? declined : []).push(`Total debt ${dd > 0 ? 'down' : 'up'} ${TR.money(dd)} since you started`); const sv = now.savings - b.savings; (sv > 0 ? improved : sv < 0 ? declined : []).push(`Savings ${sv > 0 ? 'up' : 'down'} ${TR.money(sv)}`); }
+      if (wk) for (const ch of wk.changes.slice(0, 3)) (ch.change < 0 ? improved : declined).push(`${ch.category} spending ${ch.change < 0 ? 'down' : 'up'} ${TR.money(ch.change)} vs last week`);
+      const lesson = L.lessons(c)[0]; const dl = I.deadlines({ bills: c.st.bills, debts: c.st.debts, custom: db.prepare('SELECT * FROM deadlines WHERE user_id=?').all(uid), today: c.today, days: 14 });
+      const attention = [...(c.flowShortfall ? [`Your plan is short ${TR.money(c.flowShortfall)}/month`] : []), ...dl.slice(0, 4).map(d => `${d.name} on ${d.date}`)];
+      return json(res, 200, { week: wk, improved, declined, learned: lesson ? `${lesson.term}: ${lesson.plain}${lesson.personal ? ' ' + lesson.personal : ''}` : null, opportunities: opportunities(c), needsAttention: attention, nextAction: c.nextMove, note: 'Setbacks are normal. This briefing reports what changed; it never scores you.' });
+    }
+    if (p === '/api/x/baseline/reset' && m === 'POST') { db.prepare('DELETE FROM baselines WHERE user_id=?').run(uid); D.audit(db, uid, 'baseline_reset'); return json(res, 200, { ok: true }); }
+    if (p === '/api/intel/overview' && m === 'GET') {
+      const st = compute(db, uid), ds = debtSetup(uid), today = todayStr(); const P = st.profile; const v = k => P[k]?.value;
+      const txs = db.prepare('SELECT date,description,type,amount,category FROM transactions WHERE user_id=? ORDER BY date').all(uid);
+      const protectedCats = String(v('disc_protected') || '').split(',').map(x => x.trim()).filter(Boolean);
+      const cpy = PPY[v('pay_schedule')] || 26; const stability = v('disc_stability') || (st.income.irregular ? 'variable' : 'stable');
+      const highApr = st.debts.some(d => (d.apr ?? 0) >= 15); const saved = Number(v('emergency_saved') ?? 0);
+      const emergency = I.emergencyIntel({ monthlyEssentials: st.essentials || 0, saved, stability, highAprDebt: highApr, checksPerYear: cpy });
+      const avail = Math.max(0, st.flow ? st.flow.remaining : (st.observed ? st.observed.netAvg : 0));
+      const goals = I.goalPlan(st.goals.map(g => ({ name: g.name, target: g.target, saved: g.saved, targetDate: g.target_date })), avail, today);
+      const outflow = st.flow ? st.flow.fixed + st.flow.flexible : st.observed?.outflowAvg ?? 0;
+      const entries = db.prepare('SELECT * FROM income_entries WHERE user_id=?').all(uid), inv = db.prepare('SELECT * FROM invoices WHERE user_id=?').all(uid);
+      const streams = I.incomeStreams(entries, inv, { taxRatePct: Number(v('tax_rate_pct') || 25), targetHourly: Number(v('target_hourly') || 15), today, primaryMonthly: st.income.monthly || 0, emergencyMonths: emergency.monthsCovered || 0 });
+      const pv = I.pivots({ incomeMonthly: st.income.monthly, obligationsMonthly: outflow, flexibleMonthly: st.flexAvg, debtMinMonthly: ds.mins, streams: streams.streams, roadmap: st.roadmap, emergencyMonths: emergency.monthsCovered || 0, highAprDebt: highApr });
+      const lastDate = txs.length ? txs[txs.length - 1].date : null;
+      const snaps = db.prepare('SELECT ts,json FROM snapshots WHERE user_id=? ORDER BY id').all(uid); const cut = new Date(Date.now() - 7 * 864e5).toISOString(); const base = [...snaps].reverse().find(x => x.ts <= cut) || (snaps.length > 1 ? snaps[0] : null);
+      const negItems = [...st.bills.map(b => ({ name: b.name, amount: b.amount })), ...st.recurring.map(r => ({ name: r.name, amount: r.avgAmount }))];
+      const negs = db.prepare('SELECT * FROM negotiations WHERE user_id=?').all(uid);
+      return json(res, 200, { asOf: today, discovery: { employment: v('disc_employment'), stability: v('disc_stability'), struggles: v('disc_struggles'), triggers: v('disc_triggers'), protected: protectedCats, lifestyle: v('disc_lifestyle'), goals: v('disc_goals') }, emergency, goals,
+        spending: I.spendingPatterns(txs, protectedCats), weekly: lastDate ? I.weeklyReview(txs, lastDate) : null, progress: I.progress(base ? JSON.parse(base.json) : null, st), pivots: pv, streams,
+        deadlines: I.deadlines({ bills: st.bills, debts: st.debts, custom: db.prepare('SELECT * FROM deadlines WHERE user_id=?').all(uid), today, days: 45, entrepreneur: v('is_entrepreneur') === 'true' }),
+        negotiation: { candidates: I.negotiables(negItems), results: negs, savings: I.savingsFromNegotiations(negs) }, savingsDiscovery: I.savingsDiscovery(), creditRules: I.CREDIT_RULES,
+        investing: { readiness: I.investingReadiness({ emergencyMonths: emergency.monthsCovered || 0, highAprDebt: highApr, positiveCashFlow: avail > 0 }), education: I.EDUCATION } });
+    }
+    if (p === '/api/intel/scenario' && m === 'POST') {
+      const b = await body(req); const st = compute(db, uid), ds = debtSetup(uid); const saved = Number(st.profile.emergency_saved?.value ?? 0); const surplus = st.flow ? st.flow.remaining : st.observed?.netAvg ?? null;
+      const r = I.runScenario({ debts: ds.debts, debtBudget: ds.budget, strategy: ds.strategy, startYM: todayStr().slice(0, 7), surplus, efPerMonth: 0, efTarget: Math.max(1000, st.essentials * 3), saved }, b); return json(res, r.error ? 400 : 200, r);
+    }
+    if (p === '/api/intel/letter' && m === 'POST') { const b = await body(req); const r = I.letter(b.type, b.fields || {}); return json(res, r.error ? 400 : 200, r); }
+    if (p === '/api/intel/script' && m === 'POST') { const b = await body(req); return json(res, 200, I.negotiationScript({ provider: b.provider || 'your provider', type: b.type || 'service', currentAmount: b.currentAmount, goal: b.goal })); }
+    if (p === '/api/intel/compound' && m === 'POST') { const b = await body(req); return json(res, 200, I.compound(+b.monthly, +b.years, +b.annualPct)); }
+    if (p === '/api/debt/plan' && m === 'GET') {
+      const q = Object.fromEntries(url.searchParams); const ds = debtSetup(uid, q.extra, q.strategy); const today = todayStr(); const start = today.slice(0, 7);
+      const cmp = DB.compareAll(ds.debts, ds.budget, { startYM: start }); const slim = {}; for (const [k, r] of Object.entries(cmp.results)) { const { schedule, ...rest } = r; slim[k] = rest; }
+      const chosen = cmp.results[ds.strategy];
+      return json(res, 200, { budget: ds.budget, minimums: ds.mins, extra: ds.extra, strategy: ds.strategy, approved: ds.approved, issues: DB.validateDebts(ds.debts).questions, results: slim, cheapest: cmp.cheapest, sustainable: cmp.sustainable, extraCostVsCheapest: cmp.extraCostVsCheapest, explanation: cmp.explanation, schedule: chosen?.schedule || [], released: chosen?.released || [],
+        scenarios: DB.scenarios(ds.debts, ds.mins, ds.strategy, [0, 25, 50, 100, 200, ...(q.custom ? [Number(q.custom)] : [])], { startYM: start }), promoAlerts: DB.promoAlerts(ds.debts, today), utilization: DB.utilizationOpportunities(ds.debts), assumptions: DB.simulate(ds.debts, ds.budget, ds.strategy, { startYM: start }).assumptions, neverInitiatesPayments: true });
+    }
+    if (p === '/api/debt/approve' && m === 'POST') {
+      const b = await body(req); if (!DB.STRATS.includes(b.strategy) || !(Number(b.extra) >= 0)) return json(res, 400, { error: 'Pick a strategy and an extra amount of 0 or more.' });
+      setProfile(uid, 'debt_strategy', b.strategy, 'verified', 'user approved'); setProfile(uid, 'debt_extra', Number(b.extra), 'verified', 'user approved'); D.audit(db, uid, 'debt_plan_approved', `${b.strategy} +$${b.extra}`); award(uid, 'strategy'); return json(res, 200, { approved: true });
+    }
+    if (p === '/api/debt/balance-transfer' && m === 'POST') { const b = await body(req); return json(res, 200, DB.balanceTransfer({ balance: +b.balance, currentApr: +b.currentApr, monthlyPayment: +b.monthlyPayment, feePct: b.feePct ?? 3, promoApr: b.promoApr ?? 0, promoMonths: b.promoMonths ?? 12, apr: b.apr ?? 25 })); }
+    if (p === '/api/payday' && m === 'GET') return json(res, 200, paydayBuild(uid));
+    if (p === '/api/payday/start' && m === 'POST') { // Payday Mode: enter the real paycheck, get the plan
+      const b = await body(req); const amt = Number(b.actual); if (!(amt >= 0)) return json(res, 400, { error: 'Enter your actual paycheck amount.' });
+      let g = paydayBuild(uid); if (!g.plans.length) return json(res, 400, { error: 'Finish setup first: ' + g.missing.join(' ') });
+      const date = b.date || (g.plans.find(pl => !pl.actual && pl.payDate >= PD.addDays(g.today, -7)) || g.plans[0]).payDate;
+      db.prepare('INSERT INTO paychecks(user_id,pay_date,actual) VALUES(?,?,?) ON CONFLICT(user_id,pay_date) DO UPDATE SET actual=excluded.actual').run(uid, date, amt);
+      D.audit(db, uid, 'payday_start', `${date} $${amt}`); award(uid, 'payday_start', date); g = paydayBuild(uid);
+      return json(res, 200, { date, plan: g.plans.find(pl => pl.payDate === date), warnings: g.warnings });
+    }
+    if (p === '/api/payday/adjust' && m === 'POST') {
+      const b = await body(req); const g = paydayBuild(uid); const base = g.plans.find(pl => pl.payDate === b.date); if (!base) return json(res, 404, { error: 'No such paycheck.' });
+      const prev = db.prepare('SELECT overrides FROM paychecks WHERE user_id=? AND pay_date=?').get(uid, b.date); const merged = { ...(prev?.overrides ? JSON.parse(prev.overrides) : {}), ...(b.overrides || {}) };
+      const r = PD.applyOverrides(base, merged, { emergencyGap: g.emergencyGap }); if (!r.ok) return json(res, 400, r);
+      db.prepare('INSERT INTO paychecks(user_id,pay_date,overrides) VALUES(?,?,?) ON CONFLICT(user_id,pay_date) DO UPDATE SET overrides=excluded.overrides').run(uid, b.date, JSON.stringify(merged));
+      D.audit(db, uid, 'payday_adjust', b.date); return json(res, 200, { plan: { ...r.plan, actions: PD.actionList(r.plan) }, impact: r.impact });
+    }
+    if (p === '/api/payday/confirm' && m === 'POST') {
+      const b = await body(req); const g = paydayBuild(uid); const pl = g.plans.find(x => x.payDate === b.date); if (!pl) return json(res, 404, { error: 'No such paycheck.' });
+      const conf = {}; for (const [k, v2] of Object.entries(b.confirmed || {})) if (v2 !== '' && v2 != null && !Number.isNaN(Number(v2))) conf[k] = Number(v2);
+      const prevRow = db.prepare('SELECT confirmed FROM paychecks WHERE user_id=? AND pay_date=?').get(uid, b.date);
+      db.prepare('INSERT INTO paychecks(user_id,pay_date,confirmed) VALUES(?,?,?) ON CONFLICT(user_id,pay_date) DO UPDATE SET confirmed=excluded.confirmed').run(uid, b.date, JSON.stringify(conf));
+      const cmp = PD.comparePlanActual(pl, conf); const ppy = { weekly: 52, biweekly: 26, 'semi-monthly': 24, monthly: 12 }[(compute(db, uid).profile.pay_schedule || {}).value]; const learned = [];
+      if (ppy) for (const l of pl.lines.filter(x => x.kind === 'essential' && conf[x.key] != null)) { const name = l.name; const cur = (g.essentialsUsed.find(e => e.name === name) || {}).monthly; if (cur != null) { const nv = PD.learnEstimate(cur, l.amount, conf[l.key], ppy); setProfile(uid, 'learn_' + name, nv, 'estimated', 'learned from payday ' + b.date); learned.push({ name, from: cur, to: nv }); } }
+      // Record debt payments: reduce balances by the change in what you confirmed paid (never double-applies).
+      const appliedBefore = (prevRow && prevRow.confirmed && JSON.parse(prevRow.confirmed)._applied) || {}; const paidBy = {};
+      for (const l of pl.lines) if (l.debt && conf[l.key] != null) paidBy[l.debt] = E.r2((paidBy[l.debt] || 0) + conf[l.key]);
+      const applied = { ...appliedBefore }, balanceUpdates = [];
+      for (const [name, amt] of Object.entries(paidBy)) { const delta = E.r2(amt - (appliedBefore[name] || 0)); if (delta === 0) continue; const d = db.prepare('SELECT id,balance FROM debts WHERE user_id=? AND name=?').get(uid, name); if (!d || d.balance == null) continue; const nb = Math.max(0, E.r2(d.balance - delta)); db.prepare("UPDATE debts SET balance=?, prov_balance='estimated' WHERE id=? AND user_id=?").run(nb, d.id, uid); applied[name] = amt; balanceUpdates.push({ name, from: d.balance, to: nb, note: 'Estimate: ignores interest since your last statement. Enter the real balance when your next statement arrives.' }); }
+      db.prepare('UPDATE paychecks SET confirmed=? WHERE user_id=? AND pay_date=?').run(JSON.stringify({ ...conf, _applied: applied }), uid, b.date);
+      D.audit(db, uid, 'payday_confirm', b.date); award(uid, 'payday_confirm', b.date); return json(res, 200, { comparison: cmp, learned, balanceUpdates });
+    }
+    if (p === '/api/audit' && m === 'GET') return json(res, 200, db.prepare('SELECT ts,action,detail FROM audit WHERE user_id=? ORDER BY id DESC LIMIT 200').all(uid));
+    if (p === '/api/snapshots' && m === 'GET') return json(res, 200, db.prepare('SELECT id,ts FROM snapshots WHERE user_id=? ORDER BY id DESC LIMIT 50').all(uid));
+    if (p === '/api/export' && m === 'GET') {
+      const u = userRow(uid); const out = { vault: 'export', version: 2, exported: new Date().toISOString(), me: { name: u.display_name, avatar: avatarOf(u) }, profile: compute(db, uid).profile };
+      for (const t of EXPORT_TABLES) out[t] = db.prepare(`SELECT * FROM ${t} WHERE user_id=?`).all(uid); out.profile_rows = db.prepare('SELECT * FROM profile WHERE user_id=?').all(uid);
+      out.profile = out.profile_rows.filter(r => !/_secret$/.test(r.key)); delete out.profile_rows;
+      D.audit(db, uid, 'export'); return json(res, 200, out);
+    }
+    if (p === '/api/account' && m === 'DELETE') {
+      for (const t of [...USER_TABLES, 'documents', 'snapshots']) db.prepare(`DELETE FROM ${t} WHERE user_id=?`).run(uid);
+      db.prepare('DELETE FROM audit WHERE user_id=?').run(uid); db.prepare('DELETE FROM users WHERE id=?').run(uid);
+      for (const [k, s] of sessions) if (s.uid === uid) sessions.delete(k); return json(res, 200, { deleted: true });
+    }
+    if (p === '/api/council' && m === 'POST') {
+      const key = aiKey(uid); if (!key) return json(res, 200, { configured: false, message: 'The AI Advisor needs an Anthropic API key. Add yours under More > Privacy & data > AI key. Everything else works without it.' });
+      const b = await body(req); const st = compute(db, uid);
+      const facts = JSON.stringify({ income: st.income.monthly, flow: st.flow, essentials: st.essentials, emergency: st.emergency, payoff: st.payoff, roadmap: st.roadmap, missing: st.missingPrompts, debts: st.debts.map(d => ({ n: d.name, bal: d.balance, apr: d.apr })) });
+      const r = await askClaude(key, 'You are the reasoning layer of Vault, a personal finance tool. Use ONLY the numbers in FACTS; never compute or invent figures. Present tradeoffs, not commands. Say what is missing. You are not a licensed advisor.', `FACTS: ${facts}\n\nQUESTION: ${String(b.question || '').slice(0, 1000)}`);
+      D.audit(db, uid, 'council'); return json(res, 200, { configured: true, answer: r.text || r.error });
+    }
+    // ---------------- me / avatar ----------------
+    if (p === '/api/me' && m === 'GET') { const u = userRow(uid); return json(res, 200, { id: uid, name: u.display_name, email: /@vault\.local$/.test(u.email) ? null : u.email, avatar: avatarOf(u), hidden: !!u.hidden, aiKeySet: !!aiKey(uid), aiFromServer: !!envKey() }); }
+    if (p === '/api/me' && m === 'PUT') {
+      const b = await body(req); const u = userRow(uid);
+      if (b.name != null) { const nm = String(b.name).trim().slice(0, 40); if (!nm) return json(res, 400, { error: 'Name cannot be empty.' }); db.prepare('UPDATE users SET display_name=? WHERE id=?').run(nm, uid); }
+      if (b.hidden != null) db.prepare('UPDATE users SET hidden=? WHERE id=?').run(b.hidden ? 1 : 0, uid);
+      if (b.avatar) { const gs = gameState(uid); const v = G.validateAvatar(b.avatar, gameRow(uid).owned, gs.unlocks); if (!v.ok) return json(res, 400, { error: v.error }); db.prepare('UPDATE users SET avatar=? WHERE id=?').run(JSON.stringify(v.avatar), uid); award(uid, 'avatar'); }
+      if (b.aiKey != null) { const k2 = String(b.aiKey).trim(); if (k2) setProfile(uid, 'ai_key_secret', k2, 'verified', 'user'); else db.prepare("DELETE FROM profile WHERE user_id=? AND key='ai_key_secret'").run(uid); }
+      D.audit(db, uid, 'me_update'); const u2 = userRow(uid); return json(res, 200, { id: uid, name: u2.display_name, avatar: avatarOf(u2), hidden: !!u2.hidden, aiKeySet: !!aiKey(uid) });
+    }
+    // ---------------- game ----------------
+    if (p === '/api/game' && m === 'GET') return json(res, 200, gameState(uid));
+    if (p === '/api/game/seen' && m === 'POST') { const gs = gameState(uid); const g = gameRow(uid); g.seen = { lastTs: new Date().toISOString(), level: gs.level.level }; db.prepare('UPDATE game SET seen=? WHERE user_id=?').run(JSON.stringify(g.seen), uid); return json(res, 200, { ok: true }); }
+    if (p === '/api/game/buy' && m === 'POST') {
+      const b = await body(req); const gs = gameState(uid); const g = gameRow(uid); const r = G.buy(String(b.slot), String(b.id), g.owned, gs.unlocks, gs.keys.balance); if (!r.ok) return json(res, 400, r);
+      db.prepare('UPDATE game SET owned=?, keys_spent=? WHERE user_id=?').run(JSON.stringify([...g.owned, r.key]), g.keysSpent + r.cost, uid); D.audit(db, uid, 'game_buy', r.key); return json(res, 200, { ok: true, item: r.item, keys: gs.keys.balance - r.cost });
+    }
+    if (p === '/api/game/daily' && m === 'POST') { const n = award(uid, 'daily', todayStr()); return json(res, 200, { awarded: n > 0 }); }
+    if (p === '/api/game/checkin' && m === 'POST') { const b = await body(req); const n = award(uid, 'checkin', G.isoWeek(todayStr())); if (b.note) D.audit(db, uid, 'checkin_note', String(b.note).slice(0, 300)); return json(res, 200, { awarded: n > 0 }); }
+    if (p === '/api/game/lesson' && m === 'POST') { const b = await body(req); if (!L.LESSONS[b.id]) return json(res, 400, { error: 'Unknown lesson.' }); const n = award(uid, 'lesson', b.id); return json(res, 200, { awarded: n > 0 }); }
+    if (p === '/api/game/life' && m === 'POST') {
+      const b = await body(req); const c = xCtx(uid); const r = G.lifeSim(String(b.event), b.params || {}, { incomeMonthly: c.incomeMonthly, surplus: c.surplus, saved: c.saved, essentials: c.essentials });
+      if (r.error) return json(res, 400, r); award(uid, 'life_sim', b.event); return json(res, 200, r);
+    }
+    if (p === '/api/capsules' && m === 'POST') {
+      const b = await body(req); const msg = String(b.message || '').trim().slice(0, 2000); if (!msg) return json(res, 400, { error: 'Write a message first.' });
+      const when = ['date', 'debt_free', 'starter_fund'].includes(b.unlock_when) || /^goal:\d+$/.test(String(b.unlock_when || '')) ? String(b.unlock_when) : 'date';
+      if (when === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(String(b.unlock_date || ''))) return json(res, 400, { error: 'Pick the date it should open.' });
+      const r = db.prepare('INSERT INTO capsules(user_id,created,unlock_date,unlock_when,message) VALUES(?,?,?,?,?)').run(uid, todayStr(), when === 'date' ? b.unlock_date : null, when, msg); award(uid, 'capsule', Number(r.lastInsertRowid)); return json(res, 200, { ok: true });
+    }
+    { const cm = p.match(/^\/api\/capsules\/(\d+)(\/open)?$/); if (cm) {
+      const row = db.prepare('SELECT * FROM capsules WHERE id=? AND user_id=?').get(cm[1], uid); if (!row) return json(res, 404, { error: 'No such capsule.' });
+      if (m === 'DELETE') { db.prepare('DELETE FROM capsules WHERE id=? AND user_id=?').run(cm[1], uid); return json(res, 200, { ok: true }); }
+      if (cm[2] && m === 'POST') { const gs = gameState(uid); const c2 = gs.capsules.find(x => x.id === row.id); if (!c2 || !c2.ready) return json(res, 400, { error: 'Still sealed. ' + (c2 ? c2.why : '') }); db.prepare('UPDATE capsules SET opened=? WHERE id=?').run(todayStr(), row.id); return json(res, 200, { message: row.message }); }
+    } }
+    // ---------------- monthly budget vs actual ----------------
+    if (p === '/api/budget' && m === 'GET') {
+      const st = compute(db, uid); const txs = db.prepare('SELECT date,amount,category FROM transactions WHERE user_id=? AND amount<0').all(uid);
+      const months = [...new Set(txs.map(t => t.date.slice(0, 7)))].sort(); const month = url.searchParams.get('month') || months[months.length - 1] || todayStr().slice(0, 7);
+      const set = Object.fromEntries(db.prepare('SELECT category,amount FROM budgets WHERE user_id=?').all(uid).map(r => [r.category, r.amount]));
+      const actual = {}; for (const t of txs.filter(t => t.date.slice(0, 7) === month)) actual[t.category] = E.r2((actual[t.category] || 0) - t.amount);
+      const skip = ['Savings transfer', 'Refund', 'Income', 'Other deposit']; const cats = [...new Set([...Object.keys(st.categoryMonthlyAvg), ...Object.keys(set), ...Object.keys(actual)])].filter(k => !skip.includes(k));
+      const rows = cats.map(k => { const budget = set[k] != null ? set[k] : E.r2(st.categoryMonthlyAvg[k] || 0); const act = actual[k] || 0; return { category: k, budget, source: set[k] != null ? 'you set' : 'your average', actual: act, left: E.r2(budget - act), pct: budget ? Math.round(act / budget * 100) : null }; }).sort((a, b) => b.budget - a.budget);
+      return json(res, 200, { month, months, rows, totalBudget: E.r2(rows.reduce((s, r) => s + r.budget, 0)), totalActual: E.r2(rows.reduce((s, r) => s + r.actual, 0)), note: 'Actuals come from the statements you uploaded for that month. Categories you have not set default to your monthly average.' });
+    }
+    if (p === '/api/budgets' && m === 'POST') { const b = await body(req); const amt = Number(b.amount); if (!b.category || !(amt >= 0)) return json(res, 400, { error: 'Pick a category and an amount.' }); db.prepare('INSERT INTO budgets(user_id,category,amount) VALUES(?,?,?) ON CONFLICT(user_id,category) DO UPDATE SET amount=excluded.amount').run(uid, String(b.category).slice(0, 40), amt); award(uid, 'budget', String(b.category).slice(0, 40)); return json(res, 200, { ok: true }); }
+    if (p === '/api/budgets' && m === 'DELETE') { const cat = url.searchParams.get('category'); db.prepare('DELETE FROM budgets WHERE user_id=? AND category=?').run(uid, cat); return json(res, 200, { ok: true }); }
+    // ---------------- restore from an export / backup ----------------
+    if (p === '/api/import' && m === 'POST') {
+      const b = await body(req); const d = b.data; if (!d || d.vault !== 'export' || !Array.isArray(d.transactions)) return json(res, 400, { error: 'That is not a Vault export or backup file.' });
+      for (const t of USER_TABLES) if (t !== 'audit') db.prepare(`DELETE FROM ${t} WHERE user_id=?`).run(uid);
+      const idMap = { debts: {}, goals: {} }; const cols = t => db.prepare(`PRAGMA table_info(${t})`).all().map(c => c.name);
+      for (const t of ['profile', ...EXPORT_TABLES]) { if (t === 'audit' || !Array.isArray(d[t])) continue; const cs = cols(t).filter(c => c !== 'user_id');
+        for (const row0 of d[t]) { const row = { ...row0 }; const oldId = row.id; if ('id' in row && ['debts', 'goals', 'transactions', 'income_entries', 'invoices', 'deadlines', 'negotiations', 'quiz_results', 'capsules'].includes(t)) delete row.id;
+          if (t === 'transactions') row.doc_id = null; if (t === 'debt_peaks') row.debt_id = idMap.debts[row.debt_id] ?? row.debt_id; if (t === 'xp_events') { const km = String(row.key).match(/^(apr|boss|goal):(\d+)$/); if (km) row.key = km[1] + ':' + ((km[1] === 'goal' ? idMap.goals : idMap.debts)[km[2]] ?? km[2]); }
+          if (t === 'capsules' && /^goal:/.test(row.unlock_when || '')) row.unlock_when = 'goal:' + (idMap.goals[row.unlock_when.slice(5)] ?? row.unlock_when.slice(5));
+          if (t === 'profile' && row.key === 'ai_key_secret') continue;
+          const use = cs.filter(c => c in row); const r = db.prepare(`INSERT OR REPLACE INTO ${t}(user_id${use.map(c => ',' + c).join('')}) VALUES(?${use.map(() => ',?').join('')})`).run(uid, ...use.map(c => row[c] != null && typeof row[c] === 'object' && !(row[c] instanceof Uint8Array) ? JSON.stringify(row[c]) : row[c]));
+          if (t === 'debts' || t === 'goals') idMap[t][oldId] = Number(r.lastInsertRowid); } }
+      if (d.me) { if (d.me.name) db.prepare('UPDATE users SET display_name=? WHERE id=?').run(String(d.me.name).slice(0, 40), uid); if (d.me.avatar) db.prepare('UPDATE users SET avatar=? WHERE id=?').run(JSON.stringify(d.me.avatar), uid); }
+      D.audit(db, uid, 'import', `${d.transactions.length} transactions`); return json(res, 200, { ok: true, transactions: d.transactions.length, state: snapshot(uid) });
+    }
+    return json(res, 404, { error: 'Not found' });
+  }
+  async function handle(req, res) {
+    try {
+      const url = new URL(req.url, 'http://x');
+      if (url.pathname.startsWith('/api/')) return await api(req, res, url);
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer', 'content-security-policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdn.jsdelivr.net; img-src 'self' data: blob:; connect-src 'self' https://cdn.jsdelivr.net https://tessdata.projectnaptha.com" });
+      const file = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
+      if (!/^[a-z0-9._-]+$/i.test(file) || !fs.existsSync(path.join(__dirname, '..', 'public', file))) { res.writeHead(404); return res.end('Not found'); }
+      const type = { html: 'text/html; charset=utf-8', js: 'text/javascript', json: 'application/json', png: 'image/png', svg: 'image/svg+xml', webmanifest: 'application/manifest+json' }[file.split('.').pop()] || 'application/octet-stream';
+      if (!/html/.test(type)) res.setHeader('content-type', type);
+      res.end(fs.readFileSync(path.join(__dirname, '..', 'public', file)));
+    } catch (e) { if (typeof process !== 'undefined' && process.env && process.env.VAULT_DEBUG) console.error(e); json(res, 500, { error: 'Server error' }); }
+  }
+  const server = http.createServer(handle);
+  return { server, sessions, handle, db };
+}
+if (require.main === module) {
+  const db = D.open(); const { server } = createApp(db); const port = process.env.PORT || 3000;
+  server.listen(port, '127.0.0.1', () => console.log(`Vault running at http://127.0.0.1:${port}`));
+}
+module.exports = { createApp };

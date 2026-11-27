@@ -1,0 +1,59 @@
+'use strict';
+const crypto = require('node:crypto');
+function open(file = process.env.VAULT_DB || 'vault.sqlite') {
+  const { DatabaseSync } = require('node:sqlite');
+  const db = new DatabaseSync(file);
+  db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;');
+  return schema(db);
+}
+// Creates/migrates every table. Shared by the Node server and the in-browser build (sql.js).
+function schema(db) {
+  db.exec(`
+  CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL, salt BLOB NOT NULL, pw_hash BLOB NOT NULL, dek_iv BLOB NOT NULL, dek_tag BLOB NOT NULL, dek_enc BLOB NOT NULL, created TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS profile(user_id INTEGER NOT NULL, key TEXT NOT NULL, value TEXT, provenance TEXT NOT NULL CHECK(provenance IN('verified','estimated','missing')), source TEXT, updated TEXT NOT NULL, PRIMARY KEY(user_id,key));
+  CREATE TABLE IF NOT EXISTS documents(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, name TEXT, mime TEXT, iv BLOB, tag BLOB, data BLOB, sha TEXT, created TEXT);
+  CREATE TABLE IF NOT EXISTS transactions(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, doc_id INTEGER, date TEXT, description TEXT, type TEXT, amount REAL, category TEXT, seq INTEGER DEFAULT 0, UNIQUE(user_id,date,description,amount,type,seq));
+  CREATE TABLE IF NOT EXISTS debts(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, name TEXT, balance REAL, apr REAL, min_payment REAL, due_day INTEGER, card_limit REAL, prov_balance TEXT DEFAULT 'estimated', prov_apr TEXT DEFAULT 'missing');
+  CREATE TABLE IF NOT EXISTS bills(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, name TEXT, amount REAL, due_day INTEGER, prov TEXT DEFAULT 'estimated');
+  CREATE TABLE IF NOT EXISTS goals(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, name TEXT, target REAL, saved REAL DEFAULT 0, kind TEXT);
+  CREATE TABLE IF NOT EXISTS paychecks(user_id INTEGER NOT NULL, pay_date TEXT NOT NULL, actual REAL, overrides TEXT, confirmed TEXT, PRIMARY KEY(user_id,pay_date));
+  CREATE TABLE IF NOT EXISTS income_entries(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, stream TEXT, kind TEXT, date TEXT, amount REAL, expense REAL, hours REAL);
+  CREATE TABLE IF NOT EXISTS invoices(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, client TEXT, amount REAL, due TEXT, paid INTEGER DEFAULT 0);
+  CREATE TABLE IF NOT EXISTS deadlines(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, name TEXT, date TEXT, kind TEXT);
+  CREATE TABLE IF NOT EXISTS negotiations(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, bill TEXT, old_amount REAL, new_amount REAL, date TEXT, note TEXT);
+  CREATE TABLE IF NOT EXISTS baselines(user_id INTEGER PRIMARY KEY, ts TEXT, json TEXT);
+  CREATE TABLE IF NOT EXISTS achievements(user_id INTEGER NOT NULL, key TEXT NOT NULL, ts TEXT, PRIMARY KEY(user_id,key));
+  CREATE TABLE IF NOT EXISTS challenges(user_id INTEGER NOT NULL, key TEXT NOT NULL, start TEXT, target REAL, status TEXT DEFAULT 'active', data TEXT, PRIMARY KEY(user_id,key));
+  CREATE TABLE IF NOT EXISTS quiz_results(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, ts TEXT, scores TEXT, overall REAL);
+  CREATE TABLE IF NOT EXISTS snapshots(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, ts TEXT, json TEXT);
+  CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY, user_id INTEGER, ts TEXT, action TEXT, detail TEXT);
+  CREATE TABLE IF NOT EXISTS xp_events(user_id INTEGER NOT NULL, key TEXT NOT NULL, ts TEXT NOT NULL, xp INTEGER NOT NULL, keys INTEGER DEFAULT 0, reason TEXT, PRIMARY KEY(user_id,key));
+  CREATE TABLE IF NOT EXISTS game(user_id INTEGER PRIMARY KEY, owned TEXT DEFAULT '[]', keys_spent INTEGER DEFAULT 0, seen TEXT DEFAULT '{}');
+  CREATE TABLE IF NOT EXISTS debt_peaks(user_id INTEGER NOT NULL, debt_id INTEGER NOT NULL, name TEXT, peak REAL, apr REAL, defeated TEXT, PRIMARY KEY(user_id,debt_id));
+  CREATE TABLE IF NOT EXISTS capsules(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, created TEXT, unlock_date TEXT, unlock_when TEXT, message TEXT, opened TEXT);
+  CREATE TABLE IF NOT EXISTS budgets(user_id INTEGER NOT NULL, category TEXT NOT NULL, amount REAL, PRIMARY KEY(user_id,category));
+  `);
+  for (const c of ['promo_apr REAL', 'promo_ends TEXT', 'annual_fee REAL', 'closing_day INTEGER']) { try { db.exec('ALTER TABLE debts ADD COLUMN ' + c); } catch {} }
+  for (const c of ['target_date TEXT', 'priority INTEGER DEFAULT 5']) { try { db.exec('ALTER TABLE goals ADD COLUMN ' + c); } catch {} }
+  for (const c of ['display_name TEXT', 'avatar TEXT', 'hidden INTEGER DEFAULT 0']) { try { db.exec('ALTER TABLE users ADD COLUMN ' + c); } catch {} }
+  return db;
+}
+// --- crypto: per-user data key wrapped by a password-derived key -------------
+const scrypt = (pw, salt) => crypto.scryptSync(pw, salt, 64, { N: 16384, r: 8, p: 1 });
+function newUserKeys(password) {
+  const salt = crypto.randomBytes(16), dk = scrypt(password, salt);
+  const auth = dk.subarray(0, 32), kek = dk.subarray(32), dek = crypto.randomBytes(32), iv = crypto.randomBytes(12);
+  const c = crypto.createCipheriv('aes-256-gcm', kek, iv), enc = Buffer.concat([c.update(dek), c.final()]);
+  return { salt, pw_hash: crypto.createHash('sha256').update(auth).digest(), dek_iv: iv, dek_tag: c.getAuthTag(), dek_enc: enc, dek };
+}
+function unlock(user, password) {
+  const dk = scrypt(password, user.salt), auth = dk.subarray(0, 32), kek = dk.subarray(32);
+  const h = crypto.createHash('sha256').update(auth).digest();
+  if (!crypto.timingSafeEqual(h, Buffer.from(user.pw_hash))) return null;
+  const d = crypto.createDecipheriv('aes-256-gcm', kek, Buffer.from(user.dek_iv)); d.setAuthTag(Buffer.from(user.dek_tag));
+  return Buffer.concat([d.update(Buffer.from(user.dek_enc)), d.final()]);
+}
+function encrypt(dek, buf) { const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', dek, iv); const data = Buffer.concat([c.update(buf), c.final()]); return { iv, tag: c.getAuthTag(), data }; }
+function decrypt(dek, row) { const d = crypto.createDecipheriv('aes-256-gcm', dek, Buffer.from(row.iv)); d.setAuthTag(Buffer.from(row.tag)); return Buffer.concat([d.update(Buffer.from(row.data)), d.final()]); }
+const audit = (db, uid, action, detail = '') => db.prepare('INSERT INTO audit(user_id,ts,action,detail) VALUES(?,?,?,?)').run(uid, new Date().toISOString(), action, String(detail).slice(0, 500));
+module.exports = { open, schema, newUserKeys, unlock, encrypt, decrypt, audit };

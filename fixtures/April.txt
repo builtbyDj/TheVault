@@ -1,0 +1,255 @@
+                                                                                                                        Member Services
+
+Jordan Sample
+100 Example Lane, Apt 1
+Springfield, IL 62701
+
+
+Checking Account Statement
+Account number
+000000000000
+
+Statement period
+April 2026 (April 01, 2026 - April 30, 2026)
+SYNTHETIC SAMPLE - NOT A REAL STATEMENT
+
+
+Summary
+Beginning balance on April 01, 2026                          $657.87
+Deposits                                            $2,383.03   
+ATM Withdrawals                                     $0.00       
+Purchases                                           -$3,467.47  
+Adjustments                                         $0.00       
+Transfers                                           -$184.09    
+Round Up Transfers                                  -$7.24      
+Fees                                                $0.00       
+SpotMe Tips                                         $0.00       
+
+Ending balance on April 30, 2026                          -$617.90
+
+
+Transactions
+TRANSACTION DATE           DESCRIPTION                                                            TYPE       AMOUNT     NET AMOUNT SETTLEMENT DATE
+
+4/30/2026                  Starbucks                                                              Purchase           -$6.87        -$6.87     4/30/2026
+                           STARBUCKS STORE 1180 SPRINGFIELD ILUS
+
+4/29/2026                  Taco Bell                                                              Purchase           -$12.55       -$12.55    4/29/2026
+                           TACO BELL #3321 SPRINGFIELD ILUS
+
+4/29/2026                  Doordash                                                               Purchase           -$30.53       -$30.53    4/29/2026
+                           DOORDASH*DASHPASS SAN FRANCISCO CAUS
+
+4/29/2026                  Doordash                                                               Purchase           -$30.00       -$30.00    4/29/2026
+                           DOORDASH*DASHPASS SAN FRANCISCO CAUS
+
+4/29/2026                  Ross                                                                   Purchase           -$32.77       -$32.77    4/29/2026
+                           ROSS STORES #811 SPRINGFIELD ILUS
+
+4/28/2026                  Aldi                                                                   Purchase           -$22.22       -$22.22    4/28/2026
+                           ALDI 72 SPRINGFIELD ILUS
+
+4/28/2026                  Starbucks                                                              Purchase           -$5.57        -$5.57     4/28/2026
+                           STARBUCKS STORE 1180 SPRINGFIELD ILUS
+
+4/27/2026                  Kroger                                                                 Purchase           -$46.20       -$46.20    4/27/2026
+                           KROGER #120 MAIN ST SPRINGFIELD ILUS
+
+4/27/2026                  Doordash                                                               Purchase           -$22.89       -$22.89    4/27/2026
+                           DOORDASH*DASHPASS SAN FRANCISCO CAUS
+
+4/25/2026                  Chick-fil-A                                                            Purchase           -$10.32       -$10.32    4/25/2026
+                           CHICK-FIL-A #0442 SPRINGFIELD ILUS
+
+4/25/2026                  Amazon                                                                 Purchase           -$23.42       -$23.42    4/25/2026
+                           AMAZON MKTPL*2K4 SEATTLE WAUS
+
+4/25/2026                  Ross                                                                   Purchase           -$26.30       -$26.30    4/25/2026
+                           ROSS STORES #811 SPRINGFIELD ILUS
+
+4/25/2026                  Amazon                                                                 Refund             $29.29        $29.29     4/25/2026
+                           AMAZON MKTPL REFUND SEATTLE WAUS
+
+4/24/2026                  Credit One Bank                                                        Purchase           -$36.43       -$36.43    4/24/2026
+                           CREDIT ONE BANK PAYMENT
+
+4/24/2026                  Doordash                                                               Purchase           -$40.99       -$40.99    4/24/2026
+                           DOORDASH*DASHPASS SAN FRANCISCO CAUS
+
+4/23/2026                  Cash App*Jordan Sample                                                 Transfer           $57.06        $57.06     4/23/2026
+                           CASH APP*JORDAN SAMPLE OAKLAND CAUS
+
+4/23/2026                  Shell                                                                  Purchase           -$42.01       -$42.01    4/23/2026
+                           SHELL OIL 5741 SPRINGFIELD ILUS
+
+4/22/2026                  Capital One                                                            Purchase           -$49.46       -$49.46    4/22/2026
+                           CAPITAL ONE MOBILE PMT
+
+4/22/2026                  Amazon                                                                 Purchase           -$32.15       -$32.15    4/22/2026
+                           AMAZON MKTPL*2K4 SEATTLE WAUS
+
+4/21/2026                  Cash App*Jordan Sample                                                 Transfer           $38.79        $38.79     4/21/2026
+                           CASH APP*JORDAN SAMPLE OAKLAND CAUS
+
+4/21/2026                  Walmart                                                                Purchase           -$97.70       -$97.70    4/21/2026
+                           WAL-MART #2211 SPRINGFIELD ILUS
+
+4/21/2026                  Dollar Tree                                                            Purchase           -$6.27        -$6.27     4/21/2026
+                           DOLLAR TREE SPRINGFIELD ILUS
+
+4/20/2026                  Spotify                                                                Purchase           -$11.99       -$11.99    4/20/2026
+                           SPOTIFY USA NEW YORK NYUS
+
+4/19/2026                  Taco Bell                                                              Purchase           -$6.43        -$6.43     4/19/2026
+                           TACO BELL #3321 SPRINGFIELD ILUS
+
+4/19/2026                  Shell                                                                  Purchase           -$24.64       -$24.64    4/19/2026
+                           SHELL OIL 5741 SPRINGFIELD ILUS
+
+4/18/2026                  VW Credit                                                              Purchase           -$584.13      -$584.13   4/18/2026
+                           VW CREDIT INC ONLINE PMT
+
+4/18/2026                  Doordash                                                               Purchase           -$34.09       -$34.09    4/18/2026
+                           DOORDASH*DASHPASS SAN FRANCISCO CAUS
+
+4/17/2026                  Payroll Deposit - Acme Logistics                                       Deposit            $1,184.22     $1,184.22  4/17/2026
+                           ACME LOGISTICS PAYROLL
+
+4/17/2026                  Cash App*Jordan Sample                                                 Transfer           -$79.50       -$79.50    4/17/2026
+                           CASH APP*JORDAN SAMPLE OAKLAND CAUS
+
+4/16/2026                  Chick-fil-A                                                            Purchase           -$16.96       -$16.96    4/16/2026
+                           CHICK-FIL-A #0442 SPRINGFIELD ILUS
+
+4/16/2026                  Amazon                                                                 Purchase           -$32.25       -$32.25    4/16/2026
+                           AMAZON MKTPL*2K4 SEATTLE WAUS
+
+4/15/2026                  Netflix                                                                Purchase           -$15.49       -$15.49    4/15/2026
+                           NETFLIX.COM LOS GATOS CAUS
+
+4/15/2026                  Kroger                                                                 Purchase           -$51.18       -$51.18    4/15/2026
+                           KROGER #120 MAIN ST SPRINGFIELD ILUS
+
+4/15/2026                  Round Up Transfer to Savings                                           Round Up Transfer  -$0.65        -$0.65     4/15/2026
+
+4/15/2026                  Round Up Transfer to Savings                                           Round Up Transfer  -$0.89        -$0.89     4/15/2026
+
+4/14/2026                  Progressive Insurance                                                  Purchase           -$142.30      -$142.30   4/14/2026
+                           PROGRESSIVE INS 800-776-4737 OHUS
+
+4/14/2026                  Aldi                                                                   Purchase           -$54.22       -$54.22    4/14/2026
+                           ALDI 72 SPRINGFIELD ILUS
+
+4/13/2026                  Amazon                                                                 Purchase           -$46.99       -$46.99    4/13/2026
+                           AMAZON MKTPL*2K4 SEATTLE WAUS
+
+4/12/2026                  City Utilities                                                         Purchase           -$103.41      -$103.41   4/12/2026
+                           CITY UTILITIES ONLINE PMT ILUS
+
+4/12/2026                  Speedway                                                               Purchase           -$24.49       -$24.49    4/12/2026
+                           SPEEDWAY 0441 SPRINGFIELD ILUS
+
+4/12/2026                  Round Up Transfer to Savings                                           Round Up Transfer  -$0.51        -$0.51     4/12/2026
+
+4/11/2026                  Cash App*Jordan Sample                                                 Transfer           -$112.22      -$112.22   4/11/2026
+                           CASH APP*JORDAN SAMPLE OAKLAND CAUS
+
+4/11/2026                  Cash App*Jordan Sample                                                 Transfer           -$87.38       -$87.38    4/11/2026
+                           CASH APP*JORDAN SAMPLE OAKLAND CAUS
+
+4/11/2026                  Aldi                                                                   Purchase           -$63.14       -$63.14    4/11/2026
+                           ALDI 72 SPRINGFIELD ILUS
+
+4/11/2026                  Round Up Transfer to Savings                                           Round Up Transfer  -$0.99        -$0.99     4/11/2026
+
+4/11/2026                  Round Up Transfer to Savings                                           Round Up Transfer  -$0.70        -$0.70     4/11/2026
+
+4/10/2026                  Round Up Transfer to Savings                                           Round Up Transfer  -$0.90        -$0.90     4/10/2026
+
+4/09/2026                  Verizon Wireless                                                       Purchase           -$85.00       -$85.00    4/09/2026
+                           VZWRLSS*APOCC VISB 800-922-0204 FLUS
+
+4/09/2026                  Walmart                                                                Purchase           -$88.00       -$88.00    4/09/2026
+                           WAL-MART #2211 SPRINGFIELD ILUS
+
+4/09/2026                  Starbucks                                                              Purchase           -$10.86       -$10.86    4/09/2026
+                           STARBUCKS STORE 1180 SPRINGFIELD ILUS
+
+4/09/2026                  Taco Bell                                                              Purchase           -$15.15       -$15.15    4/09/2026
+                           TACO BELL #3321 SPRINGFIELD ILUS
+
+4/09/2026                  Speedway                                                               Purchase           -$49.57       -$49.57    4/09/2026
+                           SPEEDWAY 0441 SPRINGFIELD ILUS
+
+4/09/2026                  Round Up Transfer to Savings                                           Round Up Transfer  -$0.18        -$0.18     4/09/2026
+
+4/08/2026                  Speedway                                                               Purchase           -$25.64       -$25.64    4/08/2026
+                           SPEEDWAY 0441 SPRINGFIELD ILUS
+
+4/08/2026                  Dollar Tree                                                            Purchase           -$8.65        -$8.65     4/08/2026
+                           DOLLAR TREE SPRINGFIELD ILUS
+
+4/08/2026                  Round Up Transfer to Savings                                           Round Up Transfer  -$0.61        -$0.61     4/08/2026
+
+4/07/2026                  Cash App*Jordan Sample                                                 Transfer           -$19.72       -$19.72    4/07/2026
+                           CASH APP*JORDAN SAMPLE OAKLAND CAUS
+
+4/07/2026                  Kroger                                                                 Purchase           -$67.09       -$67.09    4/07/2026
+                           KROGER #120 MAIN ST SPRINGFIELD ILUS
+
+4/07/2026                  Taco Bell                                                              Purchase           -$13.06       -$13.06    4/07/2026
+                           TACO BELL #3321 SPRINGFIELD ILUS
+
+4/06/2026                  Comcast                                                                Purchase           -$70.58       -$70.58    4/06/2026
+                           COMCAST CABLE COMM 800-266-2278 PAUS
+
+4/06/2026                  Taco Bell                                                              Purchase           -$13.78       -$13.78    4/06/2026
+                           TACO BELL #3321 SPRINGFIELD ILUS
+
+4/06/2026                  Round Up Transfer to Savings                                           Round Up Transfer  -$0.30        -$0.30     4/06/2026
+
+4/05/2026                  Starbucks                                                              Purchase           -$9.68        -$9.68     4/05/2026
+                           STARBUCKS STORE 1180 SPRINGFIELD ILUS
+
+4/05/2026                  Taco Bell                                                              Purchase           -$17.60       -$17.60    4/05/2026
+                           TACO BELL #3321 SPRINGFIELD ILUS
+
+4/05/2026                  Speedway                                                               Purchase           -$28.28       -$28.28    4/05/2026
+                           SPEEDWAY 0441 SPRINGFIELD ILUS
+
+4/04/2026                  Aldi                                                                   Purchase           -$41.50       -$41.50    4/04/2026
+                           ALDI 72 SPRINGFIELD ILUS
+
+4/04/2026                  Starbucks                                                              Purchase           -$9.17        -$9.17     4/04/2026
+                           STARBUCKS STORE 1180 SPRINGFIELD ILUS
+
+4/03/2026                  Payroll Deposit - Acme Logistics                                       Deposit            $1,169.52     $1,169.52  4/03/2026
+                           ACME LOGISTICS PAYROLL
+
+4/03/2026                  Chick-fil-A                                                            Purchase           -$17.87       -$17.87    4/03/2026
+                           CHICK-FIL-A #0442 SPRINGFIELD ILUS
+
+4/03/2026                  Chick-fil-A                                                            Purchase           -$11.20       -$11.20    4/03/2026
+                           CHICK-FIL-A #0442 SPRINGFIELD ILUS
+
+4/03/2026                  Round Up Transfer to Savings                                           Round Up Transfer  -$0.44        -$0.44     4/03/2026
+
+4/03/2026                  Round Up Transfer to Savings                                           Round Up Transfer  -$0.71        -$0.71     4/03/2026
+
+4/02/2026                  Transfer from Chime Savings Account                                    Transfer           $18.88        $18.88     4/02/2026
+
+4/01/2026                  Rent - Maple Court Apts                                                Purchase           -$1,050.00    -$1,050.00 4/01/2026
+                           MAPLE COURT APTS WEB PMT
+
+4/01/2026                  Taco Bell                                                              Purchase           -$8.61        -$8.61     4/01/2026
+                           TACO BELL #3321 SPRINGFIELD ILUS
+
+4/01/2026                  Doordash                                                               Purchase           -$39.82       -$39.82    4/01/2026
+                           DOORDASH*DASHPASS SAN FRANCISCO CAUS
+
+4/01/2026                  Round Up Transfer to Savings                                           Round Up Transfer  -$0.36        -$0.36     4/01/2026
+
+
+
+Yearly Summary
+SpotMe Tips                                                $0.00
