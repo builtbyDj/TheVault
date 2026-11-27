@@ -1,7 +1,9 @@
 /* Reads a PDF statement in the browser (pdf.js) and rebuilds the text in the same column layout as `pdftotext -layout`. */
 window.VaultPDF = async function (file) {
-  const pdfjs = await import(new URL('vendor/pdf.min.mjs', document.baseURI).href);
-  pdfjs.GlobalWorkerOptions.workerSrc = new URL('vendor/pdf.worker.min.mjs', document.baseURI).href;
+  const blob = (b64, type) => URL.createObjectURL(new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], { type }));
+  const inline = window.VAULT_PDFJS; // single-file edition: pdf.js travels inside the page
+  const pdfjs = await import(inline ? blob(window.VAULT_PDFJS, 'text/javascript') : new URL('vendor/pdf.min.mjs', document.baseURI).href);
+  pdfjs.GlobalWorkerOptions.workerSrc = inline ? blob(window.VAULT_PDFWORKER, 'text/javascript') : new URL('vendor/pdf.worker.min.mjs', document.baseURI).href;
   const doc = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise; const pages = [];
   for (let n = 1; n <= doc.numPages; n++) {
     const page = await doc.getPage(n); const tc = await page.getTextContent(); const items = tc.items.filter(i => i.str && i.str.trim());

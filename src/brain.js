@@ -6,7 +6,7 @@ const REQUIRED = ['monthly_income', 'emergency_saved', 'pay_schedule'];
 // Same merchant key the recurring detector uses (letters only, first 14) so decisions follow the merchant across months.
 const subKey = d => String(d || '').toLowerCase().replace(/[^a-z]/g, '').slice(0, 14);
 const SUB_CATS = ['Subscriptions', 'Phone/Internet', 'Insurance'];
-const NOT_SUB = ['Housing', 'Debt payment', 'Car loan', 'Income', 'Other deposit', 'Savings transfer', 'Refund', 'Groceries', 'Dining', 'Gas', 'Cash App (unclassified)'];
+const NOT_SUB = ['Housing', 'Utilities', 'Debt payment', 'Car loan', 'Income', 'Other deposit', 'Savings transfer', 'Refund', 'Groceries', 'Dining', 'Gas', 'Cash App (unclassified)'];
 // Recurring charges you can review: Keep / Could cancel / Cancel. Monthly cost = average of the months it appeared.
 function subscriptions(db, uid, txs, bills, months) {
   const rev = Object.fromEntries(db.prepare('SELECT * FROM sub_reviews WHERE user_id=?').all(uid).map(r => [r.key, r]));

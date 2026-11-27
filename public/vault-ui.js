@@ -93,7 +93,7 @@ function homeX() {
   const open = GM ? GM.quests.filter(q => !q.done) : [];
   const qcard = GM ? `<div class="card"><div class="row" style="border:0;padding:0"><h3>This week's quests</h3><span class="mut">${GM.quests.filter(q => q.done).length}/${GM.quests.length} done</span></div>${questList(open.slice(0, 3), true) || '<p class="mut">All quests done this week. 🎉</p>'}<button class="ghost" style="margin-top:6px" onclick="tab='me';render()">See all & your avatar</button></div>` : '';
   const sample = S && S.profile && S.profile.sample_data ? `<div class="card" style="border:2px dashed var(--warn)"><b>You're exploring sample data.</b> <span class="mut">Nothing here is real. When you're ready, clear it and add your own.</span><br><button class="ghost" style="margin-top:8px" onclick="clearSample()">Clear sample data</button></div>` : '';
-  return sample + weatherCard() + qcard + _home();
+  return sample + (window.addMonthCard ? addMonthCard() : '') + weatherCard() + (window.budgetAlerts ? budgetAlerts() : '') + qcard + _home();
 }
 
 /* ---------------- ME hub ---------------- */
@@ -115,7 +115,7 @@ function me() {
 }
 async function checkIn() { const r = await _api('/api/game/checkin', 'POST', { note: (window._mood || '') + ' ' + (($('#ckn') || {}).value || '') }); if (r.j.awarded) toast('🔥 +40 XP · Weekly check-in'); refreshGame(false); }
 function moreMenu() {
-  const items = [['spend', '💳 Spending & budget', 'Where your money goes, budget vs actual'], ['plan', '🧾 Plan & numbers', 'Bills, debts, goals, your income'], ['insights', '💡 Insights', 'Pivot check, side income, invoices, negotiation, letters'], ['docs', '📄 Add statements', 'PDF, CSV, screenshots, or try sample data'], ['council', '🤖 AI Advisor', 'Ask a money question (needs an AI key)'], ['priv', '🔐 Privacy, backup & account', 'Backup, restore, AI key, switch person']];
+  const items = [['addmonth', '➕ Add a month', 'Any bank: PDF, CSV, screenshot or pasted text. Review before saving'], ['subs', '🔁 Subscriptions', 'Keep, could cancel, or cancel - and where the savings go'], ['cats', '🏷️ Categories & rules', 'Rename, merge, and teach the app your merchants'], ['spend', '💳 Spending & budget', 'Where your money goes, budget vs actual, trends'], ['plan', '🧾 Plan & numbers', 'Bills, debts, goals, your income'], ['insights', '💡 Insights', 'Pivot check, side income, invoices, negotiation, letters'], ['docs', '📄 Add statements', 'PDF, CSV, screenshots, or try sample data'], ['council', '🤖 AI Advisor', 'Ask a money question (needs an AI key)'], ['priv', '🔐 Privacy, backup & account', 'Backup, restore, AI key, switch person']];
   return `<div class="card more">${items.map(([k, l, sub]) => `<a onclick="tab='${k}';render()"><span>${l}<div class="mut" style="font-weight:400">${sub}</div></span><span>›</span></a>`).join('')}</div>`;
 }
 function more() { return me(); }
@@ -212,7 +212,7 @@ function budgetCard() {
   ${b.rows.map(r => { const pct = r.budget ? Math.min(100, r.actual / r.budget * 100) : 100; const over = r.actual > r.budget + .005; return `<div class="row"><div style="flex:1"><div>${esc(r.category)} <span class="mut">(${esc(r.source)})</span></div><div class="bar" style="margin-top:4px"><i style="width:${pct}%;background:${over ? 'var(--bad)' : r.pct > 85 ? 'var(--warn)' : 'var(--ok)'}"></i></div></div><div style="text-align:right;min-width:120px"><b class="${over ? 'neg' : ''}">${$$(r.actual)}</b> / <a style="cursor:pointer;text-decoration:underline dotted" onclick="setBudget('${esc(r.category).replace(/'/g, '')}',${r.budget})">${$$(r.budget)}</a><div class="mut">${over ? $$(-r.left) + ' over' : $$(r.left) + ' left'}</div></div></div>`; }).join('')}<div class="note">${esc(b.note)} Going over isn't failure - it's information.</div></div>`;
 }
 async function setBudget(cat, cur) { const v = prompt(`Monthly budget for ${cat} ($):`, cur); if (v == null || v === '') return; const r = await api('/api/budgets', 'POST', { category: cat, amount: +v }); if (!r.ok) return toast(esc(r.j.error)); BUD = null; render(); }
-function spendX() { return budgetCard() + _spend(); }
+function spendX() { return (window.trendsCard ? '' : '') + budgetCard() + (window.trendsCard ? trendsCard() : '') + _spend(); }
 
 /* ---------------- PLAN / INSIGHTS additions ---------------- */
 const _plan = plan, _insights = insights;
@@ -243,7 +243,7 @@ function coachX() { if (!GM) loadGM(); return coachTab(); }
 /* ---------------- DOCUMENTS: PDF, CSV, screenshots, sample data ---------------- */
 const _docs = docs;
 function docsX() {
-  return `<div class="card"><h3>Try it with sample data</h3><div class="mut">Not ready to add your own statements? Load four months of made-up data (a sample person with a car loan, two cards and rent) and click around. Clear it any time.</div><button class="ghost" onclick="loadSample()">Load sample data</button></div>` +
+  return `<div class="card" style="display:flex;gap:12px;align-items:center"><div style="font-size:30px">📥</div><div style="flex:1"><b>Easiest way: Add a month</b><div class="mut">Any bank's PDF, CSV or screenshot. You review every transaction before it's saved.</div></div><button onclick="AM=null;tab='addmonth';render()">Open</button></div><div class="card"><h3>Try it with sample data</h3><div class="mut">Not ready to add your own statements? Load four months of made-up data (a sample person with a car loan, two cards and rent) and click around. Clear it any time.</div><button class="ghost" onclick="loadSample()">Load sample data</button></div>` +
     _docs().replace('accept=".pdf,.txt,.csv"', 'accept=".pdf,.txt,.csv,image/*"').replace('Bank statements (Chime format), credit-card statements and paystubs are read; anything else is stored encrypted only. PDF or text.', 'Chime statements, any bank\'s CSV export, credit-card statements, paystubs and screenshots of them. PDF, CSV, text or image.').replace('Parsed on the server', LOCAL ? 'Read right here on your device (nothing is uploaded anywhere)' : 'Read on your computer');
 }
 async function fileText(f) {
@@ -284,6 +284,7 @@ function privX() {
   return `<div class="card"><h3>Your profile</h3><div class="mut">Name</div><input id="pn" value="${esc(m.name || '')}" maxlength="40"><label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:6px 0"><input type="checkbox" id="phid" style="width:auto" ${m.hidden ? 'checked' : ''}> Hide me from the "Who's checking in?" screen</label><button class="ghost" onclick="saveMe()">Save</button></div>
   <div class="card"><h3>Backup &amp; move your data</h3><div class="mut">${LOCAL ? '<b>Important:</b> your Vault lives only in this browser. If you clear browser data or lose this phone, it is gone. Download a backup now and then (it is encrypted with a password you choose).' : 'Download an encrypted backup you can restore here, on another computer, or in the browser version.'}</div>
   <div class="g2"><button onclick="backup()">⬇ Download encrypted backup</button><button class="ghost" onclick="$('#rf').click()">⬆ Restore from backup</button></div><input type="file" id="rf" accept=".vaultbackup,.json" style="display:none" onchange="restore(this.files[0])"><div id="bkmsg" class="note"></div></div>
+  ${LOCAL && !window.VAULT_STANDALONE && location.protocol !== 'file:' ? `<div class="card"><h3>The whole app in one file</h3><div class="mut">Download The Vault as a single HTML file. Double-click it on any computer to open it - no server, no install, works offline (screenshot reading needs internet the first time). It contains the app only, none of your data; each copy keeps its own encrypted data in that browser. Move data with the backup file above.</div><a class="btn" style="display:inline-block;margin-top:8px;text-decoration:none" href="the-vault.html" download="the-vault.html">⬇ Download the-vault.html</a></div>` : ''}
   <div class="card"><h3>AI key (optional)</h3><div class="mut">The coach and AI Advisor can use Claude to explain things in plain language. All numbers still come from the built-in calculators. ${m.aiFromServer ? 'A key is already set on this computer.' : `Paste your own Anthropic API key - it is stored ${LOCAL ? 'encrypted in this browser' : 'in your local Vault file'}, never shown again, and left out of exports.`}</div>${m.aiFromServer ? '' : `<input id="aik" type="password" placeholder="${m.aiKeySet ? 'Key saved ✓ - paste a new one to replace' : 'sk-ant-…'}"><div class="g2"><button class="ghost" onclick="saveKey()">Save key</button>${m.aiKeySet ? '<button class="ghost" onclick="saveKey(true)">Remove key</button>' : ''}</div>`}</div>
   <div class="card"><h3>Your data</h3><p class="mut">No bank connection. ${LOCAL ? 'Everything is encrypted in this browser with a key only your password unlocks.' : 'Documents are encrypted with AES-256-GCM using a key only your password unlocks.'} You can export or erase everything.</p>
   <div class="g2"><button class="ghost" onclick="exp()">Export (readable JSON)</button><button class="danger" onclick="wipe()">Delete everything</button></div></div><div class="card"><h3>Activity log</h3><div id="aud" class="mut">Loading…</div></div><div class="card g2"><button class="ghost" onclick="logout()">🔄 Switch person</button><button class="ghost" onclick="logout()">Lock &amp; sign out</button></div>`;
@@ -309,12 +310,12 @@ async function restore(f) {
 
 /* ---------------- navigation ---------------- */
 const TABS2 = [['home', '🏠', 'Home'], ['payday', '🗓️', 'Payday'], ['debt', '⚔️', 'Debt'], ['future', '🔮', 'Future'], ['coach', '✨', 'Coach'], ['me', null, 'Me']];
-const SUB2 = ['spend', 'plan', 'insights', 'docs', 'council', 'priv', 'studio', 'life'];
+const SUB2 = ['spend', 'plan', 'insights', 'docs', 'council', 'priv', 'studio', 'life', 'addmonth', 'subs', 'cats'];
 render = function () {
   const n = $('#nav'); if (!T) { n.style.display = 'none'; $('#app').innerHTML = auth(); return; }
   if (!S) { $('#app').innerHTML = '<p class="mut" style="text-align:center;margin-top:60px">Unlocking…</p>'; load(); return; }
   n.style.display = 'flex'; n.innerHTML = TABS2.map(([k, ic, l]) => `<a class="${tab === k || (k === 'me' && SUB2.includes(tab)) ? 'on' : ''}" onclick="tab='${k}';window.scrollTo(0,0);render()"><span class="ic">${ic || (GM ? av(GM.me.avatar, 22, GM.weather.mood, false).replace('class="vav', 'style="display:inline-block;vertical-align:middle" class="vav') : '🙂')}</span>${l}</a>`).join('');
-  const screens = { home: homeX, payday, debt: debtX, future: futureX, coach: coachX, me, more: me, insights: insightsX, spend: spendX, plan: planX, docs: docsX, council, priv: privX, studio, life };
+  const screens = { ...(window.SCREENS3 || {}), home: window.homeV3 || homeX, payday, debt: debtX, future: futureX, coach: coachX, me, more: me, insights: insightsX, spend: spendX, plan: planX, docs: docsX, council, priv: privX, studio, life };
   const back = SUB2.includes(tab) ? `<a class="chip" onclick="tab='me';render()">‹ Me</a>` : '';
   $('#app').innerHTML = (['me', 'studio'].includes(tab) ? '' : topbar()) + back + (screens[tab] || homeX)();
   if (tab === 'spend') loadTx(); if (tab === 'docs') loadDocs(); if (tab === 'priv') loadAud(); if (tab === 'insights') loadInv();

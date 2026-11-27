@@ -162,6 +162,8 @@ function quests(s) {
   else add('goal', 'Create your first savings bucket', 'Name something you want - an emergency fund, a trip, a new apartment.', 40, 0, false, 'home');
   if (!s.quizTaken) add('quiz', 'Take the 16-question knowledge check', 'No grades. It decides which lessons you see first.', 60, 1, false, 'coach');
   const neg = (s.negotiables || [])[0]; if (neg && !s.negotiated) add('negotiate', `Ask ${neg.name} for a better rate`, 'Use the phone script in Insights > Bill negotiation, then record what happened.', 100, 2, false, 'insights');
+  if (s.subsUnreviewed > 0) add('subs', `Review ${s.subsUnreviewed} recurring charge${s.subsUnreviewed === 1 ? '' : 's'}`, 'Keep, could cancel, or cancel. Cancelled ones free up money on payday.', 50, 1, false, 'subs');
+  if (s.lastMonth && s.lastMonth < addDays(s.today.slice(0, 8) + '01', -1).slice(0, 7)) add('month', 'Add last month\'s statement', 'Any bank: PDF, CSV or screenshot. Fresh numbers keep every plan honest.', 80, 1, false, 'addmonth');
   if (!s.capsules) add('capsule', 'Write a note to future you', 'Seal a message that opens when you hit a goal or a date you choose.', 40, 1, false, 'quest');
   if (!s.avatarSet) add('avatar', 'Style your avatar', 'Open Avatar Studio and make it yours.', 20, 0, false, 'avatar');
   add('checkin', 'Do your weekly check-in', 'Tap "Check in" on the Quests screen - a 30-second look at your week.', 40, 0, hasEv('checkin:'), 'quest');

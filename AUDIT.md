@@ -71,3 +71,16 @@ Tested = automated tests in `test/` (125 passing) plus end-to-end browser runs o
 | Privacy | **T** | Real statements removed from the repo (synthetic fixtures instead); per-user AI key never returned or exported. |
 
 Still not built: push/email reminders, credit-report import, live rate/program search, MFA and hosted multi-device sync (by design the browser edition keeps data on the device), compliance review.
+
+## Version 3 (2026-11-27)
+
+| Area | Status | Notes |
+|---|---|---|
+| Any-bank statements (PDF/text) | **T** | `src/statement.js`: section layouts, deposit/withdrawal/balance columns, signed amounts, DR/CR, month-name and year-less dates (incl. Dec→Jan). Reconciled to the statement's own balances when present; otherwise says it could not check. Tested on made-up layouts and in the browser on a generated PDF, **not yet on real PDFs from other banks**. |
+| CSV | **T** | Header rows below account info, more date formats, manual column map, sign flip for card exports. |
+| Add a month | **T** (E2E, all 3 editions) | Preview → review (untick, re-categorize, flip sign, remember) → commit. Duplicates flagged; re-adding a month adds nothing. |
+| Subscription review | **T** | Keep / Could cancel / Cancel, monthly + yearly totals; cancelled charges leave bills and flexible spending; savings become a payday line toward a chosen target. |
+| Categories & rules | **T** | Rename/merge (budgets and rules follow), remembered rules for past and future transactions, custom categories count as flexible spending. |
+| Budget warnings + trends | **T** | Yellow at 80% / red over for budgets you set; average-based budgets alert only when clearly over; month-vs-month table with spike notes naming the biggest charge. |
+| Giving | **T** | Percent of each paycheck, first or after bills; honest note when "first" makes a paycheck short. |
+| Single-file edition | **T** (E2E from file://) | `dist/the-vault.html` (~4 MB) with the database engine and PDF reader inlined. Screenshot OCR downloads on first use. |

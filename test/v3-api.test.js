@@ -77,3 +77,7 @@ test('export -> import keeps rules, aliases and subscription decisions', async (
   const T2 = (await call('/api/signup', 'POST', { name: 'Copy', password: 'copy-long-password' }, null)).json.token; assert.equal((await call('/api/import', 'POST', { data: ex }, T2)).status, 200);
   const s = (await call('/api/subscriptions', 'GET', null, T2)).json; assert.equal(s.cancelMonthly, 45.49); assert.ok((await call('/api/categories', 'GET', null, T2)).json.rules.length);
 });
+test('average-based budgets stay quiet unless clearly over; your own budgets warn at 80%', async () => {
+  const b = (await call('/api/budget')).json; for (const r of b.rows.filter(r => r.source === 'your average')) assert.ok(r.level === 'ok' || (r.actual > r.budget * 1.15 && r.actual - r.budget >= 25), r.category);
+  assert.ok(b.alerts.every(a => b.rows.find(r => r.category === a.category).source === 'you set' || a.level === 'over'));
+});

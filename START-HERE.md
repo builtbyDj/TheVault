@@ -2,7 +2,7 @@
 
 The Vault is a money app that plans every paycheck, turns each debt into a "boss" you defeat, and teaches you as you go. It never connects to a bank and cannot move money. You give it statements, CSV files, screenshots or typed numbers.
 
-There are two ways to use it. Both run the same tested code.
+There are three ways to use it. All run the same tested code.
 
 ## Option A: open it on your phone or computer (no install)
 
@@ -27,7 +27,11 @@ There are two ways to use it. Both run the same tested code.
 
 A few minutes later the site is live at the address above. Each later push to `main` republishes it automatically.
 
-## Option B: run it on your own computer (Mac or Windows)
+## Option B: one file, no internet needed
+
+In the app, go to **Me > Privacy, backup & account > Download the-vault.html**. Double-click that file on any computer and it opens in your browser. No install, no server, works offline. Only screenshot reading needs internet, the first time. The file contains the app only, none of your data. Each copy keeps its own encrypted data in the browser that opened it. Use the backup file to move data between copies.
+
+## Option C: run it on your own computer (Mac or Windows)
 
 1. Install Node.js 22.13 or newer from https://nodejs.org (the LTS download; accept the defaults).
 2. Download this project (on GitHub: **Code > Download ZIP**) and unzip it.
@@ -41,10 +45,13 @@ Your data is stored in `vault.sqlite` in that folder. Back it up by copying the 
 The **Home** screen shows a "Get set up" checklist. Each step earns XP.
 
 1. **Want to look around first?** Go to **Me > Add statements > Load sample data**. A made-up person's four months load instantly. Clear it from Home when you're done; your avatar and keys stay.
-2. **Add your statements:** **Me > Add statements**. Any of these work:
-   - Chime PDF statements (checked against the statement's own totals to the penny)
-   - Any bank's CSV export ("Download transactions")
-   - A credit-card statement or paystub (PDF, text, or **a screenshot**). You review every number before it's saved.
+2. **Add a month:** tap **Add** on Home (or **Me > Add a month**). It works with **any bank or card**:
+   - PDF statements from any bank. When the statement shows opening and closing balances, the app checks every transaction against them to the penny.
+   - Your bank's CSV export ("Download / Export transactions"), the most reliable option. If the columns aren't recognized, you pick them; card exports can be flipped so purchases count as money out.
+   - Screenshots, or pasted statement text.
+   - Credit-card statements and paystubs show a review card with balance, APR, minimum, due date and take-home pay.
+
+   You see every transaction before anything is saved: untick rows, fix a category (tick **always** to teach it that merchant), or tap an amount to flip money in/out. Months you already added are spotted and skipped.
 3. **Set up pay:** **Payday > Pay setup** (how often, take-home amount, next payday).
 4. **Add bills** with due days (rent first), then **debts** with APR, minimum and due day. These go on **Me > Plan & numbers**.
 5. **Tell it about you:** **Me > Insights > About you** (what you never want to cut, how steady your income is).
@@ -59,13 +66,22 @@ On every payday, open **Payday**, type the amount that actually arrived, and tap
 | **XP and levels** | Earned for real progress: setting things up, confirming paychecks, paying debt down ($100 at a time), saving ($100 at a time), reading lessons, weekly check-ins. **Never for spending or borrowing.** |
 | **Vault Keys 🔑** | One per level, plus quests, milestones and defeated bosses. Spend them in **Avatar Studio**. |
 | **Debt bosses ⚔️** | Each debt is a monster. Its health is your balance and its attack is the interest it charges you each month. Record payments to deal damage. A paid-off debt is defeated and unlocks the crown and cape. |
-| **Weekly quests** | 4 to 6 small tasks picked from your real situation, such as "Find the APR for Capital One". They check themselves off. |
+| **Weekly quests** | 4 to 6 small tasks picked from your real situation, such as "Find the APR for Capital One", "Add last month's statement" or "Review 5 recurring charges". They check themselves off. Cancelling a subscription you don't need earns XP and a key. |
 | **Streaks 🔥 and shields 🛡️** | Do one money thing each week. Every 4 weeks in a row earns a shield that covers a missed week automatically. Missing a week never costs you XP, keys or items. |
 | **Money weather ☀️⛈️** | A daily forecast: days to payday, what's safe to spend, bills due before then, and the next 3 paychecks. Your avatar's mood follows it. |
 | **Financial MRI 🩺** | Six health scores: cash flow, debt load, safety net, credit use, money know-how and data clarity. Anything it doesn't know shows "?". It never guesses. |
 | **Life simulator 🧪** | "What if I have a baby, lose my job, move, buy a car, get a raise...?" Shows the cash you'd need, how long savings last, and a game plan. |
 | **Notes to future you 💌** | Sealed messages that open on a date, or when you're debt-free, save $1,000, or fill a bucket. |
 | **Avatar Studio 🎨** | 8 characters, colors, hats, glasses, pets, backgrounds and auras. Some items unlock only through real milestones: the Safety halo at a $1,000 starter fund, the Debt Slayer crown when you defeat a boss, the Golden vault background at 3 months of essentials. |
+
+## Your monthly routine (5 minutes)
+
+1. **Add a month**: last month's statement or CSV.
+2. **Subscriptions** (**Me > Subscriptions**): mark each recurring charge **Keep**, **Could cancel** or **Cancel**. You see the monthly and yearly savings. Anything marked Cancel stops counting in your plan, and the savings get their own line on every paycheck toward the target you pick (emergency fund, priority debt or a goal). You still cancel with the company yourself.
+3. **Spending & budget**: tap any budget to set your own. A category turns 🟡 at 80% of a budget you set and 🔴 when over (alerts also show on Home). **Month vs month** compares the latest month with your average and explains spikes, for example "Dining jumped 62% (+$84)... Biggest: DoorDash $42 on 10/12".
+4. **Categories & rules** (**Me > Categories & rules**): rename a category, or merge it into another by typing that one's name. Rules ("description contains KROGER → Groceries") apply to past and future transactions.
+
+**Giving:** in **Payday > Pay setup**, set a percent for tithe, charity or family, and choose whether it comes first (off the top) or after bills and minimums. It becomes its own line on every paycheck plan.
 
 ## Several people on one device
 

@@ -40,7 +40,9 @@ function wrap(sdb) {
     }
   };
 }
-async function sqlReady() { if (!SQL) SQL = await initSqlJs({ locateFile: f => new URL(f, document.baseURI).href }); return SQL; }
+const b64bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+// The single-file edition carries the database engine inline (window.VAULT_WASM) so it opens from a double-click with no server.
+async function sqlReady() { if (!SQL) SQL = await initSqlJs(window.VAULT_WASM ? { wasmBinary: b64bytes(window.VAULT_WASM) } : { locateFile: f => new URL(f, document.baseURI).href }); return SQL; }
 
 // ---------- call the server's handler without a network ----------
 function call(app, method, path, body, token) {

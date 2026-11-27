@@ -8,7 +8,7 @@ An upload-first personal finance app with a game layer. No bank login and no mon
 
 | | Computer edition | Browser edition |
 |---|---|---|
-| Run | `npm start` → http://127.0.0.1:3000 | `npm run build:web` → `dist/` (GitHub Pages) |
+| Run | `npm start` → http://127.0.0.1:3000 | `npm run build:web` → `dist/` (GitHub Pages) and `dist/the-vault.html` (single file, opens from disk) |
 | Engine | `src/server.js` on Node 22.5+ (`node:sqlite`) | the same `src/server.js` bundled into the page, on sql.js |
 | Storage | `vault.sqlite`; uploaded documents AES-256-GCM encrypted | one SQLite database per person, **fully encrypted** (AES-GCM, PBKDF2-SHA256 310k) in IndexedDB |
 | PDFs | `pdftotext` (poppler) | pdf.js, rebuilt into the same column layout |
@@ -19,7 +19,7 @@ An upload-first personal finance app with a game layer. No bank login and no mon
 
 ## Commands
 
-    npm test            # 125 tests: engines, parser, API, isolation, encryption, game layer, CSV, import/export
+    npm test            # 141 tests: engines, any-bank statements, CSV, API, isolation, encryption, game layer, import/export
     npm start           # computer edition
     npm run seed        # demo login demo@vault.local / vault-demo-1234 (synthetic data)
     npm ci && npm run build:web && npm run serve:web   # browser edition at http://127.0.0.1:8080
@@ -34,7 +34,7 @@ An upload-first personal finance app with a game layer. No bank login and no mon
 | `src/engine.js debt.js payday.js intel.js transform.js learn.js` | Money engines (cash flow, payoff strategies, paycheck waterfall, pivots, projections, lessons/quiz/coach) |
 | `src/game.js` | Game layer: XP/levels, keys, streak shields, quests, debt bosses, weather, MRI, life simulator, avatar catalog, capsules, monthly recap. Pure functions. |
 | `src/brain.js` | Unified profile with provenance (verified / estimated / missing) |
-| `src/parse.js csv.js extract.js` | Chime statements (reconciled to the penny), generic bank CSV, card statement / paystub extraction (every value must appear in the source) |
+| `src/statement.js parse.js csv.js extract.js` | Any-bank statements (sections, columns, running balances, explicit signs; reconciled to the statement's balances), exact Chime parser, CSV with manual column map, card statement / paystub extraction (every value must appear in the source) |
 | `src/server.js` | API, auth, XP hooks, export/import, sample data |
 | `src/sample.js` | Made-up statements for the demo and tests |
 | `public/` | UI: `index.html` (core screens), `vault-ui.js` (picker, Me hub, studio, bosses, weather, MRI, life sim, budgets, backup), `avatar.js` (SVG avatars and bosses), `vault.css` |

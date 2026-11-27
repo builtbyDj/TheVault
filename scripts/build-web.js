@@ -33,6 +33,17 @@ self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.a
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(r=>r||fetch(e.request)))});
 `);
   fs.writeFileSync(path.join(dist, '.nojekyll'), '');
+  // Single-file edition: everything inlined so it opens by double-click (file://) with no server and no internet.
+  // Screenshot reading (OCR) is the one part it downloads when first used; PDFs, CSV and everything else work offline.
+  const b64 = f => fs.readFileSync(f).toString('base64'); const js = f => fs.readFileSync(path.join(dist, f), 'utf8').replace(/<\/script/gi, '<\\/script');
+  let one = fs.readFileSync(path.join(dist, 'index.html'), 'utf8')
+    .replace('<link rel="stylesheet" href="vault.css">', () => `<style>${fs.readFileSync(path.join(dist, 'vault.css'), 'utf8')}</style>`)
+    .replace('<link rel="manifest" href="manifest.webmanifest">', '').replace('<link rel="apple-touch-icon" href="icon-180.png">', '')
+    .replace('<link rel="icon" href="icon.svg" type="image/svg+xml">', () => `<link rel="icon" href="data:image/svg+xml;base64,${b64(path.join(dist, 'icon.svg'))}">`)
+    .replace('<script>window.VAULT_OCR="ocr/"</script>', () => `<script>window.VAULT_STANDALONE=true;window.VAULT_WASM="${b64(path.join(dist, 'sql-wasm-browser.wasm'))}";window.VAULT_PDFJS="${b64(path.join(dist, 'vendor', 'pdf.min.mjs'))}";window.VAULT_PDFWORKER="${b64(path.join(dist, 'vendor', 'pdf.worker.min.mjs'))}"</script>`);
+  for (const f of ['vault-local.js', 'vault-pdf.js', 'avatar.js', 'vault-ui.js', 'vault-v3.js']) { const tag = `<script src="${f}"></script>`; if (!one.includes(tag)) throw new Error('missing ' + tag); one = one.replace(tag, () => `<script>${js(f)}</script>`); }
+  fs.writeFileSync(path.join(dist, 'the-vault.html'), one);
+  console.log(`Single-file edition: dist/the-vault.html (${(one.length / 1e6).toFixed(1)} MB)`);
   const size = files.reduce((s, f) => s + fs.statSync(path.join(dist, f)).size, 0);
   console.log(`Built dist/ (${files.length} files, ${(size / 1e6).toFixed(1)} MB, version ${ver})`);
 })().catch(e => { console.error(e); process.exit(1); });
