@@ -62,7 +62,9 @@ function newDb() { return Dmod.schema(wrap(new SQL.Database())); }
 async function persist() {
   if (!active) return; clearTimeout(saveTimer); saveTimer = null; const a = active;
   const { iv, data } = await seal(a.key, a.db.sdb.export()); const p = await getProfile(a.pid); if (!p) return;
-  p.iv = iv; p.data = data; p.updated = new Date().toISOString(); await putProfile(p);
+  // Rollback safety: current data goes in its own slot (iv4/data4). The original slot (iv/data) is never rewritten, so an
+  // older build (which only reads iv/data) sees the untouched pre-upgrade copy instead of misreading upgraded data.
+  p.iv4 = iv; p.data4 = data; p.schema = Dmod.SCHEMA_VERSION; p.updated = new Date().toISOString(); await putProfile(p);
 }
 const persistSoon = () => { clearTimeout(saveTimer); saveTimer = setTimeout(persist, 400); };
 document.addEventListener('visibilitychange', () => { if (document.hidden && saveTimer) persist(); });
@@ -92,10 +94,10 @@ async function local(method, path, bodyText, token) {
     const ps = await allProfiles(); const p = body.id != null ? ps.find(x => x.id === Number(body.id)) : ps.find(x => x.email && x.email === String(body.email || '').toLowerCase().trim());
     if (!p) return json(401, { error: 'No such profile on this device.' });
     if (p.lockUntil > Date.now()) return json(429, { error: 'Too many attempts. Try again in a few minutes.' });
-    let bytes; try { const key = await deriveKey(String(body.password || ''), p.salt); bytes = await open(key, p.iv, p.data); var k2 = key; }
+    let bytes; try { const key = await deriveKey(String(body.password || ''), p.salt); bytes = p.data4 ? await open(key, p.iv4, p.data4) : await open(key, p.iv, p.data); var k2 = key; }
     catch { p.fails = (p.fails || 0) + 1; if (p.fails >= 5) { p.fails = 0; p.lockUntil = Date.now() + 3e5; } await putProfile(p); return json(401, { error: 'Wrong password.' }); }
     p.fails = 0; await putProfile(p);
-    const db = Dmod.schema(wrap(new SQL.Database(bytes))); const app = createApp(db); const uid = db.prepare('SELECT id FROM users LIMIT 1').get().id;
+    let db; try { db = Dmod.schema(wrap(new SQL.Database(bytes))); } catch (e) { if (e && e.code === 'NEWER_SCHEMA') return json(409, { error: e.message }); throw e; } const app = createApp(db); const uid = db.prepare('SELECT id FROM users LIMIT 1').get().id;
     const r = await call(app, 'POST', '/api/login', { id: uid, password: body.password }); if (r.status !== 200) return r;
     active = { pid: p.id, key: k2, db, app, token: JSON.parse(r.body).token }; persistSoon(); return r;
   }

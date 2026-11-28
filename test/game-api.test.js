@@ -66,7 +66,7 @@ test('payroll keywords re-categorize deposits; AI key is never echoed back or ex
   await call('/api/me', 'PUT', { aiKey: '' }); assert.equal((await call('/api/me')).json.aiKeySet, false);
 });
 test('export -> import round trip into a fresh account keeps money data and game progress', async () => {
-  const ex = (await call('/api/export')).json; assert.equal(ex.vault, 'export'); assert.ok(ex.xp_events.length > 5);
+  const ex = (await call('/api/export')).json; assert.equal(ex.vault, 'export-v3', 'changed in Phase 0 final: a new marker so older builds refuse backups they would misread'); assert.ok(ex.xp_events.length > 5);
   const T3 = (await call('/api/signup', 'POST', { name: 'Restore', password: 'restore-long-pass' }, null)).json.token;
   const r = await call('/api/import', 'POST', { data: ex }, T3); assert.equal(r.status, 200);
   await call('/api/game'); await call('/api/game', 'GET', null, T3); const a = (await call('/api/game')).json, b = (await call('/api/game', 'GET', null, T3)).json;

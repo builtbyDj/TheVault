@@ -327,3 +327,15 @@ test('P3 #26: restoring a backup never creates two profiles with the same name',
   assert.equal((await call('/api/import', 'POST', { data: ex }, b)).status, 200);
   const names = (await call('/api/profiles')).json.map(p => p.name); assert.equal(names.filter(n => n === name).length, 1, JSON.stringify(bName).slice(0, 80));
 });
+test('rollback safety: data is stamped with its schema version, and data from a newer version is refused, not misread', () => {
+  const fresh = D.open(':memory:'); assert.equal(D.schemaVersionOf(fresh), D.SCHEMA_VERSION);
+  const newer = D.open(':memory:'); newer.exec(`PRAGMA user_version = ${D.SCHEMA_VERSION + 1}`);
+  assert.throws(() => D.schema(newer), e => e.code === 'NEWER_SCHEMA' && /newer version of the Vault/.test(e.message));
+  const old = D.open(':memory:'); old.exec('PRAGMA user_version = 0'); assert.doesNotThrow(() => D.schema(old)); assert.equal(D.schemaVersionOf(old), D.SCHEMA_VERSION, 'older data is upgraded');
+});
+test('rollback safety: backups carry a marker that older builds refuse; this build restores both old and new markers', async () => {
+  const t = await signup(); await call('/api/bills', 'POST', { name: 'Rent', amount: 900, due_day: 1 }, t);
+  const ex = (await call('/api/export', 'GET', null, t)).json; assert.equal(ex.vault, 'export-v3');
+  const t2 = await signup(); assert.equal((await call('/api/import', 'POST', { data: ex }, t2)).status, 200);
+  const t3 = await signup(); assert.equal((await call('/api/import', 'POST', { data: { ...ex, vault: 'export', version: 2 } }, t3)).status, 200, 'an older backup still restores');
+});

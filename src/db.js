@@ -25,7 +25,13 @@ function ensureDefaultAccount(db, uid) {
   const a = db.prepare('SELECT id FROM accounts WHERE user_id=? ORDER BY id LIMIT 1').get(uid); if (a) return a.id;
   return Number(db.prepare("INSERT INTO accounts(user_id,name,type,balance_prov,active,created) VALUES(?,'Main account','checking','missing',1,?)").run(uid, new Date().toISOString()).lastInsertRowid);
 }
+// Schema version of the financial data. 4 = Phase 0 (accounts ledger, card statements, approved plans, merges, bill schedules).
+// A database written by a NEWER version is refused instead of being misread (protects every future downgrade).
+const SCHEMA_VERSION = 4;
+class NewerSchemaError extends Error { constructor(v) { super(`This data was saved by a newer version of the Vault (data version ${v}; this app understands up to ${SCHEMA_VERSION}). Update the app - nothing was changed.`); this.code = 'NEWER_SCHEMA'; this.version = v; } }
+const schemaVersionOf = db => { try { const r = db.prepare('PRAGMA user_version').get(); return Number(r && (r.user_version ?? Object.values(r)[0])) || 0; } catch { return 0; } };
 function schema(db) {
+  { const v = schemaVersionOf(db); if (v > SCHEMA_VERSION) throw new NewerSchemaError(v); }
   db.exec(`
   CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL, salt BLOB NOT NULL, pw_hash BLOB NOT NULL, dek_iv BLOB NOT NULL, dek_tag BLOB NOT NULL, dek_enc BLOB NOT NULL, created TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS profile(user_id INTEGER NOT NULL, key TEXT NOT NULL, value TEXT, provenance TEXT NOT NULL CHECK(provenance IN('verified','estimated','missing')), source TEXT, updated TEXT NOT NULL, PRIMARY KEY(user_id,key));
@@ -72,6 +78,8 @@ function schema(db) {
   for (const c of ['display_name TEXT', 'avatar TEXT', 'hidden INTEGER DEFAULT 0']) { try { db.exec('ALTER TABLE users ADD COLUMN ' + c); } catch {} }
   for (const [t, c] of [['bills', 'paid_from_account_id INTEGER'], ['debts', 'paid_from_account_id INTEGER'], ['sub_reviews', 'paid_from_account_id INTEGER']]) { try { db.exec(`ALTER TABLE ${t} ADD COLUMN ${c}`); } catch {} }
   migrateAccounts(db);
+  db.exec("UPDATE bills SET frequency='monthly' WHERE frequency IS NULL OR frequency=''"); // bills made before schedules existed are monthly
+  db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);
   return db;
 }
 // --- crypto: per-user data key wrapped by a password-derived key -------------
@@ -92,4 +100,4 @@ function unlock(user, password) {
 function encrypt(dek, buf) { const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', dek, iv); const data = Buffer.concat([c.update(buf), c.final()]); return { iv, tag: c.getAuthTag(), data }; }
 function decrypt(dek, row) { const d = crypto.createDecipheriv('aes-256-gcm', dek, Buffer.from(row.iv)); d.setAuthTag(Buffer.from(row.tag)); return Buffer.concat([d.update(Buffer.from(row.data)), d.final()]); }
 const audit = (db, uid, action, detail = '') => db.prepare('INSERT INTO audit(user_id,ts,action,detail) VALUES(?,?,?,?)').run(uid, new Date().toISOString(), action, String(detail).slice(0, 500));
-module.exports = { open, schema, ensureDefaultAccount, TXCOLS, newUserKeys, unlock, encrypt, decrypt, audit };
+module.exports = { SCHEMA_VERSION, NewerSchemaError, schemaVersionOf, open, schema, ensureDefaultAccount, TXCOLS, newUserKeys, unlock, encrypt, decrypt, audit };

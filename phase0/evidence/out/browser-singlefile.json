@@ -44,11 +44,14 @@
        "fails",
        "lockUntil",
        "created",
+       "iv4",
+       "data4",
+       "schema",
        "updated"
       ],
       "name": "Browser Audit",
       "hasPig": true,
-      "dataBytes": 217104,
+      "dataBytes": 0,
       "plaintextMerchantVisible": false,
       "sqliteHeaderVisible": false
      }

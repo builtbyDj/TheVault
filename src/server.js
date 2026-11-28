@@ -691,7 +691,7 @@ function createApp(db) {
     if (p === '/api/audit' && m === 'GET') return json(res, 200, db.prepare('SELECT ts,action,detail FROM audit WHERE user_id=? ORDER BY id DESC LIMIT 200').all(uid));
     if (p === '/api/snapshots' && m === 'GET') return json(res, 200, db.prepare('SELECT id,ts FROM snapshots WHERE user_id=? ORDER BY id DESC LIMIT 50').all(uid));
     if (p === '/api/export' && m === 'GET') {
-      const u = userRow(uid); const out = { vault: 'export', version: EXPORT_VERSION, exported: new Date().toISOString(), me: { name: u.display_name, avatar: avatarOf(u) }, profile: compute(db, uid).profile };
+      const u = userRow(uid); const out = { vault: 'export-v3', version: EXPORT_VERSION, exported: new Date().toISOString(), me: { name: u.display_name, avatar: avatarOf(u) }, profile: compute(db, uid).profile };
       for (const t of EXPORT_TABLES) out[t] = db.prepare(`SELECT * FROM ${t} WHERE user_id=?`).all(uid); out.profile_rows = db.prepare('SELECT * FROM profile WHERE user_id=?').all(uid);
       out.profile = out.profile_rows.filter(r => !/_secret$/.test(r.key)); delete out.profile_rows;
       D.audit(db, uid, 'export'); return json(res, 200, out);
@@ -938,7 +938,7 @@ function createApp(db) {
     }
     // ---------------- restore from an export / backup ----------------
     if (p === '/api/import' && m === 'POST') {
-      const b = await body(req); const d = b.data; if (!d || d.vault !== 'export' || !Array.isArray(d.transactions)) return json(res, 400, { error: 'That is not a Vault export or backup file.' });
+      const b = await body(req); const d = b.data; if (!d || !['export', 'export-v3'].includes(d.vault) || !Array.isArray(d.transactions)) return json(res, 400, { error: 'That is not a Vault export or backup file.' });
       const okNum = v => v == null || Number.isFinite(Number(v)); const okId = v => v == null || Number.isInteger(Number(v));
       const badRows = d.transactions.filter(t => !t || !/^\d{4}-\d{2}-\d{2}$/.test(String(t.date)) || !Number.isFinite(Number(t.amount)) || typeof t.description !== 'string' || !okId(t.account_id) || !okId(t.pair_id)).length
         + ['debts', 'bills', 'goals'].reduce((n, k) => n + (Array.isArray(d[k]) ? d[k].filter(r => !r || !okNum(r.balance) || !okNum(r.amount) || !okNum(r.apr) || !okNum(r.min_payment) || !okNum(r.target) || !okNum(r.saved)).length : 0), 0);
