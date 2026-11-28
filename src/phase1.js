@@ -1,0 +1,171 @@
+'use strict';
+// Phase 1 routes and helpers: versioned snapshot ID, dated cash forecast, safe-to-spend, affordability, recovery triage,
+// cooling-off list, manual entries (matched to later imports), pending holds, and verified vs self-reported progress.
+// Every number comes from src/forecast.js and the existing engines; this file only gathers the inputs.
+const crypto = require('node:crypto');
+const F = require('./forecast');
+
+function makePhase1(x) {
+  const { db, json, body, compute, paydayBuild, accountsOf, isCash, ownAccount, todayStr, arrearsOf, xCtx, TR, AC, PD, E, D } = x;
+  const P = (uid, k) => (db.prepare('SELECT value FROM profile WHERE user_id=? AND key=?').get(uid, k) || {}).value;
+
+  // P1-01: a stable ID for the exact data a result was computed from
+  function snapshotId(uid) {
+    const q = (sql, ...a) => db.prepare(sql).all(uid, ...a);
+    const parts = [q('SELECT count(*) n, coalesce(max(id),0) m, round(coalesce(sum(amount),0),2) s FROM transactions WHERE user_id=?'), q('SELECT * FROM bills WHERE user_id=? ORDER BY id'), q('SELECT * FROM debts WHERE user_id=? ORDER BY id'),
+      q('SELECT * FROM accounts WHERE user_id=? ORDER BY id'), q("SELECT key,value FROM profile WHERE user_id=? AND key NOT LIKE 'disc_%' ORDER BY key"), q('SELECT id,closing,period_end FROM statements WHERE user_id=? ORDER BY id'),
+      q('SELECT id,amount FROM holds WHERE user_id=? ORDER BY id'), q('SELECT id,status,paid_amount FROM plan_actions WHERE user_id=? ORDER BY id'), q('SELECT id,target,saved FROM goals WHERE user_id=? ORDER BY id')];
+    return crypto.createHash('sha256').update(JSON.stringify(parts)).digest('hex').slice(0, 12);
+  }
+
+  function cashAccounts(uid, st) {
+    const acc = AC.balances(accountsOf(uid), db.prepare('SELECT * FROM statements WHERE user_id=?').all(uid), st.debts).filter(a => isCash(a) && a.active !== 0 && !a.alias_of);
+    return acc.map(a => ({ ...a, cash: true }));
+  }
+
+  // Everything that will move money in or out of each account, with its source and confidence.
+  function buildInputs(uid, days) {
+    const st = compute(db, uid); const today = todayStr(); const end = F.addDays(today, days); const accts = cashAccounts(uid, st);
+    const dep = Number(P(uid, 'deposit_account_id')) || (accts[0] && accts[0].id); const spend = Number(P(uid, 'spending_account_id')) || dep;
+    const has = id => accts.some(a => a.id === id); const acctFor = id => (id && has(id) ? id : spend);
+    const from = accts.reduce((m, a) => (a.balanceDate && a.balanceDate < m ? a.balanceDate : m), today);
+    const events = []; const push = e => { if (e.date >= from && e.date <= end && Math.abs(e.amount) >= 0.005) events.push(e); };
+    // income: the paychecks the payday engine knows about
+    const sched = P(uid, 'pay_schedule');
+    if (sched && dep) {
+      const pd = paydayBuild(uid, Math.min(30, Math.ceil(days / 7) + 4)); let splits = []; try { splits = JSON.parse(P(uid, 'pay_splits') || '[]'); } catch {}
+      const depAcct = accts.find(a => a.id === dep);
+      for (const pl of pd.plans || []) {
+        if (!(pl.income > 0)) continue; const confirmed = pl.actual === true || !!pl.confirmed;
+        const confidence = confirmed ? 'confirmed' : sched === 'irregular' ? 'uncertain' : 'scheduled';
+        const afterBalance = depAcct && depAcct.balanceDate === pl.payDate && depAcct.balance_includes_pay === 'no';
+        let rest = F.C(pl.income);
+        for (const s of splits) { const to = Number(s.to), amt = F.C(s.amount); if (has(to) && amt > 0 && amt <= rest) { push({ date: pl.payDate, accountId: to, amount: F.D(amt), kind: 'income', name: 'Paycheck (split)', confidence, source: 'pay schedule', afterBalance }); rest -= amt; } }
+        push({ date: pl.payDate, accountId: dep, amount: F.D(rest), kind: 'income', name: 'Paycheck', confidence, source: confirmed ? 'paycheck you confirmed' : 'pay schedule', afterBalance });
+      }
+    }
+    // bills, on their real schedules
+    for (const b of st.bills.filter(b => !b.cancelled && b.amount > 0)) {
+      const f = b.frequency || 'monthly'; const base = { accountId: acctFor(b.paid_from_account_id), amount: -b.amount, kind: 'bill', name: b.name, confidence: 'scheduled', source: 'your bills' };
+      if (['monthly', 'semimonthly', 'weekly', 'biweekly'].includes(f)) for (const o of PD.occurrences([{ name: b.name, amount: b.amount, dueDay: b.due_day, dueDay2: b.due_day2, freq: f, anchor: b.due_date }], from, F.addDays(end, 1))) push({ ...base, date: o.due });
+      else { let d = PD.nextDue({ frequency: f, dueMonth: b.due_month, dueDay: b.due_day, dueDate: b.due_date }, from); for (let k = 0; d && d <= end && k < 12; k++) { push({ ...base, date: d }); if (f === 'once') break; d = PD.nextDue({ frequency: f, dueMonth: b.due_month, dueDay: b.due_day, dueDate: b.due_date }, F.addDays(d, 1)); } }
+    }
+    // contractual debt minimums
+    for (const d of st.debts.filter(d => d.min_payment > 0 && d.due_day && (d.balance || 0) > 0))
+      for (const o of PD.occurrences([{ name: d.name, amount: d.min_payment, dueDay: d.due_day, freq: 'monthly' }], from, F.addDays(end, 1))) push({ date: o.due, accountId: acctFor(d.paid_from_account_id), amount: -d.min_payment, kind: 'min', name: d.name + ' minimum', confidence: 'scheduled', source: 'your debts' });
+    // anything already past due
+    for (const a of arrearsOf(uid)) push({ date: today, accountId: spend, amount: -a.amount, kind: 'arrears', name: 'Past due: ' + a.name, confidence: 'scheduled', source: 'approved plan' });
+    // cash you recorded by hand after an account's balance date
+    for (const t of db.prepare("SELECT * FROM transactions WHERE user_id=? AND source='manual'").all(uid)) { const a = accts.find(z => z.id === t.account_id); if (a && (!a.balanceDate || t.date > a.balanceDate)) push({ date: t.date, accountId: a.id, amount: t.amount, kind: 'manual', name: t.description, confidence: 'confirmed', source: 'entered by you' }); }
+    const holds = db.prepare('SELECT * FROM holds WHERE user_id=?').all(uid).filter(h => has(h.account_id)).map(h => ({ accountId: h.account_id, amount: h.amount, date: h.date, description: h.description }));
+    const reserve = Number(P(uid, 'cash_cushion') || 0);
+    return { st, today, accts, events, holds, reserve, dep, spend, days };
+  }
+
+  function run(uid, days = 30, extra = []) {
+    const inp = buildInputs(uid, days); const gate = F.dataGate(inp.accts, inp.today);
+    const fc = F.project({ today: inp.today, days, accounts: inp.accts, events: [...inp.events, ...extra], holds: inp.holds });
+    const safe = F.safeToSpend(fc, { reserve: inp.reserve, gate });
+    const perAccount = fc.accounts.map(a => ({ id: a.id, name: a.name, ...F.safeToSpend(fc, { reserve: 0, accountId: a.id, gate }) }));
+    return { inp, gate, fc, safe, perAccount };
+  }
+  const rerunner = (uid, days) => extra => { const r = run(uid, days, extra); const low = r.fc.accounts.find(a => a.min.balance < (extra.some(e => e.accountId === a.id) ? 0 : -Infinity)); const comb = r.fc.minCombined.balance < r.inp.reserve;
+    return { status: r.safe.status, amount: r.safe.amount, lowBelowReserve: comb || !!low, shortAccount: low ? low.name : 'your accounts', shortDate: low ? low.min.date : r.fc.minCombined.date }; };
+
+  function forecastView(uid, days) {
+    const r = run(uid, days); const { fc, gate, safe } = r;
+    return { snapshotId: snapshotId(uid), today: fc.today, through: fc.end, gate, safeToSpend: safe, perAccount: r.perAccount, reserve: r.inp.reserve,
+      accounts: fc.accounts, firstShortage: fc.firstShortage, lowest: fc.minCombined, endBalance: fc.endCombined,
+      events: fc.events.map(e => ({ date: e.date, account: (r.inp.accts.find(a => a.id === e.accountId) || {}).name, name: e.name, amount: e.amount, kind: e.kind, confidence: e.confidence, source: e.source })),
+      notCounted: fc.skipped.filter(e => e.why !== 'already in the balance').map(e => ({ date: e.date, name: e.name, amount: e.amount, why: e.why })),
+      series: fc.series.combined,
+      note: 'Projected from your latest balances, bills, minimums and scheduled paychecks. Money you expect but cannot count on is not included. This is a forecast, not a promise.' };
+  }
+
+  function recovery(uid) {
+    const r = run(uid, 30); const { fc, inp } = r;
+    const negative = fc.accounts.filter(a => a.start < 0 || a.min.balance < 0);
+    const nextPay = inp.events.find(e => e.kind === 'income' && e.date > inp.today && e.confidence !== 'uncertain');
+    const until = nextPay ? (F.addDays(nextPay.date, 0) > F.addDays(inp.today, 14) ? nextPay.date : F.addDays(inp.today, 14)) : F.addDays(inp.today, 14);
+    const due = fc.events.filter(e => e.amount < 0 && ['bill', 'min', 'arrears'].includes(e.kind) && e.date <= until).map(e => ({ name: e.name, amount: -e.amount, due: e.date, kind: e.kind }));
+    const available = F.D(Math.max(0, fc.accounts.reduce((s, a) => s + F.C(a.start), 0)));
+    const t = F.triage({ obligations: due, available });
+    const active = !!fc.firstShortage || negative.length > 0 || t.uncovered.length > 0;
+    const steps = [];
+    if (t.uncovered.length) steps.push(`Before ${until}, ${F.money(t.shortTotal)} of what is due cannot be covered from the ${F.money(available)} in your accounts. Pay in the order shown - housing, utilities, food and getting to work first, then minimum payments.`);
+    if (t.uncovered.some(o => o.kind === 'min')) steps.push('Call each lender before the due date: ask for a hardship plan, a lower payment for a few months or a new due date. A letter template is under Debt > Letters.');
+    if (t.uncovered.some(o => o.kind === 'bill')) steps.push('Call each biller before the due date and ask for a payment arrangement or extension. Most utilities have assistance programs.');
+    if (active) steps.push('Pause anything optional until this is covered: extra debt payments, savings goals and new purchases. Minimum payments and essentials stay.');
+    if (active) steps.push('Dial 211 (or visit 211.org) for local help with rent, utilities and food.');
+    return { snapshotId: snapshotId(uid), active, through: until, available, gate: r.gate, firstShortage: fc.firstShortage, triage: t, overdraft: negative.map(a => F.overdraftExit(fc, a.id)), steps,
+      note: active ? 'You are not alone in this, and it can be fixed one step at a time. These steps protect your home, your income and your credit first.' : 'Nothing is short in the next 30 days on the numbers I have.' };
+  }
+
+  // P1-14: pending rows from a CSV are holds for that account; a later posted row with the same amount clears its hold
+  function storeHolds(uid, acct, rows) {
+    if (!acct) return 0; db.prepare("DELETE FROM holds WHERE user_id=? AND account_id=? AND source='csv'").run(uid, acct); let n = 0;
+    for (const h of rows || []) { if (!(Number.isFinite(h.amount) && h.amount !== 0)) continue; db.prepare('INSERT INTO holds(user_id,account_id,date,description,amount,source,created) VALUES(?,?,?,?,?,?,?)').run(uid, acct, h.date, String(h.description).slice(0, 120), h.amount, 'csv', new Date().toISOString()); n++; }
+    return n;
+  }
+  function clearPostedHolds(uid, acct) {
+    let n = 0; for (const h of db.prepare('SELECT * FROM holds WHERE user_id=? AND account_id=?').all(uid, acct)) {
+      const t = db.prepare("SELECT id FROM transactions WHERE user_id=? AND account_id=? AND abs(amount - ?) < 0.005 AND date BETWEEN ? AND ? AND coalesce(source,'') <> 'manual'").get(uid, acct, h.amount, F.addDays(h.date, -2), F.addDays(h.date, 10));
+      if (t) { db.prepare('DELETE FROM holds WHERE id=?').run(h.id); n++; } }
+    return n;
+  }
+  // P1-06: an imported row replaces the matching manual entry (same account and amount, within 4 days): counted once
+  function matchManual(uid, acct, row) {
+    const m = db.prepare("SELECT * FROM transactions WHERE user_id=? AND account_id=? AND source='manual' AND abs(amount - ?) < 0.005 AND date BETWEEN ? AND ? ORDER BY abs(julianday(date) - julianday(?)) LIMIT 1").get(uid, acct, row.amount, F.addDays(row.date, -4), F.addDays(row.date, 4), row.date);
+    if (!m) return null; db.prepare('DELETE FROM transactions WHERE id=?').run(m.id); D.audit(db, uid, 'manual_matched', `${m.id} -> ${row.description}`); return m.id;
+  }
+
+  async function handle(uid, p, m, url, req, res) {
+    if (p === '/api/forecast' && m === 'GET') { const days = Math.max(7, Math.min(120, Number(url.searchParams.get('days')) || 30)); return json(res, 200, forecastView(uid, days)); }
+    if (p === '/api/afford' && m === 'POST') {
+      const b = await body(req); const amount = Number(b.amount); if (!(amount > 0) || amount > 1e7) return json(res, 400, { error: 'Enter the price.' });
+      const method = ['cash', 'card', 'bnpl'].includes(b.method) ? b.method : 'cash'; const days = method === 'bnpl' ? 120 : 45; const r = run(uid, days);
+      const safe = b.accountId ? (r.perAccount.find(a => a.id === Number(b.accountId)) || r.safe) : r.safe;
+      let card = null; if (method === 'card') { const d = r.inp.st.debts.find(x => x.id === Number(b.debtId)); if (!d) return json(res, 400, { error: 'Choose which card.' }); const next = PD.occurrences([{ name: d.name, amount: 0, dueDay: d.due_day || 1, freq: 'monthly' }], F.addDays(r.inp.today, 1), F.addDays(r.inp.today, 62))[0];
+        card = { name: d.name, limit: d.card_limit, balance: d.balance, apr: d.apr, dueDate: next ? next.due : null, payFrom: d.paid_from_account_id || r.inp.spend }; }
+      const bnpl = method === 'bnpl' ? { installments: Number(b.installments) || 4, intervalDays: Number(b.intervalDays) || 14, fee: Number(b.fee) || 0, firstDate: /^\d{4}-\d{2}-\d{2}$/.test(b.firstDate || '') ? b.firstDate : r.inp.today, payFrom: Number(b.accountId) || r.inp.spend } : null;
+      const out = F.afford({ fc: r.fc, safe, amount, method, reserve: r.inp.reserve, card, bnpl, rerun: rerunner(uid, days) });
+      return json(res, out.error ? 400 : 200, { ...out, snapshotId: snapshotId(uid) });
+    }
+    if (p === '/api/recovery' && m === 'GET') return json(res, 200, recovery(uid));
+    if (p === '/api/recovery/restart-budget' && m === 'POST') { // P1-07 budget recovery: start again from what the last 30 days actually looked like
+      const since = F.addDays(todayStr(), -30); const rows = db.prepare("SELECT category, -sum(amount) AS s FROM transactions WHERE user_id=? AND amount<0 AND date>=? AND coalesce(xfer,'') NOT IN ('auto','yes','mark','maybe') AND debt_id IS NULL AND category NOT IN ('Savings transfer','Refund','Card payment','Debt payment','Car loan','Cash advance') GROUP BY category").all(uid, since);
+      db.prepare('DELETE FROM budgets WHERE user_id=?').run(uid); for (const r of rows) if (r.s > 0) db.prepare('INSERT INTO budgets(user_id,category,amount) VALUES(?,?,?)').run(uid, r.category, Math.ceil(r.s / 5) * 5);
+      D.audit(db, uid, 'budget_restart', String(rows.length)); return json(res, 200, { ok: true, categories: rows.length, note: rows.length ? 'Your budget now starts from what the last 30 days really cost. No catching up on old months - just this month, from here.' : 'No spending in the last 30 days to start from yet.' });
+    }
+    // P1-08 cooling-off list
+    if (p === '/api/wishlist' && m === 'GET') {
+      const rows = db.prepare('SELECT * FROM wishlist WHERE user_id=? ORDER BY id DESC').all(uid); const r = rows.some(w => w.status === 'waiting') ? run(uid, 45) : null; const tdy = todayStr();
+      return json(res, 200, rows.map(w => ({ ...w, ready: w.status === 'waiting' && w.decide_after <= tdy, check: w.status === 'waiting' && r ? F.afford({ fc: r.fc, safe: r.safe, amount: w.amount, method: 'cash', reserve: r.inp.reserve }) : null })));
+    }
+    if (p === '/api/wishlist' && m === 'POST') { const b = await body(req); const name = String(b.name || '').trim().slice(0, 60), amount = Number(b.amount), wait = Math.max(1, Math.min(90, Number(b.waitDays) || 7));
+      if (!name || !(amount > 0)) return json(res, 400, { error: 'Name the item and its price.' });
+      const r = db.prepare("INSERT INTO wishlist(user_id,name,amount,method,created,decide_after,status) VALUES(?,?,?,?,?,?,'waiting')").run(uid, name, amount, String(b.method || 'cash'), todayStr(), F.addDays(todayStr(), wait)); return json(res, 200, { id: Number(r.lastInsertRowid), decideAfter: F.addDays(todayStr(), wait) }); }
+    { const wm = p.match(/^\/api\/wishlist\/(\d+)$/); if (wm) { const w = db.prepare('SELECT * FROM wishlist WHERE id=? AND user_id=?').get(Number(wm[1]), uid); if (!w) return json(res, 404, { error: 'Not found.' });
+      if (m === 'DELETE') { db.prepare('DELETE FROM wishlist WHERE id=?').run(w.id); return json(res, 200, { ok: true }); }
+      if (m === 'PUT') { const b = await body(req); if (!['bought', 'skipped', 'waiting'].includes(b.status)) return json(res, 400, { error: 'Choose bought, skipped or keep waiting.' }); db.prepare('UPDATE wishlist SET status=?, decided=? WHERE id=?').run(b.status, b.status === 'waiting' ? null : todayStr(), w.id); return json(res, 200, { ok: true, saved: b.status === 'skipped' ? w.amount : 0 }); } } }
+    // P1-06 manual entries
+    if (p === '/api/transactions/manual' && m === 'POST') { const b = await body(req); const a = ownAccount(uid, b.accountId); const amt = Number(b.amount); const desc = String(b.description || '').trim().slice(0, 120);
+      if (!a || !isCash(a)) return json(res, 400, { error: 'Choose the account (or Cash).' }); if (!/^\d{4}-\d{2}-\d{2}$/.test(String(b.date || ''))) return json(res, 400, { error: 'Enter the date.' }); if (!Number.isFinite(amt) || amt === 0) return json(res, 400, { error: 'Enter the amount (negative for money out).' }); if (!desc) return json(res, 400, { error: 'Say what it was.' });
+      const r = db.prepare("INSERT INTO transactions(user_id,doc_id,date,description,type,amount,category,seq,account_id,source) VALUES(?,?,?,?,?,?,?,?,?,'manual')").run(uid, null, b.date, desc, amt >= 0 ? 'Deposit' : 'Purchase', amt, String(b.category || (amt >= 0 ? 'Other deposit' : 'Other')).slice(0, 40), Date.now() % 1e9, a.id);
+      D.audit(db, uid, 'manual_tx', desc); return json(res, 200, { id: Number(r.lastInsertRowid), note: 'Saved. When this shows up on a statement, the statement row replaces it - it is never counted twice.' }); }
+    { const tm = p.match(/^\/api\/transactions\/(\d+)$/); if (tm && m === 'DELETE') { const t = db.prepare("SELECT * FROM transactions WHERE id=? AND user_id=? AND source='manual'").get(Number(tm[1]), uid); if (!t) return json(res, 404, { error: 'Only entries you added by hand can be deleted here.' }); db.prepare('DELETE FROM transactions WHERE id=?').run(t.id); return json(res, 200, { ok: true }); } }
+    if (p === '/api/holds' && m === 'GET') return json(res, 200, db.prepare('SELECT h.*, a.name AS account FROM holds h LEFT JOIN accounts a ON a.id=h.account_id WHERE h.user_id=? ORDER BY h.date').all(uid));
+    { const hm = p.match(/^\/api\/holds\/(\d+)$/); if (hm && m === 'DELETE') { const r0 = db.prepare('DELETE FROM holds WHERE id=? AND user_id=?').run(Number(hm[1]), uid); return json(res, Number(r0.changes) ? 200 : 404, Number(r0.changes) ? { ok: true } : { error: 'Not found.' }); } }
+    // P1-17 verified vs self-reported progress
+    if (p === '/api/progress/split' && m === 'GET') {
+      const c = xCtx(uid); const ach = TR.achievements(c).filter(a => a.earned);
+      const debts = db.prepare('SELECT name,balance,prov_balance,interest_incomplete FROM debts WHERE user_id=?').all(uid);
+      return json(res, 200, { verified: ach.filter(a => a.basis === 'verified').map(a => a.label), selfReported: ach.filter(a => a.basis !== 'verified').map(a => a.label),
+        debts: debts.map(d => ({ name: d.name, balance: d.balance, basis: d.prov_balance === 'verified' ? 'verified' : 'self-reported or estimated', incomplete: !!d.interest_incomplete })),
+        note: 'Verified progress comes from statements; self-reported progress comes from numbers you typed. Only verified progress counts toward your outcome measures.' });
+    }
+    return undefined;
+  }
+  return { handle, snapshotId, storeHolds, clearPostedHolds, matchManual, forecastView, recovery, run };
+}
+module.exports = { makePhase1 };

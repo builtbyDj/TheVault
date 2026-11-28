@@ -45,6 +45,8 @@ function compute(db, uid, asOf = new Date().toISOString().slice(0, 10)) {
   const monthsN = Math.max(1, months.length);
   // card/loan payments linked to a debt are not spending
   const cats = E.categoryTotals(txs.filter(t => !t.debt_id)); const catAvg = Object.fromEntries(Object.entries(cats).map(([k, v]) => [k, E.r2(v / monthsN)]));
+  // payments toward cards and loans (with or without a known debt) are financing: cash leaves, but it is not spending
+  const financingMonthlyAvg = Object.fromEntries(Object.entries(E.financingTotals(txs)).map(([k, v]) => [k, E.r2(v / monthsN)]));
   const debtMin = E.r2(debts.reduce((s, d) => s + (d.min_payment || 0), 0));
   // Subscription review: anything marked "cancel" stops counting in the forward plan (bills and flexible spending).
   const subs = subscriptions(db, uid, txs, bills, months);
@@ -117,6 +119,6 @@ function compute(db, uid, asOf = new Date().toISOString().slice(0, 10)) {
   ];
   const confirmedMonthly = E.r2(Object.values(catAvg).reduce((s, v) => s + v, 0)); const unresolvedMonthly = E.r2(unresolved.out / monthsN);
   const spendingBounds = { confirmedMonthly, unresolvedMonthly, upperMonthly: E.r2(confirmedMonthly + unresolvedMonthly), note: unresolved.count ? 'Confirmed spending, and the most it could be if every unanswered item turns out to be spending.' : null };
-  return { asOf, savingsVerified, bucketPools, netWorth, cashOnHand, cashSource, spendingBounds, unresolved, bucketsTotal, bucketsOver, onboarding, profile: prof, completeness, income: { ...income, monthly: incomeMonthly, provenance: incomeProv }, monthsOfData: months, subscriptions: subs, transactionCount: txs.length + unresolved.count, categoryMonthlyAvg: catAvg, flow, observed, flexAvg, essentials, debts, bills, goals, payoff, debtsNeedApr, emergency: ef, roadmap, week, recurring, util, opportunities: opps, missingPrompts };
+  return { financingMonthlyAvg, asOf, savingsVerified, bucketPools, netWorth, cashOnHand, cashSource, spendingBounds, unresolved, bucketsTotal, bucketsOver, onboarding, profile: prof, completeness, income: { ...income, monthly: incomeMonthly, provenance: incomeProv }, monthsOfData: months, subscriptions: subs, transactionCount: txs.length + unresolved.count, categoryMonthlyAvg: catAvg, flow, observed, flexAvg, essentials, debts, bills, goals, payoff, debtsNeedApr, emergency: ef, roadmap, week, recurring, util, opportunities: opps, missingPrompts };
 }
 module.exports = { compute, REQUIRED, subKey };

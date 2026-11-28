@@ -74,7 +74,10 @@ function utilization(cards) {
 }
 
 // ---- Spending analysis -------------------------------------------------------
-function categoryTotals(txs) { const c = {}; for (const t of txs) if (t.amount < 0 && !['Savings transfer', 'Refund', 'Cash advance', 'Card payment'].includes(t.category)) c[t.category] = r2((c[t.category] || 0) - t.amount); return c; }
+// Spending categories. Money moved to savings, refunds, cash advances and payments toward debts (financing) are not consumption.
+const FINANCING = ['Card payment', 'Debt payment', 'Car loan'];
+function categoryTotals(txs) { const c = {}; for (const t of txs) if (t.amount < 0 && !['Savings transfer', 'Refund', 'Cash advance', ...FINANCING].includes(t.category)) c[t.category] = r2((c[t.category] || 0) - t.amount); return c; }
+function financingTotals(txs) { const c = {}; for (const t of txs) if (t.amount < 0 && FINANCING.includes(t.category)) c[t.category] = r2((c[t.category] || 0) - t.amount); return c; }
 function sevenDayAssessment(txs, asOf) {
   const end = new Date(asOf + 'T00:00:00Z'), start = new Date(end); start.setUTCDate(start.getUTCDate() - 6);
   const inWin = txs.filter(t => { const d = new Date(t.date + 'T00:00:00Z'); return d >= start && d <= end; });
@@ -126,4 +129,4 @@ function profileCompleteness(profile, required) {
   for (const k of required) { const f = profile[k]; if (!f || f.value == null || f.provenance === 'missing') missing.push(k); else if (f.provenance === 'estimated') estimated.push(k); else verified++; }
   return { verified, estimated, missing, pct: required.length ? Math.round(verified / required.length * 100) : 0 };
 }
-module.exports = { r2, simulatePayoff, compareStrategies, minimumsOnly, monthlyCashFlow, pivotDetector, allocatePaycheck, emergencyFund, monthsToGoal, utilization, categoryTotals, sevenDayAssessment, detectRecurring, incomeProfile, sideIncome, roadmapStage, rankOpportunities, profileCompleteness, PROVENANCE };
+module.exports = { FINANCING, financingTotals, r2, simulatePayoff, compareStrategies, minimumsOnly, monthlyCashFlow, pivotDetector, allocatePaycheck, emergencyFund, monthsToGoal, utilization, categoryTotals, sevenDayAssessment, detectRecurring, incomeProfile, sideIncome, roadmapStage, rankOpportunities, profileCompleteness, PROVENANCE };

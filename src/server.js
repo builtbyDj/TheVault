@@ -53,7 +53,8 @@ function createApp(db) {
   function insertTxs(uid, docId, txs, cats, accountId, marks) {
     const acct = accountId || D.ensureDefaultAccount(db, uid);
     const ins = db.prepare('INSERT OR IGNORE INTO transactions(user_id,doc_id,date,description,type,amount,category,seq,account_id,xfer) VALUES(?,?,?,?,?,?,?,?,?,?)'); const cat = catFn(uid); const seen = {}; let added = 0;
-    txs.forEach((t, i) => { const type = t.type || (t.amount >= 0 ? 'Deposit' : 'Purchase'); const desc = I.redact(t.description); const k = [t.date, desc, t.amount, type].join('|'); const seq = seen[k] = (seen[k] ?? -1) + 1; added += Number(ins.run(uid, docId, t.date, desc, type, t.amount, (cats && cats[i]) || t.category || cat(t), seq, acct, marks && marks[i] ? 'mark' : null).changes); });
+    txs.forEach((t, i) => { if (typeof P1 !== 'undefined') P1.matchManual(uid, acct, t); const type = t.type || (t.amount >= 0 ? 'Deposit' : 'Purchase'); const desc = I.redact(t.description); const k = [t.date, desc, t.amount, type].join('|'); const seq = seen[k] = (seen[k] ?? -1) + 1; added += Number(ins.run(uid, docId, t.date, desc, type, t.amount, (cats && cats[i]) || t.category || cat(t), seq, acct, marks && marks[i] ? 'mark' : null).changes); });
+    if (typeof P1 !== 'undefined') P1.clearPostedHolds(uid, acct);
     return added;
   }
   // Fill in what the statement says about a fresh account (never overwrite what the person typed).
@@ -98,6 +99,7 @@ function createApp(db) {
     if (!acct) { const { det, m, accts } = pickAccount(uid, text, opts.name, st); const active = accts.filter(a => a.active !== 0);
       if (m.confidence === 'high' || (m.confidence === 'medium' && active.length === 1)) { fillAccount(m.match, det); acct = (ownAccount(uid, m.match) || { id: m.match }).id; }
       else return { found: st.transactions.length, added: 0, needsAccount: true, detection: det, match: m, question: QN.accountQuestion(det, m, opts.name || 'this statement'), format: st.format, reconciles: st.reconciles, warnings: st.warnings }; }
+    if (st.pendingRows && st.pendingRows.length) P1.storeHolds(uid, acct, st.pendingRows);
     const added = insertTxs(uid, docId, st.transactions, null, acct); if (st.transactions.length) { recordStatement(uid, acct, docId, st); syncCardDebt(uid, acct, st, text); applyTransfers(uid); matchActions(uid); }
     if (st.transactions.length) award(uid, st.format === 'csv' ? 'csv' : 'upload', docId);
     return { found: st.transactions.length, added, accountId: acct, beginning: st.beginning, ending: st.ending, reconciles: st.reconciles, format: st.format, bank: st.bank, skipped: st.skipped || 0, warnings: st.warnings, note: st.warnings[0] };
@@ -113,7 +115,7 @@ function createApp(db) {
     if (!d) { const words = [a.institution, a.name].filter(Boolean).map(w => String(w).toLowerCase().replace(/credit card|card|account/g, '').trim()).filter(w => w.length >= 3); const hits = db.prepare('SELECT * FROM debts WHERE user_id=?').all(uid).filter(x => words.some(w => String(x.name).toLowerCase().includes(w))); if (hits.length === 1) d = hits[0]; }
     if (!d && owed != null) { const r = db.prepare("INSERT INTO debts(user_id,name,balance,apr,min_payment,due_day,card_limit,prov_balance,prov_apr,balance_date) VALUES(?,?,?,?,?,?,?,'verified',?,?)").run(uid, a.name, owed, val('apr'), val('min_payment'), val('payment_due_date') ? Number(String(val('payment_due_date')).slice(8, 10)) : null, val('card_limit'), val('apr') != null ? 'verified' : 'missing', asOf); d = db.prepare('SELECT * FROM debts WHERE id=?').get(Number(r.lastInsertRowid)); rebaseDiscovered(uid, d.id); }
     if (!d) return; if (a.debt_id !== d.id) db.prepare('UPDATE accounts SET debt_id=? WHERE id=?').run(d.id, a.id);
-    if (owed != null && (!d.balance_date || !asOf || asOf >= d.balance_date)) db.prepare("UPDATE debts SET balance=?, prov_balance='verified', balance_date=? WHERE id=? AND user_id=?").run(owed, asOf || todayStr(), d.id, uid);
+    if (owed != null && (!d.balance_date || !asOf || asOf >= d.balance_date)) db.prepare("UPDATE debts SET balance=?, prov_balance='verified', balance_date=?, interest_incomplete=0 WHERE id=? AND user_id=?").run(owed, asOf || todayStr(), d.id, uid);
   }
   async function docText(b) {
     if (typeof b.text === 'string' && b.text.trim()) return { text: b.text };
@@ -214,23 +216,38 @@ function createApp(db) {
   // record money paid against an item; for a past-due line, the original item is credited too (so it is never owed twice)
   function payAction(uid, x, paid, txnId) {
     const total = E.r2(Math.min(x.amount, (x.paid_amount || 0) + paid)); const status = total + 0.005 >= x.amount ? 'paid' : total > 0 ? 'partial' : x.status;
-    db.prepare('UPDATE plan_actions SET paid_amount=?, status=?, txn_id=coalesce(?, txn_id), updated=? WHERE id=?').run(total, status, txnId || null, new Date().toISOString(), x.id);
+    db.prepare('UPDATE plan_actions SET paid_amount=?, status=?, txn_id=coalesce(txn_id, ?), updated=? WHERE id=?').run(total, status, txnId || null, new Date().toISOString(), x.id);
     if (x.origin_id) { const o = db.prepare('SELECT * FROM plan_actions WHERE id=?').get(x.origin_id); if (o) { const t2 = E.r2(Math.min(o.amount, (o.paid_amount || 0) + paid)); db.prepare('UPDATE plan_actions SET paid_amount=?, status=?, updated=? WHERE id=?').run(t2, t2 + 0.005 >= o.amount ? 'paid' : 'partial', new Date().toISOString(), o.id); } }
     return { status, paid: total };
   }
-  // imported bank rows that pay an open item: matched once (a transaction pays one item), never changes a debt balance again
+  // imported bank rows that pay an open item. One item can be settled by several rows (partial payments); each bank row
+  // counts once (plan_payments.txn_id is unique). A row that matches what you already marked paid by hand confirms that
+  // payment instead of adding to it, so nothing is paid twice.
   function matchActions(uid) {
-    const open = db.prepare("SELECT * FROM plan_actions WHERE user_id=? AND status IN ('approved','partial','missed') AND kind IN ('bill','min','arrears') AND txn_id IS NULL ORDER BY due").all(uid); let n = 0;
-    const cashIds = accountsOf(uid).filter(isCash).map(a => a.id);
-    for (const x of open) {
-      const want = E.r2(x.amount - (x.paid_amount || 0)); const words = String(x.name).replace(/^Past due: /, '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length >= 4 && !['minimum', 'payment', 'bill', 'past', 'from'].includes(w));
-      const lo = PD.addDays(x.due || x.pay_date, -10), hi = PD.addDays(x.due || x.pay_date, 10);
-      const t = db.prepare(`SELECT * FROM transactions WHERE user_id=? AND amount<0 AND pair_id IS NULL AND date BETWEEN ? AND ? AND account_id IN (${cashIds.map(() => '?').join(',') || 'NULL'}) AND id NOT IN (SELECT txn_id FROM plan_actions WHERE user_id=? AND txn_id IS NOT NULL) ORDER BY date`).all(uid, lo, hi, ...cashIds, uid)
-        .find(t => words.some(w => t.description.toLowerCase().includes(w)) || Math.abs(-t.amount - want) <= Math.max(0.01, want * 0.02));
-      if (!t) continue;
-      // you already marked this much paid by hand: the bank row confirms that payment (linked, not added a second time)
-      if (x.paid_amount > 0 && Math.abs(-t.amount - x.paid_amount) <= Math.max(0.01, x.paid_amount * 0.02)) { db.prepare('UPDATE plan_actions SET txn_id=?, note=?, updated=? WHERE id=?').run(t.id, `your payment confirmed by "${t.description}" on ${t.date}`, new Date().toISOString(), x.id); n++; continue; }
-      payAction(uid, x, E.r2(Math.min(want, -t.amount)), t.id); db.prepare('UPDATE plan_actions SET note=? WHERE id=?').run(`matched to "${t.description}" on ${t.date}`, x.id); n++;
+    const open = db.prepare("SELECT * FROM plan_actions WHERE user_id=? AND status IN ('approved','partial','missed','paid') AND kind IN ('bill','min','arrears') ORDER BY due").all(uid); let n = 0;
+    const cashIds = accountsOf(uid).filter(isCash).map(a => a.id); const now = () => new Date().toISOString();
+    for (const x0 of open) {
+      const carried = db.prepare("SELECT 1 FROM plan_actions WHERE user_id=? AND origin_id=? AND status IN ('approved','partial','missed','paid')").get(uid, x0.id); // a carried-forward line collects new payments and credits this one
+      for (let guard = 0; guard < 6; guard++) {
+        const x = db.prepare('SELECT * FROM plan_actions WHERE id=?').get(x0.id);
+        const bankSum = E.r2(db.prepare('SELECT coalesce(sum(amount),0) AS s FROM plan_payments WHERE action_id=?').get(x.id).s);
+        const handOnly = E.r2(Math.max(0, (x.paid_amount || 0) - bankSum)); const remaining = E.r2(x.amount - (x.paid_amount || 0));
+        if ((remaining <= 0.005 || carried) && handOnly <= 0.005) break;
+        const words = String(x.name).replace(/^Past due: /, '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length >= 4 && !['minimum', 'payment', 'bill', 'past', 'from'].includes(w));
+        const lo = PD.addDays(x.due || x.pay_date, -10), hi = PD.addDays(x.due || x.pay_date, 10);
+        const rows = db.prepare(`SELECT * FROM transactions WHERE user_id=? AND amount<0 AND pair_id IS NULL AND date BETWEEN ? AND ? AND account_id IN (${cashIds.map(() => '?').join(',') || 'NULL'}) AND id NOT IN (SELECT txn_id FROM plan_payments WHERE user_id=?) AND id NOT IN (SELECT txn_id FROM plan_actions WHERE user_id=? AND txn_id IS NOT NULL) ORDER BY date, id`).all(uid, lo, hi, ...cashIds, uid, uid);
+        const near = (a, b) => Math.abs(a - b) <= Math.max(0.01, b * 0.02); const named = t => words.some(w => t.description.toLowerCase().includes(w));
+        const t = rows.find(t => (handOnly > 0.005 && near(-t.amount, handOnly)) || (!carried && remaining > 0.005 && (named(t) ? -t.amount <= remaining * 1.02 + 0.01 : near(-t.amount, remaining))));
+        if (!t) break;
+        const amt = E.r2(-t.amount);
+        if (handOnly > 0.005 && amt <= handOnly + Math.max(0.01, handOnly * 0.02)) { // confirms money you already marked paid
+          db.prepare('INSERT INTO plan_payments(user_id,action_id,txn_id,amount,created) VALUES(?,?,?,?,?)').run(uid, x.id, t.id, Math.min(amt, handOnly), now());
+          db.prepare('UPDATE plan_actions SET txn_id=coalesce(txn_id,?), note=?, updated=? WHERE id=?').run(t.id, `your payment confirmed by "${t.description}" on ${t.date}`, now(), x.id); n++; continue;
+        }
+        const pay = E.r2(Math.min(remaining, amt)); payAction(uid, x, pay, t.id);
+        db.prepare('INSERT INTO plan_payments(user_id,action_id,txn_id,amount,created) VALUES(?,?,?,?,?)').run(uid, x.id, t.id, pay, now());
+        db.prepare('UPDATE plan_actions SET note=? WHERE id=?').run(`${bankSum > 0 ? 'another payment' : 'matched to'} "${t.description}" on ${t.date}`, x.id); n++;
+      }
     }
     return n;
   }
@@ -393,6 +410,7 @@ function createApp(db) {
   const nameKey = n => String(n || '').trim().replace(/\s+/g, ' ').toLowerCase();
   const nameTaken = (name, exceptId) => db.prepare('SELECT id, display_name FROM users').all().some(u => u.id !== exceptId && nameKey(u.display_name) === nameKey(name));
   const takenMsg = NM => `Someone on this device already uses the name "${NM}". Add a last initial or a nickname so you can tell the profiles apart.`;
+  const P1 = require('./phase1').makePhase1({ db, json, body, compute, paydayBuild, accountsOf, isCash, ownAccount, todayStr, arrearsOf, xCtx, TR, AC, PD, E, D });
   async function api(req, res, url) {
     const p = url.pathname, m = req.method;
     if (p === '/api/signup' && m === 'POST') {
@@ -421,11 +439,12 @@ function createApp(db) {
     const a = authOf(req); if (!a) return json(res, 401, { error: 'Sign in required.' });
     const uid = a.uid;
     if (p === '/api/logout') { sessions.delete(a.token); return json(res, 200, { ok: true }); }
-    if (p === '/api/state' && m === 'GET') return json(res, 200, compute(db, uid));
+    if (p === '/api/state' && m === 'GET') return json(res, 200, { ...compute(db, uid), snapshotId: P1.snapshotId(uid) });
+    { const r1 = await P1.handle(uid, p, m, url, req, res); if (r1 !== undefined) return r1; }
     if (p === '/api/profile' && m === 'POST') {
-      const b = await body(req); const allowed = ['monthly_income', 'pay_schedule', 'emergency_saved', 'checking_balance', 'debt_budget', 'next_payday', 'salary_annual', 'k401_pct', 'match_cap_pct', 'match_rate_pct', 'vested_pct', 'retirement_balance', 'return_pct', 'savings_apy', 'disc_employment', 'disc_stability', 'disc_struggles', 'disc_triggers', 'disc_protected', 'disc_lifestyle', 'disc_goals', 'tax_rate_pct', 'target_hourly', 'debt_strategy', 'debt_extra', 'paycheck_amount', 'pay_days', 'irregular_dates', 'goal_text', 'is_entrepreneur', 'state', 'payroll_keywords', 'giving_pct', 'giving_name', 'giving_when', 'sub_savings_target', 'deposit_account_id', 'spending_account_id', 'pay_splits', 'own_names'];
+      const b = await body(req); const allowed = ['cash_cushion', 'monthly_income', 'pay_schedule', 'emergency_saved', 'checking_balance', 'debt_budget', 'next_payday', 'salary_annual', 'k401_pct', 'match_cap_pct', 'match_rate_pct', 'vested_pct', 'retirement_balance', 'return_pct', 'savings_apy', 'disc_employment', 'disc_stability', 'disc_struggles', 'disc_triggers', 'disc_protected', 'disc_lifestyle', 'disc_goals', 'tax_rate_pct', 'target_hourly', 'debt_strategy', 'debt_extra', 'paycheck_amount', 'pay_days', 'irregular_dates', 'goal_text', 'is_entrepreneur', 'state', 'payroll_keywords', 'giving_pct', 'giving_name', 'giving_when', 'sub_savings_target', 'deposit_account_id', 'spending_account_id', 'pay_splits', 'own_names'];
       if (!allowed.includes(b.key)) return json(res, 400, { error: 'Unknown field.' });
-      const NUMKEYS = ['monthly_income', 'emergency_saved', 'checking_balance', 'debt_budget', 'salary_annual', 'k401_pct', 'match_cap_pct', 'match_rate_pct', 'vested_pct', 'retirement_balance', 'return_pct', 'savings_apy', 'tax_rate_pct', 'target_hourly', 'debt_extra', 'paycheck_amount', 'giving_pct'];
+      const NUMKEYS = ['cash_cushion', 'monthly_income', 'emergency_saved', 'checking_balance', 'debt_budget', 'salary_annual', 'k401_pct', 'match_cap_pct', 'match_rate_pct', 'vested_pct', 'retirement_balance', 'return_pct', 'savings_apy', 'tax_rate_pct', 'target_hourly', 'debt_extra', 'paycheck_amount', 'giving_pct'];
       if (NUMKEYS.includes(b.key) && b.value != null && b.value !== '' && !Number.isFinite(Number(b.value))) return json(res, 400, { error: 'Enter a number.' });
       if (b.key === 'next_payday' && b.value && !/^\d{4}-\d{2}-\d{2}$/.test(String(b.value))) return json(res, 400, { error: 'Enter the date as YYYY-MM-DD.' });
       if (b.key === 'pay_schedule' && b.value && !['weekly', 'biweekly', 'semi-monthly', 'monthly', 'irregular'].includes(b.value)) return json(res, 400, { error: 'Unknown pay schedule.' });
@@ -481,7 +500,7 @@ function createApp(db) {
       if (m === 'POST') { const b = await body(req); const er = bad(b); if (er) return json(res, 400, { error: er }); const vals = cols.map(c => b[c] === '' ? null : NUM.includes(c) && b[c] != null ? Number(b[c]) : (b[c] ?? null)); let ir;
         if (t === 'goals') { if (b.account_id != null && b.account_id !== '' && !ownAccount(uid, b.account_id)) return json(res, 400, { error: 'No such account.' }); const over = bucketCheck(uid, () => { ir = db.prepare(`INSERT INTO ${t}(user_id,${cols.join(',')}) VALUES(?,${cols.map(() => '?').join(',')})`).run(uid, ...vals); }); if (over) return json(res, 400, over); } else ir = db.prepare(`INSERT INTO ${t}(user_id,${cols.join(',')}) VALUES(?,${cols.map(() => '?').join(',')})`).run(uid, ...vals); D.audit(db, uid, 'add_' + t, b.name);
         if (t === 'debts') { const nid = Number(ir.lastInsertRowid); if (b.balance != null && b.balance !== '') db.prepare('UPDATE debts SET balance_date=? WHERE id=?').run(todayStr(), nid); rebaseDiscovered(uid, nid); applyTransfers(uid); } if (t === 'negotiations' && Number(b.new_amount) < Number(b.old_amount)) award(uid, 'negotiation', Number(ir.lastInsertRowid)); if (t === 'invoices') award(uid, 'invoice', Number(ir.lastInsertRowid)); return json(res, 200, snapshot(uid)); }
-      if (m === 'PUT' && id) { if (!own()) return json(res, 404, { error: 'Not found.' }); const b = await body(req); const er = bad(b); if (er) return json(res, 400, { error: er }); const set = cols.filter(c => c in b); const doSet = () => { if (set.length) db.prepare(`UPDATE ${t} SET ${set.map(c => c + '=?').join(',')} WHERE id=? AND user_id=?`).run(...set.map(c => b[c] === '' ? null : NUM.includes(c) && b[c] != null ? Number(b[c]) : b[c]), id, uid); };
+      if (m === 'PUT' && id) { if (!own()) return json(res, 404, { error: 'Not found.' }); const b = await body(req); const er = bad(b); if (er) return json(res, 400, { error: er }); const set = cols.filter(c => c in b); const doSet = () => { if (set.length) db.prepare(`UPDATE ${t} SET ${set.map(c => c + '=?').join(',')} WHERE id=? AND user_id=?`).run(...set.map(c => b[c] === '' ? null : NUM.includes(c) && b[c] != null ? Number(b[c]) : b[c]), id, uid); if (t === 'debts' && (set.includes('balance') || (set.includes('interest_method') && b.interest_method))) db.prepare('UPDATE debts SET interest_incomplete=0 WHERE id=? AND user_id=?').run(id, uid); };
         if (t === 'goals') { const over = bucketCheck(uid, doSet); if (over) return json(res, 400, over); } else doSet(); if (t === 'debts' && 'balance' in b) db.prepare('UPDATE debts SET balance_date=? WHERE id=? AND user_id=?').run(todayStr(), id, uid); D.audit(db, uid, 'edit_' + t, id); if (t === 'debts') applyTransfers(uid); return json(res, 200, snapshot(uid)); }
       if (m === 'DELETE' && id) { if (!own()) return json(res, 404, { error: 'Not found.' }); db.prepare(`DELETE FROM ${t} WHERE id=? AND user_id=?`).run(id, uid); if (t === 'debts') db.prepare('DELETE FROM debt_peaks WHERE user_id=? AND debt_id=? AND defeated IS NULL').run(uid, id); D.audit(db, uid, 'del_' + t, id); return json(res, 200, snapshot(uid)); }
     }
@@ -660,7 +679,7 @@ function createApp(db) {
       const r2 = payAction(uid, x, amt, null); D.audit(db, uid, 'plan_action', `${x.id} ${r2.status} ${amt}`);
       // a debt payment you mark lowers that debt once (interest by its own method), exactly like confirming it on Payday
       if (['min', 'extra_debt', 'arrears'].includes(x.kind)) { const dn = x.kind === 'arrears' ? x.name.replace(/^Past due: /, '').replace(/ minimum.*$/, '').replace(/ \(was due .*\)$/, '') : x.name.replace(/ minimum.*$/, '').replace(/^Extra toward /, '').replace(/ \(.*\)$/, ''); const d = db.prepare('SELECT * FROM debts WHERE user_id=? AND name=?').get(uid, dn);
-        if (d && d.balance != null) { const ac = DB.accruedInterest({ balance: d.balance, apr: d.apr, method: d.interest_method, from: d.balance_date, to: todayStr() }); const nb = Math.max(0, E.r2(d.balance + ac.interest - amt)); db.prepare("UPDATE debts SET balance=?, prov_balance='estimated', balance_date=? WHERE id=?").run(nb, todayStr(), d.id); db.prepare('UPDATE plan_actions SET applied=coalesce(applied,0)+? WHERE id=?').run(amt, x.id); return json(res, 200, { ...r2, debt: { name: d.name, from: d.balance, to: nb, note: ac.note } }); } }
+        if (d && d.balance != null) { const ac = DB.accruedInterest({ balance: d.balance, apr: d.apr, method: d.interest_method, from: d.balance_date, to: todayStr() }); const nb = Math.max(0, E.r2(d.balance + ac.interest - amt)); db.prepare("UPDATE debts SET balance=?, prov_balance='estimated', balance_date=?, interest_incomplete=? WHERE id=?").run(nb, todayStr(), !d.interest_method && d.apr ? 1 : (d.interest_incomplete || 0), d.id); db.prepare('UPDATE plan_actions SET applied=coalesce(applied,0)+? WHERE id=?').run(amt, x.id); return json(res, 200, { ...r2, debt: { name: d.name, from: d.balance, to: nb, note: ac.note } }); } }
       return json(res, 200, r2);
     }
     if (p === '/api/payday/adjust' && m === 'POST') {
@@ -681,9 +700,9 @@ function createApp(db) {
       const appliedBefore = (prevRow && prevRow.confirmed && JSON.parse(prevRow.confirmed)._applied) || {}; const paidBy = {};
       for (const l of pl.lines) if (l.debt && conf[l.key] != null) paidBy[l.debt] = E.r2((paidBy[l.debt] || 0) + conf[l.key]);
       const applied = { ...appliedBefore }, balanceUpdates = [];
-      for (const [name, amt] of Object.entries(paidBy)) { const delta = E.r2(amt - (appliedBefore[name] || 0)); if (delta === 0) continue; const d = db.prepare('SELECT id,balance,apr,balance_date,interest_method FROM debts WHERE user_id=? AND name=?').get(uid, name); if (!d || d.balance == null) continue;
+      for (const [name, amt] of Object.entries(paidBy)) { const delta = E.r2(amt - (appliedBefore[name] || 0)); if (delta === 0) continue; const d = db.prepare('SELECT id,balance,apr,balance_date,interest_method,interest_incomplete FROM debts WHERE user_id=? AND name=?').get(uid, name); if (!d || d.balance == null) continue;
         const ac = DB.accruedInterest({ balance: d.balance, apr: d.apr, method: d.interest_method, from: d.balance_date, to: todayStr() }); const interest = delta > 0 ? ac.interest : 0;
-        const nb = Math.max(0, E.r2(d.balance + interest - delta)); db.prepare("UPDATE debts SET balance=?, prov_balance='estimated', balance_date=? WHERE id=? AND user_id=?").run(nb, todayStr(), d.id, uid); applied[name] = amt;
+        const nb = Math.max(0, E.r2(d.balance + interest - delta)); db.prepare("UPDATE debts SET balance=?, prov_balance='estimated', balance_date=?, interest_incomplete=? WHERE id=? AND user_id=?").run(nb, todayStr(), delta > 0 && !d.interest_method && d.apr ? 1 : (d.interest_incomplete || 0), d.id, uid); applied[name] = amt;
         balanceUpdates.push({ name, from: d.balance, interest, paid: delta, to: nb, method: ac.method, note: `Estimate: ${ac.note} Your $${delta.toFixed(2)} payment was subtracted. Enter the balance from your next statement or a payoff quote when you have it.` }); }
       db.prepare('UPDATE paychecks SET confirmed=? WHERE user_id=? AND pay_date=?').run(JSON.stringify({ ...conf, _applied: applied }), uid, b.date);
       D.audit(db, uid, 'payday_confirm', b.date); award(uid, 'payday_confirm', b.date); return json(res, 200, { comparison: cmp, learned, balanceUpdates });
@@ -807,7 +826,7 @@ function createApp(db) {
       if (!rows.length) return json(res, 400, { error: 'Nothing selected to add.' });
       let acct = b.accountId && ownAccount0(uid, b.accountId) ? Number(b.accountId) : null; // the account chosen; rows go to the account it stands for (alias_of)
       if (!acct && b.newAccount && String(b.newAccount.name || '').trim()) { const na = b.newAccount; acct = Number(db.prepare('INSERT INTO accounts(user_id,name,type,institution,last4,balance_prov,active,created) VALUES(?,?,?,?,?,?,1,?)').run(uid, String(na.name).trim().slice(0, 40), AC.TYPES.includes(na.type) ? na.type : 'checking', String(na.institution || '').slice(0, 40) || null, /^\d{4}$/.test(String(na.last4 || '')) ? String(na.last4) : null, 'missing', new Date().toISOString()).lastInsertRowid); }
-      if (b.text) { const st0 = ST.readStatement(String(b.text), { csvMap: b.csvMap }); const { det, m: m0 } = pickAccount(uid, String(b.text), b.name, st0); if (!acct && m0.confidence === 'high') acct = m0.match;
+      let pendingRows = []; if (b.text) { const st0 = ST.readStatement(String(b.text), { csvMap: b.csvMap }); pendingRows = st0.pendingRows || []; const { det, m: m0 } = pickAccount(uid, String(b.text), b.name, st0); if (!acct && m0.confidence === 'high') acct = m0.match;
         const cur = acct && ownAccount0(uid, acct); if (cur && det.last4 && cur.last4 && cur.last4 !== det.last4) return json(res, 409, { error: `This statement is for an account ending ${det.last4}, but ${cur.name} ends ${cur.last4}. Choose another account or "new account".`, needsAccount: true });
         const chosen = acct && ownAccount0(uid, acct); if (chosen && !chosen.alias_of) fillAccount(acct, det); }
       if (acct) acct = ownAccount(uid, acct).id;
@@ -816,6 +835,7 @@ function createApp(db) {
       const text = String(b.text || rows.map(t => `${t.date} ${t.description} ${t.amount}`).join('\n')); const e = D.encrypt(a.dek, Buffer.from(text));
       const dr = db.prepare('INSERT INTO documents(user_id,name,mime,iv,tag,data,sha,created) VALUES(?,?,?,?,?,?,?,?)').run(uid, String(b.name || 'statement').slice(0, 120), 'text/plain', e.iv, e.tag, e.data, crypto.randomBytes(8).toString('hex'), new Date().toISOString());
       const txs = rows.map(t => ({ date: t.date, description: String(t.description).slice(0, 120), amount: E.r2(Number(t.amount)), type: typeof t.type === 'string' && /^[A-Za-z][A-Za-z ]{0,30}$/.test(t.type) ? t.type : Number(t.amount) >= 0 ? 'Deposit' : 'Purchase', detail: t.detail || '' }));
+      if (pendingRows.length) P1.storeHolds(uid, acct, pendingRows);
       const added = insertTxs(uid, Number(dr.lastInsertRowid), txs, rows.map(t => t.category ? String(t.category).slice(0, 40) : null), acct, rows.map(t => !!t.xfer));
       if (b.text) { const st2 = ST.readStatement(String(b.text), { csvMap: b.csvMap }); if (st2.transactions.length) { st2.transactions = txs; recordStatement(uid, acct, Number(dr.lastInsertRowid), st2); syncCardDebt(uid, acct, st2, String(b.text)); } } else recordStatement(uid, acct, Number(dr.lastInsertRowid), { transactions: txs, format: 'manual' });
       applyTransfers(uid); matchActions(uid);

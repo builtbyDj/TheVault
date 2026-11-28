@@ -232,7 +232,8 @@ test('extra: pending rows in a CSV export are left out and counted, so a later p
   const csv = 'Date,Description,Amount,Status\n10/01/2026,Kroger,-40.00,Posted\n10/02/2026,Shell Oil,-30.00,Pending\n10/03/2026,PENDING Target,-25.00,\n';
   const pv = (await call('/api/import/preview', 'POST', { name: 'x.csv', data: Buffer.from(csv).toString('base64'), mime: 'text/csv' }, t)).json;
   assert.equal(pv.transactions.length, 1); assert.equal(pv.transactions[0].description, 'Kroger');
-  assert.ok((pv.warnings || []).some(w => /2 pending rows were left out/.test(w)), JSON.stringify(pv.warnings));
+  // changed in Phase 1 (P1-14): pending rows are kept apart as holds instead of being dropped
+  assert.ok((pv.warnings || []).some(w => /2 pending rows were kept apart as pending holds/.test(w)), JSON.stringify(pv.warnings));
 });
 test('extra: a profile holding sample data refuses real statements by every route', async () => {
   const t = await signup(); assert.equal((await call('/api/demo', 'POST', {}, t)).status, 200);

@@ -52,18 +52,20 @@ function parseCsv(text, mapIn) {
   const col = { ...detect(head), ...(mapIn || {}) }; for (const k of ['date', 'desc', 'amount', 'debit', 'credit', 'type']) col[k] = col[k] == null || col[k] === '' ? -1 : Number(col[k]);
   if (col.amount >= 0 && col.debit === col.amount) col.debit = -1; if (col.amount >= 0 && col.credit === col.amount) col.credit = -1; if (col.credit >= 0 && col.credit === col.debit) col.credit = -1;
   if (col.date < 0 || col.desc < 0 || (col.amount < 0 && col.debit < 0 && col.credit < 0)) return { transactions: [], skipped: lines.length - 1 - hi, headers, map: col, error: 'I could not find Date, Description and Amount (or Debit/Credit) columns. Pick them below.' };
-  const txs = []; let skipped = 0, pending = 0; const stCol = head.findIndex(h => /^(status|state|transaction status|pending)$/.test(h));
+  const txs = [], pendingRows = []; let skipped = 0, pending = 0; const stCol = head.findIndex(h => /^(status|state|transaction status|pending)$/.test(h));
   for (const line of lines.slice(hi + 1)) {
     const c = splitLine(line, sep);
     // a pending row reappears as a posted row in a later export - importing both would count it twice
-    if ((stCol >= 0 && /pending|authori[sz]ed|^true$/i.test(String(c[stCol] || '').trim())) || /^\s*pending\b/i.test(c[col.desc] || '')) { pending++; continue; } const date = toDate(c[col.date]); let amt = null;
+    // ...so it is kept apart as a hold: it lowers the cash you can spend now, and disappears when the posted row arrives
+    const isPending = (stCol >= 0 && /pending|authori[sz]ed|^true$/i.test(String(c[stCol] || '').trim())) || /^\s*pending\b/i.test(c[col.desc] || ''); const date = toDate(c[col.date]); let amt = null;
     if (col.amount >= 0) { amt = toNum(c[col.amount]); if (amt != null && col.type >= 0) { const ty = c[col.type] || ''; if (/debit|^dr$|withdraw|purchase|payment out|sale/i.test(ty) && amt > 0) amt = -amt; else if (/credit|^cr$|deposit/i.test(ty) && amt < 0) amt = -amt; } }
     if (amt == null) { const d = col.debit >= 0 ? toNum(c[col.debit]) : null, cr = col.credit >= 0 ? toNum(c[col.credit]) : null; if (d) amt = -Math.abs(d); else if (cr) amt = Math.abs(cr); }
     if (amt != null && col.flip) amt = -amt;
     const desc = (c[col.desc] || '').trim();
     if (!date || amt == null || !desc) { skipped++; continue; }
+    if (isPending) { pending++; pendingRows.push({ date, description: desc.replace(/^\s*pending\s*[:-]?\s*/i, '').slice(0, 120), amount: amt }); continue; }
     txs.push({ date, description: desc.slice(0, 120), type: amt >= 0 ? 'Deposit' : 'Purchase', amount: amt, detail: '' });
   }
-  return { transactions: txs, skipped, pending, headers, map: col };
+  return { transactions: txs, skipped, pending, pendingRows, headers, map: col };
 }
 module.exports = { parseCsv, looksLikeCsv, looksTabular, splitLine, toDate, toNum };

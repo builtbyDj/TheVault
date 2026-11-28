@@ -27,7 +27,7 @@ function ensureDefaultAccount(db, uid) {
 }
 // Schema version of the financial data. 4 = Phase 0 (accounts ledger, card statements, approved plans, merges, bill schedules).
 // A database written by a NEWER version is refused instead of being misread (protects every future downgrade).
-const SCHEMA_VERSION = 4;
+const SCHEMA_VERSION = 5; // 5 = Phase 1 (holds, manual entries, partial payments, cooling-off list)
 class NewerSchemaError extends Error { constructor(v) { super(`This data was saved by a newer version of the Vault (data version ${v}; this app understands up to ${SCHEMA_VERSION}). Update the app - nothing was changed.`); this.code = 'NEWER_SCHEMA'; this.version = v; } }
 const schemaVersionOf = db => { try { const r = db.prepare('PRAGMA user_version').get(); return Number(r && (r.user_version ?? Object.values(r)[0])) || 0; } catch { return 0; } };
 function schema(db) {
@@ -77,7 +77,13 @@ function schema(db) {
   for (const c of ['target_date TEXT', 'priority INTEGER DEFAULT 5']) { try { db.exec('ALTER TABLE goals ADD COLUMN ' + c); } catch {} }
   for (const c of ['display_name TEXT', 'avatar TEXT', 'hidden INTEGER DEFAULT 0']) { try { db.exec('ALTER TABLE users ADD COLUMN ' + c); } catch {} }
   for (const [t, c] of [['bills', 'paid_from_account_id INTEGER'], ['debts', 'paid_from_account_id INTEGER'], ['sub_reviews', 'paid_from_account_id INTEGER']]) { try { db.exec(`ALTER TABLE ${t} ADD COLUMN ${c}`); } catch {} }
+  // Phase 1 (schema 5): pending holds, manual entries, partial payments, cooling-off list, incomplete-estimate flag, cash cushion
+  db.exec('CREATE TABLE IF NOT EXISTS holds(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, account_id INTEGER, date TEXT, description TEXT, amount REAL, source TEXT, created TEXT)');
+  db.exec('CREATE TABLE IF NOT EXISTS plan_payments(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, action_id INTEGER NOT NULL, txn_id INTEGER NOT NULL UNIQUE, amount REAL NOT NULL, created TEXT)');
+  db.exec('CREATE TABLE IF NOT EXISTS wishlist(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, name TEXT NOT NULL, amount REAL NOT NULL, method TEXT, created TEXT, decide_after TEXT, status TEXT DEFAULT \'waiting\', decided TEXT, note TEXT)');
+  try { db.exec('ALTER TABLE debts ADD COLUMN interest_incomplete INTEGER DEFAULT 0'); } catch {}
   migrateAccounts(db);
+  for (const c of ["source TEXT", 'matched_from INTEGER']) { try { db.exec('ALTER TABLE transactions ADD COLUMN ' + c); } catch {} }
   db.exec("UPDATE bills SET frequency='monthly' WHERE frequency IS NULL OR frequency=''"); // bills made before schedules existed are monthly
   db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);
   return db;
