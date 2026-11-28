@@ -45,6 +45,7 @@ self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.me
   { // pigs travel inside the single file as data URIs
     const pg = path.join(dist, 'pigs'); const list = fs.existsSync(pg) ? fs.readdirSync(pg).filter(f => /\.webp$/.test(f)).sort().map(f => f.replace('.webp', '')) : [];
     const inline = list.length ? `window.VAULT_PIGS=${JSON.stringify({ list, urls: Object.fromEntries(list.map(k => [k, 'data:image/webp;base64,' + b64(path.join(pg, k + '.webp'))])) })};` : 'window.VAULT_PIGS=null;';
+    if (!one.includes('<script src="card.js"></script>')) throw new Error('missing card.js tag'); one = one.replace('<script src="card.js"></script>', () => `<script>window.VAULT_CARD="data:image/webp;base64,${b64(path.join(dist, 'card.webp'))}";</script>`);
     if (!one.includes('<script src="pigs.js"></script>')) throw new Error('missing pigs.js tag'); one = one.replace('<script src="pigs.js"></script>', () => `<script>${inline}</script>`); }
   for (const f of ['vault-local.js', 'vault-pdf.js', 'avatar.js', 'vault-ui.js', 'vault-v3.js', 'vault-v4.js', 'vault-pigs.js']) { const tag = `<script src="${f}"></script>`; if (!one.includes(tag)) throw new Error('missing ' + tag); one = one.replace(tag, () => `<script>${js(f)}</script>`); }
   fs.writeFileSync(path.join(dist, 'the-vault.html'), one);

@@ -134,18 +134,10 @@ ${clayFilter('B' + id, 11, 11, grain)}${clayFilter('S' + id, 4.2, 6, grain)}<fil
 <g class="av-body">${fix(capeSVG(a0.acc, a))}${parts}${blush}${eyesSVG(a0.eyes, mood, a)}${mouthSVG(a0.mouth, mood, a)}${worried}${glassesSVG(a0.glasses, a)}${fix(accSVG(a0.acc, a))}${hatT}</g>${fix(petSVG(a0.pet))}</g></svg>`;
   }
 
-  // ---- debt-boss monsters (clay too): generated from the debt's name so each one looks different ----
+  // ---- debts are drawn as a stack of credit cards (one image for every debt); paid off = faded ----
   function bossSVG(b, size = 92) {
-    const s = b.seed || 7, id = ++uid; const hue = s % 360; const c = b.defeated ? '#a8a5b6' : `hsl(${hue},45%,58%)`, dk = b.defeated ? '#7d7a8d' : `hsl(${hue},40%,38%)`;
-    const horns = 2 + (s % 3), eyesN = 1 + (s >> 3) % 3, spikes = (s >> 5) % 2;
-    let hornSvg = ''; for (let i = 0; i < horns; i++) { const x = 30 + i * (40 / Math.max(1, horns - 1)); hornSvg += `<path filter="url(#bs${id})" d="M${x - 5} 36 L${x} ${17 + (i % 2) * 5} L${x + 5} 36Z" fill="${dk}"/>`; }
-    let eyeSvg = ''; const ex = eyesN === 1 ? [50] : eyesN === 2 ? [41, 59] : [37, 50, 63];
-    for (const x of ex) eyeSvg += b.defeated ? `<path d="M${x - 3.5} 50 l7 7 M${x + 3.5} 50 l-7 7" stroke="#2b2850" stroke-width="2.2"/>` : `<g class="bs-eye"><circle cx="${x}" cy="53" r="5" fill="#fff"/><circle cx="${x + 1}" cy="54" r="2.6" fill="#1b1a1f"/></g>`;
-    const angry = b.defeated ? '' : `<path d="M${ex[0] - 7} 44 l10 3.5 M${ex[ex.length - 1] + 7} 44 l-10 3.5" stroke="#1b1a1f" stroke-width="2.2" stroke-linecap="round"/>`;
-    const teeth = b.defeated ? `<path d="M40 70 q10 -5 20 0" stroke="#2b2850" stroke-width="2.2" fill="none"/>` : `<path d="M38 66 Q50 78 62 66 Z" fill="#2b2850"/><path d="M42 67 l2.6 4.4 2.6 -4.4 M53.4 67 l2.6 4.4 2.6 -4.4" fill="#fff"/>`;
-    const spk = spikes ? `<path filter="url(#bs${id})" d="M20 60 l-8 -4 8 -4z M80 60 l8 -4 -8 -4z" fill="${dk}"/>` : '';
-    return `<svg class="boss ${b.defeated ? 'down' : ''} ${b.target ? 'target' : ''}" width="${size}" height="${size}" viewBox="0 0 100 100"><defs>${clayFilter('bb' + id, 10, 12, false)}${clayFilter('bs' + id, 3.5, 5, false)}<filter id="sh${id}" x="-30%" y="-100%" width="160%" height="300%"><feGaussianBlur stdDeviation="1.8"/></filter></defs>
-<ellipse cx="50" cy="92" rx="26" ry="3.4" fill="#000" opacity=".15" filter="url(#sh${id})"/><g class="bs-body">${hornSvg}${spk}<path filter="url(#bb${id})" d="M20 58 C20 36 34 28 50 28 C66 28 80 36 80 58 C80 78 68 88 50 88 C32 88 20 78 20 58Z" fill="${c}"/>${eyeSvg}${angry}${teeth}</g>${b.defeated ? '<text x="50" y="56" text-anchor="middle" font-size="15" font-weight="900" fill="#d9406f" transform="rotate(-14 50 56)" opacity=".9">DEFEATED</text>' : ''}</svg>`;
+    const src = window.VAULT_CARD || 'card.webp';
+    return `<svg class="boss ${b.defeated ? 'down' : ''} ${b.target ? 'target' : ''}" width="${size}" height="${size}" viewBox="0 0 100 100" role="img" aria-label="${b.defeated ? 'Paid off card' : 'Credit card'}"><g class="bs-body" style="${b.defeated ? 'opacity:.35;filter:grayscale(1)' : ''}"><image href="${src}" x="2" y="2" width="96" height="96" preserveAspectRatio="xMidYMid meet"/></g></svg>`;
   }
   window.VaultArt = { avatarSVG, bossSVG, COLORS, SPECIES: Object.keys(SPECIES), pigFor: c => window.VAULT_PIGS && window.VAULT_PIGS.list.length ? pigFor(c) : null };
 })();
