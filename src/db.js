@@ -7,12 +7,30 @@ function open(file = process.env.VAULT_DB || 'vault.sqlite') {
   return schema(db);
 }
 // Creates/migrates every table. Shared by the Node server and the in-browser build (sql.js).
+// Transactions belong to an account; duplicates are only duplicates within the same account.
+const TXCOLS = 'id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, doc_id INTEGER, date TEXT, description TEXT, type TEXT, amount REAL, category TEXT, seq INTEGER DEFAULT 0, account_id INTEGER, pair_id INTEGER, xfer TEXT, debt_id INTEGER, UNIQUE(user_id,account_id,date,description,amount,type,seq)';
+// Upgrades a single-pool profile: every user gets a "Main account", old transactions move into it, and the
+// duplicate rule becomes per account. Safe to run on every start (it only does work once).
+function migrateAccounts(db) {
+  for (const c of ['account_id INTEGER', 'pair_id INTEGER', 'xfer TEXT', 'debt_id INTEGER']) { try { db.exec('ALTER TABLE transactions ADD COLUMN ' + c); } catch {} }
+  for (const u of db.prepare('SELECT DISTINCT user_id FROM transactions WHERE account_id IS NULL').all()) ensureDefaultAccount(db, u.user_id);
+  db.exec('UPDATE transactions SET account_id = (SELECT min(a.id) FROM accounts a WHERE a.user_id = transactions.user_id) WHERE account_id IS NULL');
+  const def = (db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='transactions'").get() || {}).sql || '';
+  if (!/UNIQUE\s*\(\s*user_id\s*,\s*account_id/i.test(def)) {
+    const cols = 'id,user_id,doc_id,date,description,type,amount,category,seq,account_id,pair_id,xfer,debt_id';
+    db.exec(`CREATE TABLE transactions_v2(${TXCOLS}); INSERT OR IGNORE INTO transactions_v2(${cols}) SELECT ${cols} FROM transactions; DROP TABLE transactions; ALTER TABLE transactions_v2 RENAME TO transactions;`);
+  }
+}
+function ensureDefaultAccount(db, uid) {
+  const a = db.prepare('SELECT id FROM accounts WHERE user_id=? ORDER BY id LIMIT 1').get(uid); if (a) return a.id;
+  return Number(db.prepare("INSERT INTO accounts(user_id,name,type,balance_prov,active,created) VALUES(?,'Main account','checking','missing',1,?)").run(uid, new Date().toISOString()).lastInsertRowid);
+}
 function schema(db) {
   db.exec(`
   CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL, salt BLOB NOT NULL, pw_hash BLOB NOT NULL, dek_iv BLOB NOT NULL, dek_tag BLOB NOT NULL, dek_enc BLOB NOT NULL, created TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS profile(user_id INTEGER NOT NULL, key TEXT NOT NULL, value TEXT, provenance TEXT NOT NULL CHECK(provenance IN('verified','estimated','missing')), source TEXT, updated TEXT NOT NULL, PRIMARY KEY(user_id,key));
   CREATE TABLE IF NOT EXISTS documents(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, name TEXT, mime TEXT, iv BLOB, tag BLOB, data BLOB, sha TEXT, created TEXT);
-  CREATE TABLE IF NOT EXISTS transactions(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, doc_id INTEGER, date TEXT, description TEXT, type TEXT, amount REAL, category TEXT, seq INTEGER DEFAULT 0, UNIQUE(user_id,date,description,amount,type,seq));
+  CREATE TABLE IF NOT EXISTS transactions(${TXCOLS});
   CREATE TABLE IF NOT EXISTS debts(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, name TEXT, balance REAL, apr REAL, min_payment REAL, due_day INTEGER, card_limit REAL, prov_balance TEXT DEFAULT 'estimated', prov_apr TEXT DEFAULT 'missing');
   CREATE TABLE IF NOT EXISTS bills(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, name TEXT, amount REAL, due_day INTEGER, prov TEXT DEFAULT 'estimated');
   CREATE TABLE IF NOT EXISTS goals(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, name TEXT, target REAL, saved REAL DEFAULT 0, kind TEXT);
@@ -34,11 +52,17 @@ function schema(db) {
   CREATE TABLE IF NOT EXISTS budgets(user_id INTEGER NOT NULL, category TEXT NOT NULL, amount REAL, PRIMARY KEY(user_id,category));
   CREATE TABLE IF NOT EXISTS sub_reviews(user_id INTEGER NOT NULL, key TEXT NOT NULL, name TEXT, amount REAL, decision TEXT, updated TEXT, PRIMARY KEY(user_id,key));
   CREATE TABLE IF NOT EXISTS cat_rules(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, pattern TEXT NOT NULL, category TEXT NOT NULL, created TEXT);
+  CREATE TABLE IF NOT EXISTS accounts(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, name TEXT NOT NULL, type TEXT DEFAULT 'checking', institution TEXT, last4 TEXT, opening_balance REAL, current_balance REAL, balance_prov TEXT DEFAULT 'missing', balance_date TEXT, debt_id INTEGER, active INTEGER DEFAULT 1, created TEXT);
+  CREATE TABLE IF NOT EXISTS statements(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, account_id INTEGER NOT NULL, doc_id INTEGER, period_start TEXT, period_end TEXT, opening REAL, closing REAL, reconciles INTEGER, format TEXT, created TEXT);
+  CREATE TABLE IF NOT EXISTS questions(user_id INTEGER NOT NULL, qid TEXT NOT NULL, status TEXT NOT NULL, answer TEXT, evidence_hash TEXT, updated TEXT, PRIMARY KEY(user_id,qid));
+  CREATE TABLE IF NOT EXISTS xfer_rules(user_id INTEGER NOT NULL, pattern TEXT NOT NULL, answer TEXT NOT NULL, created TEXT, PRIMARY KEY(user_id,pattern));
   CREATE TABLE IF NOT EXISTS cat_alias(user_id INTEGER NOT NULL, from_cat TEXT NOT NULL, to_cat TEXT NOT NULL, PRIMARY KEY(user_id,from_cat));
   `);
   for (const c of ['promo_apr REAL', 'promo_ends TEXT', 'annual_fee REAL', 'closing_day INTEGER']) { try { db.exec('ALTER TABLE debts ADD COLUMN ' + c); } catch {} }
   for (const c of ['target_date TEXT', 'priority INTEGER DEFAULT 5']) { try { db.exec('ALTER TABLE goals ADD COLUMN ' + c); } catch {} }
   for (const c of ['display_name TEXT', 'avatar TEXT', 'hidden INTEGER DEFAULT 0']) { try { db.exec('ALTER TABLE users ADD COLUMN ' + c); } catch {} }
+  for (const [t, c] of [['bills', 'paid_from_account_id INTEGER'], ['debts', 'paid_from_account_id INTEGER'], ['sub_reviews', 'paid_from_account_id INTEGER']]) { try { db.exec(`ALTER TABLE ${t} ADD COLUMN ${c}`); } catch {} }
+  migrateAccounts(db);
   return db;
 }
 // --- crypto: per-user data key wrapped by a password-derived key -------------
@@ -59,4 +83,4 @@ function unlock(user, password) {
 function encrypt(dek, buf) { const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', dek, iv); const data = Buffer.concat([c.update(buf), c.final()]); return { iv, tag: c.getAuthTag(), data }; }
 function decrypt(dek, row) { const d = crypto.createDecipheriv('aes-256-gcm', dek, Buffer.from(row.iv)); d.setAuthTag(Buffer.from(row.tag)); return Buffer.concat([d.update(Buffer.from(row.data)), d.final()]); }
 const audit = (db, uid, action, detail = '') => db.prepare('INSERT INTO audit(user_id,ts,action,detail) VALUES(?,?,?,?)').run(uid, new Date().toISOString(), action, String(detail).slice(0, 500));
-module.exports = { open, schema, newUserKeys, unlock, encrypt, decrypt, audit };
+module.exports = { open, schema, ensureDefaultAccount, TXCOLS, newUserKeys, unlock, encrypt, decrypt, audit };

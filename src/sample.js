@@ -48,3 +48,25 @@ function month(y, m, beginning, opts = {}) {
   return { text: out, ending, count: tx.length };
 }
 module.exports = { month, reseed };
+
+// ---- Two made-up accounts at two banks (two layouts) for the multi-account tests ----
+// A: Chime-style checking ending 1111 (pay lands here). B: a credit union checking ending 2222 (pays rent + phone).
+function twoAccounts(y, m, begA = 200, begB = 100) {
+  const days = new Date(y, m, 0).getDate(), mn = new Date(y, m - 1, 1).toLocaleString('en-US', { month: 'long' });
+  const A = [[1, 'Payroll Deposit - Acme Logistics', 'Deposit', 1500], [2, 'Transfer to Sample CU checking', 'Transfer', -400], [10, 'Online transfer to Sample CU', 'Transfer', -150],
+    [20, 'Zelle to Pat Example', 'Transfer', -75], [6, 'Payment', 'Purchase', -60], [8, 'Corner Coffee', 'Purchase', -4.5], [15, 'Transfer to savings ending 9999', 'Transfer', -50],
+    [18, 'Capital One Mobile Pmt', 'Purchase', -55], [22, 'Kroger', 'Purchase', -80], [25, 'Netflix', 'Purchase', -15.49], [16, 'Payroll Deposit - Acme Logistics', 'Deposit', 1500]];
+  const B = [[2, 'Transfer from Chime', 400], [11, 'Deposit from Chime', 150], [21, 'Mobile deposit', 74], [12, 'Deposit', 60], [8, 'Corner Coffee', -4.5],
+    [3, 'Rent Payment Landlord LLC', -900], [9, 'Verizon Wireless', -85], [14, 'Shell Gas', -40]];
+  const r2 = n => Math.round(n * 100) / 100, fmt = n => (n < 0 ? '-' : '') + '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), pad = (s, n) => (String(s) + ' '.repeat(n)).slice(0, Math.max(n, String(s).length));
+  const ds = d => `${m}/${String(d).padStart(2, '0')}/${y}`;
+  const endA = r2(begA + A.reduce((s, t) => s + t[3], 0));
+  let a = `Member Services\n\nJordan Sample\n100 Example Lane\n\nChecking Account Statement\nAccount number\n000000001111\n\nStatement period\n${mn} ${y} (${mn} 01, ${y} - ${mn} ${days}, ${y})\nSYNTHETIC SAMPLE\n\nSummary\nBeginning balance on ${mn} 01, ${y}${' '.repeat(26)}${fmt(begA)}\n`;
+  a += `Deposits                                            ${fmt(A.filter(t => t[2] === 'Deposit').reduce((s, t) => s + t[3], 0))}\nPurchases                                           ${fmt(A.filter(t => t[2] === 'Purchase').reduce((s, t) => s + t[3], 0))}\nTransfers                                           ${fmt(A.filter(t => t[2] === 'Transfer').reduce((s, t) => s + t[3], 0))}\n\nEnding balance on ${mn} ${days}, ${y}${' '.repeat(26)}${fmt(endA)}\n\nTransactions\nTRANSACTION DATE           DESCRIPTION                                                            TYPE       AMOUNT     NET AMOUNT SETTLEMENT DATE\n\n`;
+  for (const t of [...A].sort((x, z) => z[0] - x[0])) a += pad(ds(t[0]), 27) + pad(t[1], 71) + pad(t[2], 19) + pad(fmt(t[3]), 14) + pad(fmt(t[3]), 11) + ds(t[0]) + '\n\n';
+  let bal = begB; const rows = [...B].sort((x, z) => x[0] - z[0]).map(t => { bal = r2(bal + t[2]); return pad(ds(t[0]), 12) + pad(t[1], 44) + (t[2] > 0 ? fmt(t[2]).replace('$', '') : '').padStart(12) + (t[2] < 0 ? fmt(-t[2]).replace('$', '') : '').padStart(14) + fmt(bal).replace('$', '').padStart(14); });
+  const b = ['Sample Credit Union', 'Checking account ending in 2222', `Statement Period ${m}/01/${y} - ${m}/${days}/${y}`, `Beginning balance on ${m}/1   ${fmt(begB)}`, `Ending balance on ${m}/${days}   ${fmt(bal)}`, '',
+    pad('Date', 12) + pad('Description', 44) + 'Deposits/Credits'.padStart(12) + 'Withdrawals/Debits'.padStart(20) + 'Balance'.padStart(10), ...rows].join('\n');
+  return { a, b, endA, endB: bal };
+}
+module.exports.twoAccounts = twoAccounts;

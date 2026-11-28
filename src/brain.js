@@ -28,7 +28,7 @@ function subscriptions(db, uid, txs, bills, months) {
 function compute(db, uid, asOf = new Date().toISOString().slice(0, 10)) {
   const prof = {}; for (const r of db.prepare('SELECT * FROM profile WHERE user_id=?').all(uid)) if (!/_secret$/.test(r.key)) prof[r.key] = { value: r.value, provenance: r.provenance, source: r.source };
   const num = k => prof[k] && prof[k].value != null && prof[k].value !== '' ? Number(prof[k].value) : null;
-  const txs = db.prepare('SELECT date,description,type,amount,category FROM transactions WHERE user_id=? ORDER BY date').all(uid);
+  const txs = db.prepare("SELECT date,description,type,amount,category FROM transactions WHERE user_id=? AND coalesce(xfer,'') NOT IN ('auto','yes','mark') ORDER BY date").all(uid);
   const debts = db.prepare('SELECT * FROM debts WHERE user_id=?').all(uid);
   const bills = db.prepare('SELECT * FROM bills WHERE user_id=?').all(uid);
   const goals = db.prepare('SELECT * FROM goals WHERE user_id=?').all(uid);
