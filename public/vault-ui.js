@@ -130,8 +130,8 @@ function me() {
   h += `<div class="card" id="checkin"><h3>Weekly check-in</h3><div class="mut">${esc(g.streak.message)} Missing a week never costs you anything${g.streak.shields ? ` - and you have ${plural(g.streak.shields, 'shield')} that protect your streak automatically` : ''}.</div>
   ${g.recent.some(e => e.key === 'checkin:' + g.week) ? '<div class="q">✓ Checked in this week.</div>' : `<div class="lifechips" style="margin:8px 0">${['Calm', 'Okay', 'Tight', 'Stressed', 'Proud'].map((m, i) => `<a onclick="this.parentNode.querySelectorAll('a').forEach(x=>x.classList.remove('on'));this.classList.add('on');window._mood='${m}'">${m}</a>`).join('')}</div><textarea id="ckn" rows="2" placeholder="One thing that went well with money this week (optional)"></textarea><button onclick="checkIn()">Check in · +40 XP</button>`}</div>`;
   const bossDown = g.bosses.filter(b => b.defeated);
-  const tro = [...(XD ? XD.achievements : []).map(a => ({ icon: ICON(a.earned ? 'medal' : 'lock', 26), label: a.label, on: a.earned })), ...bossDown.map(b => ({ icon: ICON('medal', 26), label: 'Defeated ' + b.name, on: true })), { icon: ICON(g.streak.best >= 4 ? 'flame' : 'lock', 26), label: '4-week streak', on: g.streak.best >= 4 }, { icon: ICON(g.level.level >= 5 ? 'star' : 'lock', 26), label: 'Reach level 5', on: g.level.level >= 5 }];
-  h += `<div class="card"><h3>Trophy shelf</h3><div class="badges">${tro.map(t => `<div class="trophy ${t.on ? '' : 'lock'}" style="${t.on ? '' : 'opacity:.45'}"><b>${t.icon}</b>${esc(t.label)}</div>`).join('')}</div></div>`; if (!XD) loadXD();
+  const tro = [...(XD ? XD.achievements : []).map(a => ({ icon: ICON(a.earned ? 'medal' : 'lock', 26), label: a.label, on: a.earned, basis: a.basis })), ...bossDown.map(b => ({ icon: ICON('medal', 26), label: 'Defeated ' + b.name, on: true })), { icon: ICON(g.streak.best >= 4 ? 'flame' : 'lock', 26), label: '4-week streak', on: g.streak.best >= 4 }, { icon: ICON(g.level.level >= 5 ? 'star' : 'lock', 26), label: 'Reach level 5', on: g.level.level >= 5 }];
+  h += `<div class="card"><h3>Trophy shelf</h3><div class="badges">${tro.map(t => `<div class="trophy ${t.on ? '' : 'lock'}" style="${t.on ? '' : 'opacity:.45'}"><b>${t.icon}</b>${esc(t.label)}${t.on && t.basis === 'self-reported' ? '<div class="mut" style="font-size:10px;margin-top:2px">from numbers you entered</div>' : ''}</div>`).join('')}</div></div>`; if (!XD) loadXD();
   h += capsuleCard();
   const rc = g.recap.thisMonth, lm = g.recap.lastMonth; const mname = ym => new Date(ym + '-15').toLocaleString(undefined, { month: 'long' });
   h += `<div class="card"><h3>Your month in the Vault · ${mname(rc.month)}</h3><div class="wrap"><div><b>${rc.xp}</b>XP earned</div><div><b>${rc.actions}</b>money moves</div><div><b>${rc.paychecks}</b>paychecks planned</div><div><b>${rc.lessons}</b>lessons read</div><div><b>$${rc.debtHundreds * 100}</b>debt knocked out*</div><div><b>${rc.bossesDefeated}</b>bosses defeated</div></div>${lm.xp ? `<div class="note">Last month (${mname(lm.month)}): ${lm.xp} XP, ${lm.actions} money moves.</div>` : ''}<div class="note">*Counted in $100 steps as balances drop.</div></div>`;
@@ -237,7 +237,7 @@ function budgetCard() {
   ${b.rows.map(r => { const pct = r.budget ? Math.min(100, r.actual / r.budget * 100) : 100; const over = r.actual > r.budget + .005; return `<div class="row"><div style="flex:1"><div>${esc(r.category)} <span class="mut">(${esc(r.source)})</span></div><div class="bar" style="margin-top:4px"><i style="width:${pct}%;background:${over ? 'var(--bad)' : r.pct > 85 ? 'var(--warn)' : 'var(--ok)'}"></i></div></div><div style="text-align:right;min-width:120px"><b class="${over ? 'neg' : ''}">${$$(r.actual)}</b> / <a style="cursor:pointer;text-decoration:underline dotted" onclick="setBudget('${esc(r.category).replace(/'/g, '')}',${r.budget})">${$$(r.budget)}</a><div class="mut">${over ? $$(-r.left) + ' over' : $$(r.left) + ' left'}</div></div></div>`; }).join('')}<div class="note">${esc(b.note)} Going over isn't failure - it's information.</div></div>`;
 }
 async function setBudget(cat, cur) { const v = prompt(`Monthly budget for ${cat} ($):`, cur); if (v == null || v === '') return; const r = await api('/api/budgets', 'POST', { category: cat, amount: +v }); if (!r.ok) return toast(esc(r.j.error)); BUD = null; render(); }
-function unresolvedCard() { const u = S && S.unresolved; if (!u || !u.count) return ''; return `<div class="card"><b>Waiting for your answer</b><div class="mut" style="margin-top:4px">${u.count} item${u.count === 1 ? '' : 's'} (${$$(u.out)} out${u.in ? `, ${$$(u.in)} in` : ''}) look like money moving between your own accounts. They are not counted as spending or income until you say what they are.</div><button class="ghost" style="margin-top:10px" onclick="tab='questions';render()">Answer now</button></div>`; }
+function unresolvedCard() { const u = S && S.unresolved; if (!u || !u.count) return ''; return `<div class="card"><b>Waiting for your answer</b><div class="mut" style="margin-top:4px">${u.count} item${u.count === 1 ? '' : 's'} (${$$(u.out)} out${u.in ? `, ${$$(u.in)} in` : ''}) look like money moving between your own accounts. They are not counted as spending or income until you say what they are.${S.spendingBounds && S.spendingBounds.unresolvedMonthly > 0 ? ` Spending per month: ${$$(S.spendingBounds.confirmedMonthly)} confirmed, up to ${$$(S.spendingBounds.upperMonthly)} if they all turn out to be spending.` : ''}</div><button class="ghost" style="margin-top:10px" onclick="tab='questions';render()">Answer now</button></div>`; }
 function spendX() { return unresolvedCard() + (window.trendsCard ? '' : '') + budgetCard() + (window.trendsCard ? trendsCard() : '') + _spend(); }
 
 /* ---------------- PLAN / INSIGHTS additions ---------------- */
@@ -311,6 +311,7 @@ function privX() {
   <div class="card"><h3>Backup &amp; move your data</h3><div class="mut">${LOCAL ? '<b>Important:</b> your Vault lives only in this browser. If you clear browser data or lose this phone, it is gone. Download a backup now and then (it is encrypted with a password you choose).' : 'Download an encrypted backup you can restore here, on another computer, or in the browser version.'}</div>
   <div class="g2"><button onclick="backup()">Download encrypted backup</button><button class="ghost" onclick="$('#rf').click()">Restore from backup</button></div><input type="file" id="rf" accept=".vaultbackup,.json" style="display:none" onchange="restore(this.files[0])"><div id="bkmsg" class="note"></div></div>
   ${LOCAL && !window.VAULT_STANDALONE && location.protocol !== 'file:' ? `<div class="card"><h3>The whole app in one file</h3><div class="mut">Download The Vault as a single HTML file. Double-click it on any computer to open it - no server, no install, works offline (screenshot reading needs internet the first time). It contains the app only, none of your data; each copy keeps its own encrypted data in that browser. Move data with the backup file above.</div><a class="btn" style="display:inline-block;margin-top:8px;text-decoration:none" href="the-vault.html" download="the-vault.html">Download the-vault.html</a></div>` : ''}
+  ${window.VAULT_VERSION ? `<div class="card"><h3>Version</h3><div class="mut">Build ${esc(VAULT_VERSION.commit)} · ${esc(VAULT_VERSION.built)}</div></div>` : ''}
   <div class="card"><h3>Your data</h3><p class="mut">No bank connection. ${LOCAL ? 'Everything is encrypted in this browser with a key only your password unlocks.' : 'Documents are encrypted with AES-256-GCM using a key only your password unlocks.'} You can export or erase everything.</p>
   <div class="g2"><button class="ghost" onclick="exp()">Export (readable JSON)</button><button class="danger" onclick="wipe()">Delete everything</button></div></div><div class="card"><h3>Activity log</h3><div id="aud" class="mut">Loading…</div></div><div class="card g2"><button class="ghost" onclick="logout()">Switch person</button><button class="ghost" onclick="logout()">Lock &amp; sign out</button></div>`;
 }
@@ -349,3 +350,26 @@ render = function () {
 // Auto-lock: in the browser version the decrypted data is dropped after 15 minutes in the background.
 if (LOCAL) { let hiddenAt = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) hiddenAt = Date.now(); else if (T && hiddenAt && Date.now() - hiddenAt > 15 * 60e3) { window.VaultLocal && window.VaultLocal.lock(); T = ''; S = null; GM = null; render(); } }); }
 render();
+
+/* Keyboard and screen reader: every input gets a name (its placeholder, title, or the text next to it), and anything clickable that is
+   not a real button can be reached with Tab and used with Enter or Space. */
+(function () {
+  const short = t => { t = (t || '').replace(/\s+/g, ' ').trim(); return t && t.length <= 60 ? t : null; };
+  const near = el => {
+    const prev = el.previousElementSibling; if (prev && !/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(prev.tagName)) { const t = short(prev.textContent); if (t) return t; }
+    const box = el.closest('.row,.q,.card'); const h = box && box.querySelector('b,h3,label,span'); if (h && !h.contains(el)) { const t = short(h.textContent); if (t) return t; }
+    return null;
+  };
+  const fix = () => {
+    for (const el of document.querySelectorAll('input:not([type=hidden]):not([aria-label]),select:not([aria-label]),textarea:not([aria-label])')) {
+      if (el.closest('label') || (el.id && document.querySelector(`label[for="${el.id}"]`))) continue;
+      const lab = el.getAttribute('placeholder') || el.getAttribute('title') || near(el) || (el.tagName === 'SELECT' ? 'Choose an option' : el.type === 'date' ? 'Date' : el.type === 'file' ? 'Choose a file' : null);
+      if (lab) el.setAttribute('aria-label', lab);
+    }
+    for (const el of document.querySelectorAll('[onclick]:not(button):not(a[href]):not(input):not(select):not(option):not(textarea):not(label)')) { if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '0'); if (!el.hasAttribute('role')) el.setAttribute('role', 'button'); }
+  };
+  document.addEventListener('keydown', e => { const el = e.target; if ((e.key === 'Enter' || e.key === ' ') && el && el.getAttribute && el.getAttribute('role') === 'button' && el.hasAttribute('onclick') && el.tagName !== 'BUTTON') { e.preventDefault(); el.click(); } });
+  let queued = false; const later = () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; fix(); }); };
+  const start = () => { fix(); new MutationObserver(later).observe(document.body, { childList: true, subtree: true }); };
+  if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
+})();

@@ -19,6 +19,9 @@ function validateDebts(debts) {
     if (d.apr != null && (d.apr < 0 || d.apr > 100)) { q({ field: 'apr', q: `${d.name}: an APR of ${d.apr}% looks wrong. Please check the statement.` }); bad = true; }
     if (d.minPayment == null || !(d.minPayment > 0)) { q({ field: 'minPayment', q: `What is the minimum payment on ${d.name}?` }); bad = true; }
     if (d.promoApr != null && !d.promoEnds) { q({ field: 'promoEnds', q: `${d.name} has a promotional APR - when does it expire?` }); bad = true; }
+    // deferred interest: if the balance is not gone when the promotion ends, ALL interest since the purchase is charged at once.
+    // Without the amount already built up (it is on the statement) any payoff comparison would be fiction, so it is blocked.
+    if (d.promoType === 'deferred' && !(d.deferredAccrued >= 0)) { q({ field: 'deferredAccrued', q: `${d.name} has a deferred-interest promotion. How much interest has built up so far? It is on the statement ("deferred interest" or "accrued interest").` }); bad = true; }
     if (!bad && d.apr == null) { q({ field: 'apr', q: `What is the APR on ${d.name}? Without it I can pay its minimum but cannot optimize it.` }); fixedOnly.push(d); continue; }
     if (!bad && d.balance > 0 && d.minPayment < d.balance * d.apr / 1200 - 0.005) q({ field: 'minPayment', q: `${d.name}: the minimum ($${d.minPayment}) is less than one month of interest ($${r2(d.balance * d.apr / 1200)}). Is the balance, APR or minimum right?` });
     if (!bad) ready.push(d);
@@ -59,6 +62,10 @@ function simulate(debts, budget, strategy = 'avalanche', opts = {}) {
   while (ds.some(d => d.bal > 0.005) && m < max) {
     m++; const ym = ymAdd(start, m); let pool = debtBudget; const pays = {}; let mi = 0;
     for (const d of ds) if (d.bal > 0.005) {
+      if (d.promoType === 'deferred' && d.promoApr != null && d.promoEnds && !d._deferDone) {
+        if (ym + '-01' < d.promoEnds) d._defer = (d._defer ?? d.deferredAccrued ?? 0) + d.bal * (d.apr ?? 0) / 1200; // builds up quietly during the promotion
+        else { const x = d._defer ?? d.deferredAccrued ?? 0; d.bal += x; d.interest += x; mi += x; totI += x; d._deferDone = true; } // charged at once when it ends with a balance left
+      }
       d._apr = aprAt(d, ym); const i = d.bal * d._apr / 1200; d.bal += i; d.interest += i; mi += i; totI += i;
       if (d.annualFee && m % 12 === 0) { d.bal += d.annualFee; d.fees += d.annualFee; totF += d.annualFee; }
     }
@@ -72,7 +79,7 @@ function simulate(debts, budget, strategy = 'avalanche', opts = {}) {
   const perDebt = Object.fromEntries(ds.map(d => [d.name, { payoffMonth: d.payoff, payoffDate: d.payoff ? label(ymAdd(start, d.payoff)) : null, interest: r2(d.interest), fees: r2(d.fees), paid: r2(d.paid) }]));
   return { feasible: !stalled, stalled, strategy, months: m, debtFreeDate: stalled ? null : label(ymAdd(start, m)), totalInterest: r2(totI), totalFees: r2(totF), totalPaid: r2(totP), principal: r2(sum(v.ready.map(d => d.balance))), firstPayoffMonth: first, firstPayoffDate: first ? label(ymAdd(start, first)) : null, perDebt, series, interestSeries: intSeries, schedule: sched, released, extraPerMonth: r2(extra0), fixedMinimumsOutsideEngine: fixedMin, issues: v.questions, assumptions: ASSUMPTIONS, order: priorityOrder(debts, strategy, { startYM: start, budget, custom: opts.custom }) };
 }
-const ASSUMPTIONS = ['Interest compounds monthly at APR/12 and accrues before each payment.', 'Payments are made once a month; minimums stay constant.', 'Annual fees are added every 12th month from today.', 'Promotional APRs apply until their end date, then the regular APR.', 'No new purchases on these accounts.'];
+const ASSUMPTIONS = ['Projections use APR/12 each month for every debt (an estimate for daily-interest loans).', 'Deferred-interest promotions add all built-up interest at once if a balance remains when they end.', 'Payments are made once a month; minimums stay constant.', 'Annual fees are added every 12th month from today.', 'Promotional APRs apply until their end date, then the regular APR.', 'No new purchases on these accounts.'];
 
 function compareAll(debts, budget, opts = {}) {
   const strategies = (opts.strategies || ['avalanche', 'snowball', 'hybrid', 'cashflow']).concat(opts.custom ? ['custom'] : []);
@@ -140,4 +147,13 @@ function paydayImpact(debts, strategy, baseBudget, perCheckExtra, checksPerYear,
   if (!without.feasible || !withX.feasible) return null;
   return { monthlyExtra, targetDebt: withX.order[0] || null, dateBefore: without.debtFreeDate, dateAfter: withX.debtFreeDate, monthsSaved: without.months - withX.months, interestSaved: r2(without.totalInterest - withX.totalInterest) };
 }
-module.exports = { simulate, compareAll, scenarios, promoAlerts, balanceTransfer, utilizationOpportunities, paydayImpact, validateDebts, priorityOrder, STRATS, label, ymAdd };
+// Interest since a balance was last known, by the method this debt actually uses. Never assumed: unknown method or date -> no interest added, and said so.
+function accruedInterest({ balance, apr, method, from, to }) {
+  if (apr == null) return { interest: 0, method: null, note: 'APR unknown, so no interest was added.' };
+  if (!from) return { interest: 0, method, note: 'I do not know the date of the balance you entered, so no interest was added - the real balance is probably a little higher.' };
+  const days = Math.max(0, Math.round((Date.parse(to) - Date.parse(from)) / 864e5));
+  if (method === 'daily') { const x = r2(balance * apr / 100 * days / 365); return { interest: x, method, note: `$${x.toFixed(2)} interest for ${days} days (APR/365 per day) was added.` }; }
+  if (method === 'monthly') { const [fy, fm, fd] = from.split('-').map(Number), [ty, tm, td] = to.split('-').map(Number); const lastDay = new Date(Date.UTC(ty, tm, 0)).getUTCDate(); const months = Math.max(0, (ty - fy) * 12 + (tm - fm) - (td < Math.min(fd, lastDay) ? 1 : 0)); const x = r2(balance * (Math.pow(1 + apr / 1200, months) - 1)); return { interest: x, method, note: `$${x.toFixed(2)} interest for ${months} whole month${months === 1 ? '' : 's'} (APR/12 per month) was added.` }; }
+  return { interest: 0, method: null, note: 'I do not know how this lender charges interest (monthly or daily), so no interest was added - the real balance is probably a little higher. Set it on the debt to fix this.' };
+}
+module.exports = { accruedInterest, simulate, compareAll, scenarios, promoAlerts, balanceTransfer, utilizationOpportunities, paydayImpact, validateDebts, priorityOrder, STRATS, label, ymAdd };

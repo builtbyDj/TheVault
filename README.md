@@ -1,14 +1,14 @@
 # The Vault
 
-An upload-first personal finance app with a game layer. No bank login and no money movement. Deterministic, tested engines do the math; AI (optional) only explains it.
+An upload-first personal finance app with a game layer. No bank login and no money movement. Deterministic, tested engines do all the math. AI features are switched off (owner decision).
 
 **New user? Read [START-HERE.md](START-HERE.md).**
 
 ## Two editions, one codebase
 
-| | Computer edition | Browser edition |
+| | Computer (server) edition - **switched off** | Browser edition |
 |---|---|---|
-| Run | `npm start` → http://127.0.0.1:3000 | `npm run build:web` → `dist/` (GitHub Pages) and `dist/the-vault.html` (single file, opens from disk) |
+| Run | `npm start` refuses to start: it keeps records unencrypted. `VAULT_ALLOW_PLAINTEXT_SERVER=1 npm start` exists only to move old data out | `npm run build:web` → `dist/` (GitHub Pages) and `dist/the-vault.html` (single file, opens from disk) |
 | Engine | `src/server.js` on Node 22.5+ (`node:sqlite`) | the same `src/server.js` bundled into the page, on sql.js |
 | Storage | `vault.sqlite`; uploaded documents AES-256-GCM encrypted | one SQLite database per person, **fully encrypted** (AES-GCM, PBKDF2-SHA256 310k) in IndexedDB |
 | PDFs | `pdftotext` (poppler) | pdf.js, rebuilt into the same column layout |
@@ -19,8 +19,8 @@ An upload-first personal finance app with a game layer. No bank login and no mon
 
 ## Commands
 
-    npm test            # 141 tests: engines, any-bank statements, CSV, API, isolation, encryption, game layer, import/export
-    npm start           # computer edition
+    npm test            # 196 tests: engines, any-bank statements, CSV, card statements, API, isolation, encryption, game layer, import/export, Phase 0 repairs
+    node scripts/start-local.js   # builds if needed, then serves the encrypted browser edition at http://127.0.0.1:8080 (what start.command / start.bat run)
     npm run seed        # demo login demo@vault.local / vault-demo-1234 (synthetic data)
     npm ci && npm run build:web && npm run serve:web   # browser edition at http://127.0.0.1:8080
     npm run fixtures    # regenerate the synthetic statements in fixtures/
@@ -43,7 +43,9 @@ An upload-first personal finance app with a game layer. No bank login and no mon
 ## Privacy rules in code
 
 - Real statements never go in git. `fixtures/` is synthetic; put your own in `private-fixtures/` (git-ignored) to run `test/private-fixtures.test.js` against them.
-- Per-user AI keys are stored as `ai_key_secret` and are never returned by `/api/state`, written to snapshots, or exported.
+- AI is off (`AI_ENABLED=false` in `src/server.js`). If ever switched on: per-user keys are stored as `ai_key_secret` and never returned by `/api/state`, written to snapshots, or exported; calls are rate limited (20/hour) and time out after 30 seconds; statement extraction needs explicit consent.
+- Never store or show full account numbers: last 4 only.
+- Stored original files can be deleted (Me > Privacy) while the saved transactions stay.
 - XP never rewards spending or borrowing; missing a week costs nothing; no random rewards.
 
 Not financial, tax, legal or investment advice.

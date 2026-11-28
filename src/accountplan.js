@@ -13,13 +13,17 @@ const r2 = n => Math.round(n * 100) / 100;
  * paycheck alone can't. An overdrawn balance stays negative (it has to be refilled first). A balance dated on or after
  * payday already contains that paycheck, so the paycheck is not added again.
  */
-const MUST = ['bill', 'min', 'essential'];
+const MUST = ['bill', 'min', 'essential', 'sinking', 'arrears'];
 function perAccount(plan, { accounts, lineAccount, deposit, splits = [], useStart = true }) {
   const dep = accounts.find(a => a.id === deposit) ? deposit : (accounts[0] || {}).id;
   const rows = accounts.map(a => {
-    const counted = useStart && a.balance != null; const inBalance = !!(counted && a.id === dep && a.balanceDate && a.balanceDate >= plan.payDate);
+    // Does this balance already contain this paycheck? Later date: yes. Statement through payday: yes (it covers the whole day).
+    // A balance you typed ON payday: only you know - until you say, the paycheck is NOT added (never overstate cash).
+    const counted = useStart && a.balance != null; const isDep = a.id === dep; const sameDay = counted && isDep && a.balanceDate === plan.payDate;
+    const typed = a.source !== 'statement'; const inBalance = !!(counted && isDep && a.balanceDate && (a.balanceDate > plan.payDate || (sameDay && (!typed || a.balance_includes_pay === 'yes'))));
+    const unsure = sameDay && typed && a.balance_includes_pay !== 'yes' && a.balance_includes_pay !== 'no';
     return { id: a.id, name: a.name, start: counted ? r2(a.balance) : 0, startProv: useStart ? (a.balance != null ? a.balanceProv : 'missing') : 'not counted', startDate: useStart ? a.balanceDate : null, overdrawn: counted && a.balance < 0,
-      income: a.id === dep && !inBalance ? plan.income : 0, incomeInBalance: inBalance, lines: [], obligations: 0, moveIn: 0, moveOut: 0 };
+      income: isDep && !inBalance && !unsure ? plan.income : 0, incomeInBalance: inBalance, paycheckUnconfirmed: unsure, lines: [], obligations: 0, moveIn: 0, moveOut: 0 };
   });
   const by = id => rows.find(r => r.id === id); const unassigned = [];
   for (const l of plan.lines) { const amt = MUST.includes(l.kind) ? r2(Math.max(l.amount || 0, l.needed ?? 0)) : l.amount; if (!(amt > 0)) continue; const id = lineAccount(l); const row = by(id) || by(dep); row.lines.push({ name: l.name, amount: amt, fromPaycheck: l.amount, due: l.due || null, kind: l.kind, assumed: !by(id) }); if (!by(id)) unassigned.push(l.name); row.obligations = r2(row.obligations + amt); }
@@ -41,6 +45,7 @@ function perAccount(plan, { accounts, lineAccount, deposit, splits = [], useStar
   const text = [];
   for (const r of rows.filter(x => x.overdrawn)) text.push(`${r.name} is overdrawn by ${money(-r.start)}. Refill it first - overdraft fees cost more than anything else here.`);
   for (const r of rows.filter(x => x.incomeInBalance)) text.push(`Your ${r.name} balance from ${r.startDate} already includes this paycheck, so I did not add it again.`);
+  for (const r of rows.filter(x => x.paycheckUnconfirmed)) text.push(`I don't know yet whether the ${r.name} balance you entered today already includes today's ${money(plan.income)} paycheck, so I have not counted the paycheck. Answer the question on the Questions screen and this updates.`);
   for (const m of moves) text.push(`Move ${money(m.amount)} from ${m.fromName} to ${m.toName} by ${m.by}${m.for.length ? ` so ${m.for.join(', ')} can clear` : ''}.${m.partial ? ' (This is all that can move without leaving another account short.)' : ''}`);
   if (shortfall > 0.005) text.push(`Across all your accounts you are ${money(shortfall)} short for this paycheck. I won't plan a move that leaves another account unable to pay its own bills.`);
   return { accounts: rows, moves, shortfall, combined, unassigned, deposit: dep, text };

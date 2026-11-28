@@ -36,9 +36,11 @@ In the app, go to **Me > Privacy, backup & account > Download the-vault.html**. 
 1. Install Node.js 22.13 or newer from https://nodejs.org (the LTS download; accept the defaults).
 2. Download this project (on GitHub: **Code > Download ZIP**) and unzip it.
 3. Mac: double-click `start.command` (the first time, right-click it and choose **Open**). Windows: double-click `start.bat`.
-4. Your browser opens at http://127.0.0.1:3000.
+4. The first time, it downloads the build tools (needs internet once) and builds the app. Then open http://127.0.0.1:8080.
 
-Your data is stored in `vault.sqlite` in that folder. Back it up by copying the file, or use the encrypted backup button. The backup file works in both options, so you can move between them.
+This runs the same encrypted edition as Options A and B: your data stays in that browser, encrypted with your password. Use the encrypted backup button to keep a copy or move between options.
+
+Used the older computer version (a `vault.sqlite` file)? That version kept records unencrypted, so it no longer starts by itself. To move your data out once: run `VAULT_ALLOW_PLAINTEXT_SERVER=1 npm start` in the folder (Windows: `set VAULT_ALLOW_PLAINTEXT_SERVER=1` then `npm start`), open http://127.0.0.1:3000, download the encrypted backup (Me > Privacy), stop it, then restore that file in the encrypted edition and delete `vault.sqlite`.
 
 ## Your first 15 minutes
 
@@ -98,9 +100,9 @@ Many people pay some bills from one card and others from a second account, and m
 
 Each person taps **Add person** and gets their own password, avatar and fully separate data. Tap **Me > Privacy > Switch person** to change who is signed in. To keep your name off the "Who's checking in?" screen, tick **Hide me**.
 
-## Optional: AI explanations
+## AI explanations: switched off
 
-The coach answers common questions with your real numbers and needs no AI. To have Claude also explain in plain words, paste your own Anthropic API key in **Me > Privacy > AI key**. The numbers still always come from the built-in calculators. On a computer you can set `ANTHROPIC_API_KEY` before starting instead.
+The coach answers common questions with your real numbers and needs no AI. AI explanations are switched off until their answers are checked against the app's own numbers.
 
 ---
 The Vault is a calculator and planner. It is not financial, tax, legal or investment advice.

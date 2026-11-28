@@ -18,9 +18,12 @@ test('add a month: preview saves nothing, flags duplicates, commit adds only wha
   assert.equal(again.transactions.filter(t => t.duplicate).length, 77); assert.equal(again.transactions.filter(t => !t.duplicate).length, 1, 'the row you skipped is still new');
   assert.ok(again.transactions.filter(t => /kroger/i.test(t.description)).every(t => t.category === 'Food'), 'remembered rule applies on the next import');
 });
-test('preview of a card statement returns the review card instead of transactions', async () => {
+test('a card statement with rows previews as card transactions (a liability ledger) and still offers its APR/minimum for review', async () => {
+  // Changed in Phase 0 (audit defect 5): this used to assert kind 'extraction' - i.e. card purchases were never imported, which hid real spending.
   const card = 'Capital One\nPayment Due Date: 11/12/2026\nNew Balance: $1,840.22\nMinimum Payment Due: $55.00\nPurchase Annual Percentage Rate (APR) 29.99%\nCredit Limit: $2,500.00\n10/02 AMAZON MKTPL 25.99\n';
-  const r = (await call('/api/import/preview', 'POST', { text: card })).json; assert.equal(r.kind, 'extraction'); assert.equal(r.extraction.fields.apr.value, 29.99);
+  const r = (await call('/api/import/preview', 'POST', { text: card })).json; assert.equal(r.kind, 'transactions'); assert.equal(r.format, 'card'); assert.equal(r.transactions[0].amount, -25.99); assert.equal(r.extraction.fields.apr.value, 29.99);
+  const noRows = 'Capital One\nPayment Due Date: 11/12/2026\nNew Balance: $1,840.22\nMinimum Payment Due: $55.00\nPurchase Annual Percentage Rate (APR) 29.99%\n';
+  assert.equal((await call('/api/import/preview', 'POST', { text: noRows })).json.kind, 'extraction', 'no rows: review card only');
 });
 test('CSV preview reports its columns and accepts a manual column map', async () => {
   const csv = 'When,What,How much\n2026-05-01,Bakery,-5.00\n';

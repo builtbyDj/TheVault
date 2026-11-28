@@ -141,7 +141,7 @@ function derivedAwards(s) {
   for (const step of s.onboarding || []) if (step.done) add('setup:' + step.key, 60, 0, `Setup: ${step.label}`);
   if ((s.onboarding || []).length && s.onboarding.every(x => x.done)) add('setup:all', 200, 2, 'Finished setting up your Vault');
   for (const d of s.debtRows || []) if (d.apr != null) add('apr:' + d.id, 30, 0, `Found the APR for ${d.name}`);
-  for (const a of s.achievements || []) if (a.earned) add('ach:' + a.key, 150, 1, `Achievement: ${a.label}`);
+  for (const a of s.achievements || []) if (a.earned) add('ach:' + a.key, 150, 1, `Achievement: ${a.label}${a.basis === 'self-reported' ? ' (from numbers you entered)' : ''}`);
   for (const b of s.bosses || []) if (b.defeated) add('boss:' + b.id, 500, 3, `Defeated ${b.name}`);
   for (const g of s.goals || []) if (g.target > 0 && g.saved >= g.target) add('goal:' + g.id, 250, 2, `Filled the ${g.name} bucket`);
   const paid = Math.floor(Math.max(0, s.debtPaidDown || 0) / 100); for (let i = 1; i <= Math.min(paid, 500); i++) add('paydown:' + i, 50, i % 5 === 0 ? 1 : 0, `Paid debt down another $100 (total $${i * 100})`);

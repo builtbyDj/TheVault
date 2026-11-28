@@ -44,6 +44,7 @@ function threeScenarios(ctx, userScen = {}, currentSaveMonthly = 0, approvedExtr
 // ---- next best move ---------------------------------------------------------
 function nextBestMove(c) {
   const dollars = money; const ps = c.payday;
+  if (!(c.flowShortfall > 0) && c.nextCashShort > 0) return { id: 'cover_next', title: 'Cover your next paycheck', amount: c.nextCashShort, what: `Counting the money already in your accounts, your next paycheck is ${dollars(c.nextCashShort)} short of what is due.`, why: 'Bills and minimums come before anything optional. See Payday for the per-account steps.', term: 'cash_flow' };
   if (c.flowShortfall > 0) return { id: 'close_gap', title: 'Close the monthly gap', amount: c.flowShortfall, what: `Your plan is short ${dollars(c.flowShortfall)} a month.`, why: 'Optimizing cannot fix a gap this size; income has to rise or a big fixed cost has to change.', term: 'Cash flow = money in minus money out. Negative cash flow means you borrow or skip bills to make up the difference.', ifFollow: 'Even closing half the gap stops new debt and late fees from building.', ifNot: 'The gap gets filled by overdrafts, late fees or new debt, which cost more.', goal: 'Stability', learn: ['cash_flow'] };
   if (c.missing.length) return { id: 'fill_data', title: 'Finish your profile', amount: null, what: c.missing[0], why: 'Without it, parts of the plan stay switched off rather than guessed.', term: 'Verified numbers beat estimates; I mark what I am unsure about.', ifFollow: 'Unlocks the payoff plan and payday budget.', ifNot: 'You get less personal advice.', goal: 'Accuracy', learn: [] };
   if (c.saved < 1000) { const per = ps?.emergencyPerCheck ?? r2(Math.min(50, Math.max(0, c.surplus || 0) / 2)); return { id: 'starter_fund', title: 'Build a $1,000 starter fund', amount: per, what: `Move ${dollars(per)} from each paycheck to savings until you reach $1,000 (you have ${dollars(c.saved)}).`, why: 'One surprise bill (car repair, medical) without cash usually becomes card debt at 25%+ interest.', term: 'An emergency fund is cash set aside only for unexpected costs.', ifFollow: per > 0 ? `About ${Math.ceil((1000 - c.saved) / Math.max(per, 1))} paychecks to $1,000.` : 'You are covered for small surprises.', ifNot: 'The next surprise is likely to land on a credit card.', goal: 'Emergency fund', learn: ['emergency_fund'] }; }
@@ -74,14 +75,16 @@ const SAVINGS_NOTE = 'I cannot look up live rates. Enter offers from the bank\'s
 // ---- achievements ------------------------------------------------------------
 const ACH = [['save100', 'First $100 saved'], ['save500', 'First $500 saved'], ['save1000', 'First $1,000 saved'], ['first_debt', 'First debt eliminated'], ['within_budget', 'First month within budget'], ['track30', '30 days of tracking'], ['full_match', 'Full employer match'], ['side_profit', 'First profitable side-income month'], ['save3mo', 'Three months of growing savings']];
 function achievements(c) {
-  // savings = what you have saved (buckets are labels on that same money, never counted twice)
-  const earned = {}; const tot = c.saved;
+  // savings = what you have saved (buckets are labels on that same money, never counted twice). From your statements when a
+  // savings account has one ('verified'); otherwise the number you typed ('self-reported') - and the badge says which.
+  const earned = {}; const tot = c.savingsVerified != null ? c.savingsVerified : c.saved; const sBasis = c.savingsVerified != null ? 'verified' : 'self-reported';
   if (tot >= 100) earned.save100 = 1; if (tot >= 500) earned.save500 = 1; if (tot >= 1000) earned.save1000 = 1;
   if (c.debts.some(d => d.balance === 0)) earned.first_debt = 1; // a balance actually reaching zero - deleting a debt earns nothing
   if ((c.monthlyNets || []).some(n => n >= 0)) earned.within_budget = 1; if (c.trackedDays >= 30) earned.track30 = 1;
   if (c.retirement && c.retirement.matchCapturedPct >= 100 && c.retirement.matchCapPct > 0) earned.full_match = 1; if (c.streams && c.streams.some(s => s.netProfit > 0)) earned.side_profit = 1;
   const m = c.monthlySavings || []; for (let i = 2; i < m.length; i++) if (m[i] > m[i - 1] && m[i - 1] > m[i - 2]) { earned.save3mo = 1; break; }
-  return ACH.map(([key, label]) => ({ key, label, earned: !!earned[key] }));
+  const zero = c.debts.find(d => d.balance === 0); const basis = { save100: sBasis, save500: sBasis, save1000: sBasis, first_debt: zero ? (zero.prov_balance === 'verified' ? 'verified' : 'self-reported') : null, within_budget: 'verified', track30: 'verified', save3mo: 'self-reported', full_match: 'self-reported', side_profit: 'self-reported' };
+  return ACH.map(([key, label]) => ({ key, label, earned: !!earned[key], basis: earned[key] ? basis[key] || 'self-reported' : null }));
 }
 // ---- challenges ------------------------------------------------------------
 const CHALLENGES = { spend7: { label: 'Seven-day spending awareness', desc: 'Upload or confirm spending for 7 different days.' }, emergency100: { label: '$100 emergency fund challenge', desc: 'Add $100 to your savings from today.' }, debt_reduce: { label: 'Debt reduction challenge', desc: 'Lower your total debt by your target.' }, weekly_checkin: { label: 'Weekly check-in', desc: 'Review your briefing and confirm your paycheck plan.' } };

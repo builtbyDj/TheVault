@@ -1,0 +1,23 @@
+{
+ "xpBefore": 170,
+ "afterDeletingADebt": {
+  "xp": 170,
+  "recent": [
+   "Found the APR for Card A",
+   "Found the APR for Card B",
+   "Setup: Add your debts with APR, minimum and due day",
+   "Opened your Vault"
+  ]
+ },
+ "afterTypingSavings500AndBucket600": {
+  "xp": 780,
+  "recent": [
+   "Achievement: First $100 saved (from numbers you entered)",
+   "Achievement: First $500 saved (from numbers you entered)",
+   "Found the APR for Card A",
+   "Found the APR for Card B",
+   "Saved another $100 (total $100)",
+   "Saved another $100 (total $200)"
+  ]
+ }
+}

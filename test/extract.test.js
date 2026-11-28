@@ -11,6 +11,9 @@ test('paystub net pay, date and frequency guess', async () => {
 });
 test('LLM output is dropped if the number is not in the document (anti-hallucination)', async () => {
   const fake = async () => ({ json: async () => ({ content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: '{"balance": 9999.99, "apr": 29.99, "min_payment": 125}' }] }) });
-  const r = await X.extractDocument(card.replace('New Balance: $4,012.55', 'Balance forthcoming'), { key: 'k', fetchFn: fake }); assert.equal(r.fields.balance, undefined); assert.ok(r.dropped.includes('balance')); assert.equal(r.fields.apr.value, 29.99);
+  // Changed in Phase 0 (audit defect 19): a document only goes to a model with explicit consent for that upload.
+  let sent = 0; const counting = async (...x) => { sent++; return fake(...x); };
+  await X.extractDocument(card, { key: 'k', fetchFn: counting }); assert.equal(sent, 0, 'no consent -> nothing sent');
+  const r = await X.extractDocument(card.replace('New Balance: $4,012.55', 'Balance forthcoming'), { key: 'k', consent: true, fetchFn: fake }); assert.equal(r.fields.balance, undefined); assert.ok(r.dropped.includes('balance')); assert.equal(r.fields.apr.value, 29.99);
 });
 test('unknown document is not guessed', async () => { const r = await X.extractDocument('Dear customer, welcome!'); assert.equal(r.type, 'unknown'); assert.deepEqual(r.fields, {}); });

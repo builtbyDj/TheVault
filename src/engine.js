@@ -74,7 +74,7 @@ function utilization(cards) {
 }
 
 // ---- Spending analysis -------------------------------------------------------
-function categoryTotals(txs) { const c = {}; for (const t of txs) if (t.amount < 0 && !['Savings transfer', 'Refund'].includes(t.category)) c[t.category] = r2((c[t.category] || 0) - t.amount); return c; }
+function categoryTotals(txs) { const c = {}; for (const t of txs) if (t.amount < 0 && !['Savings transfer', 'Refund', 'Cash advance', 'Card payment'].includes(t.category)) c[t.category] = r2((c[t.category] || 0) - t.amount); return c; }
 function sevenDayAssessment(txs, asOf) {
   const end = new Date(asOf + 'T00:00:00Z'), start = new Date(end); start.setUTCDate(start.getUTCDate() - 6);
   const inWin = txs.filter(t => { const d = new Date(t.date + 'T00:00:00Z'); return d >= start && d <= end; });

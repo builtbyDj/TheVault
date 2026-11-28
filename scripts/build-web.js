@@ -22,8 +22,15 @@ const shim = f => path.join(root, 'web', 'shims', f);
   for (const f of fs.readdirSync(path.join(nm, 'tesseract.js-core')).filter(f => /lstm\.wasm\.js$/.test(f))) fs.copyFileSync(path.join(nm, 'tesseract.js-core', f), path.join(dist, 'ocr', f));
   fs.copyFileSync(path.join(nm, '@tesseract.js-data', 'eng', '4.0.0_best_int', 'eng.traineddata.gz'), path.join(dist, 'ocr', 'eng.traineddata.gz'));
   let html = fs.readFileSync(path.join(root, 'public', 'index.html'), 'utf8');
+  // version stamp: which commit this build came from (shown in Me > Privacy, and in version.json for checking what is live)
+  let commit = 'unknown'; try { commit = require('child_process').execSync('git rev-parse --short HEAD', { cwd: root }).toString().trim(); } catch {}
+  const VERSION = { commit, built: new Date().toISOString().slice(0, 10) };
+  html = html.replace('<script>', () => `<script>window.VAULT_VERSION=${JSON.stringify(VERSION)}</script><script>`);
   html = html.replace('<script>', '<script>window.VAULT_OCR="ocr/"</script><script src="vault-local.js"></script><script src="vault-pdf.js"></script><script>');
-  fs.writeFileSync(path.join(dist, 'index.html'), html);
+  // the hosted copy gets a Content-Security-Policy (GitHub Pages cannot send headers); nothing loads from other sites
+  const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'";
+  fs.writeFileSync(path.join(dist, 'index.html'), html.replace('<head>', () => `<head><meta http-equiv="Content-Security-Policy" content="${CSP}"><meta name="referrer" content="no-referrer">`));
+  fs.writeFileSync(path.join(dist, 'version.json'), JSON.stringify(VERSION));
   // Service worker: cache the whole app so it opens offline. Version = hash of the files.
   const files = fs.readdirSync(dist).filter(f => f !== 'sw.js' && f !== 'vendor' && f !== 'ocr' && f !== 'pigs').concat(fs.readdirSync(path.join(dist, 'vendor')).map(f => 'vendor/' + f)).concat(fs.existsSync(path.join(dist, 'pigs')) ? fs.readdirSync(path.join(dist, 'pigs')).map(f => 'pigs/' + f) : []);
   const h = crypto.createHash('sha256'); for (const f of files) h.update(fs.readFileSync(path.join(dist, f))); const ver = h.digest('hex').slice(0, 12);
@@ -36,7 +43,7 @@ self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.me
   // Single-file edition: everything inlined so it opens by double-click (file://) with no server and no internet.
   // Screenshot reading (OCR) is the one part it downloads when first used; PDFs, CSV and everything else work offline.
   const b64 = f => fs.readFileSync(f).toString('base64'); const js = f => fs.readFileSync(path.join(dist, f), 'utf8').replace(/<\/script/gi, '<\\/script');
-  let one = fs.readFileSync(path.join(dist, 'index.html'), 'utf8')
+  let one = fs.readFileSync(path.join(dist, 'index.html'), 'utf8').replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, '')
     .replace('<link rel="stylesheet" href="vault.css">', () => `<style>${fs.readFileSync(path.join(dist, 'vault.css'), 'utf8')}</style>`)
     .replace('<link rel="stylesheet" href="noir.css">', () => `<style>${fs.readFileSync(path.join(dist, 'noir.css'), 'utf8')}</style>`)
     .replace('<link rel="manifest" href="manifest.webmanifest">', '').replace('<link rel="apple-touch-icon" href="icon-180.png">', '')

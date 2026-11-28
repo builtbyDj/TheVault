@@ -48,7 +48,7 @@ function scoreQuiz(answers) {
   return { scores, overall, level, focus: weak, message: overall == null ? 'Answer a few questions to personalize your lessons.' : `There are no wrong answers here - this just tells me where to start.${weak.length ? ' We will begin with ' + weak.join(', ') + '.' : ' You have a strong base.'}` };
 }
 // ---- deterministic coach -----------------------------------------------------
-function coach(q, c) {
+function coachCore(q, c) {
   const t = String(q || '').toLowerCase(); const out = (answer, extra = {}) => ({ answer, ...extra });
   const mAmt = t.match(/\$?\s*(\d[\d,]*(?:\.\d+)?)/); const amt = mAmt ? Number(mAmt[1].replace(/,/g, '')) : null;
   const stale = c.dataAgeDays != null && c.dataAgeDays > 45 ? ` Note: your newest statement ends ${c.lastTxDate} (${c.dataAgeDays} days ago), so this may be out of date - add your latest month for a current answer.` : '';
@@ -68,7 +68,7 @@ function coach(q, c) {
   if (/(save|savings).*(or|vs).*(pay|credit|debt)|(pay|debt).*(or).*(save)/.test(t)) { const hi = c.debts.filter(d => (d.apr ?? 0) >= 15 && d.balance > 0).sort((a, b) => b.apr - a.apr)[0]; return out(c.saved < 1000 ? `Start with a $1,000 starter fund (you have ${money(c.saved)}), then attack debt. Without a cushion, one surprise puts you back on the card.` : hi ? `With at least $1,000 saved, pay down ${hi.name} (${hi.apr}% APR) before growing savings past 3 months - the guaranteed interest saved beats savings rates.` : 'You have no high-interest debt, so grow savings.', { learn: ['emergency_fund', 'apr'] }); }
   if (/debt.?free|how long.*(debt|pay)|when.*(paid off|debt)/.test(t)) return out(c.debtFree ? `At your current payments you are debt-free ${c.debtFree.date}, paying about ${money(c.debtFree.interest)} in interest. ${c.debtFree.betterNote || ''}` : 'I need each debt\'s APR, balance and minimum to calculate that. Add them on the Plan tab.', { learn: ['avalanche'] });
   if (/broke before payday|run out|always broke|no money/.test(t)) return out((c.spending ? `${c.spending.spendingWithin2DaysOfPayday}% of your spending lands within 2 days of payday, and your largest outflow categories are ${Object.entries(c.spending.byCategoryMonthly).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${k} (${money(v)}/mo)`).join(', ')}. ${c.surplus != null && c.surplus < 0 ? `Your plan is also short ${money(-c.surplus)} a month, which is the real reason.` : 'Splitting each paycheck by what is due before the next one (see Payday) usually fixes this.'}` : 'Upload a few statements and I can show where it goes.') + (c.spending ? stale : ''), { learn: ['cash_flow'] });
-  if (/retire|401|match|ira/.test(t)) return out(c.retirement && !c.retirement.needs ? `You contribute ${c.retirement.contribPct}% and your employer matches up to ${c.retirement.matchCapPct}%. ${c.retirement.unusedMatchYear > 0 ? `You may be leaving ${money(c.retirement.unusedMatchYear)} a year unclaimed (about ${money(c.retirement.extraPerMonthForMatch)}/month more from you). ${c.retirement.safeToIncrease ? '' : 'But cover essential bills first.'}` : 'You are capturing your full match.'}` : 'Tell me your salary, your contribution %, and your employer match on the Future tab and I will calculate it.', { learn: ['employer_match'] });
+  if (/retire|401|match|ira/.test(t)) return out(c.retirement && !c.retirement.needs ? `You contribute ${c.retirement.contribPct}% and your employer matches up to ${c.retirement.matchCapPct}%. ${c.retirement.unusedMatchYear > 0 ? `You may be leaving ${money(c.retirement.unusedMatchYear)} a year unclaimed (about ${money(c.retirement.extraPerMonthForMatch)}/month more from you). ${c.retirement.safeToIncrease && !(c.flowShortfall > 0) ? '' : 'But cover essential bills first.'}` : 'You are capturing your full match.'}` : 'Tell me your salary, your contribution %, and your employer match on the Future tab and I will calculate it.', { learn: ['employer_match'] });
   if (/move|apartment|rent/.test(t)) return out(`To judge whether you can afford to move I need the new rent, the deposit, and moving costs. For reference your monthly surplus is ${c.surplus != null ? money(c.surplus) : 'unknown'} and you have ${money(c.saved)} saved. A move typically needs a deposit plus first month, so I would want that saved without touching your starter fund.`, { learn: ['cash_flow'] });
   if (/business|startup|start a/.test(t)) return out(`Before starting a business, the numbers to check: ${c.emergencyMonths >= 3 ? 'you have 3+ months of cushion' : `you have ${c.emergencyMonths} months of cushion (3 is safer)`}, ${c.debts.some(d => (d.apr ?? 0) >= 15) ? 'you carry high-interest debt that keeps costing you' : 'no high-interest debt'}, and you need startup costs and expected revenue. Try it as a side income stream first and log it on Insights to see real profit and hours.`, { learn: ['income_diversification', 'taxes'] });
   if (/credit score|utilization/.test(t)) return out(c.util ? `You are using ${c.util.overall}% of your limits. Lower is generally better; ${money(c.utilGap || 0)} of paydown reaches 30%. Paying before the statement closing date can lower the reported balance. No exact score change can be promised.` : 'Add credit limits on the Plan tab and I can calculate utilization.', { learn: ['utilization', 'credit_score'] });
@@ -77,4 +77,21 @@ function coach(q, c) {
   if (!general) return out(`I can't answer that one${/tax|irs|legal|lawyer|sue|court/.test(t) ? ' - taxes and legal questions need a tax professional or the official source (irs.gov, your state)' : ''}. I can help with: an extra amount of money, which debt to pay first, when you'll be debt-free, why money runs out before payday, retirement match, credit utilization, or saving vs. paying a card.${c.nextMove ? ` Right now your best move is: ${c.nextMove.title}.` : ''}`, { next: c.nextMove ? c.nextMove.title : null });
   return out(c.nextMove ? `The single best move right now: ${c.nextMove.title}. ${c.nextMove.what} Why: ${c.nextMove.why}` : 'Ask me things like "I have an extra $200", "how long until I am debt-free?", "why am I always broke before payday?", "am I contributing enough to retirement?", or "save or pay the card?".', { next: c.nextMove ? c.nextMove.title : null });
 }
-module.exports = { LESSONS, lessons, QUIZ, quizPublic, scoreQuiz, coach };
+// Which kind of question this is (same order as coachCore), so the shared safety policy can guard the answer.
+function intentOf(q, c) {
+  const t = String(q || '').toLowerCase(); const amt = /\$?\s*(\d[\d,]*(?:\.\d+)?)/.test(t);
+  if (/which (card|debt|loan).*(first|pay)|pay .*first|what.*(card|debt).*first/.test(t) && c.debts.length) return 'which';
+  if (/extra|spare|left ?over|windfall|bonus|tax refund/.test(t) && amt) return 'windfall';
+  if (/(save|savings).*(or|vs).*(pay|credit|debt)|(pay|debt).*(or).*(save)/.test(t)) return 'saveorpay';
+  if (/debt.?free|how long.*(debt|pay)|when.*(paid off|debt)/.test(t)) return 'debtfree';
+  if (/broke before payday|run out|always broke|no money/.test(t)) return 'broke';
+  if (/retire|401|match|ira/.test(t)) return 'retire';
+  if (/move|apartment|rent/.test(t)) return 'move';
+  if (/business|startup|start a/.test(t)) return 'business';
+  if (/credit score|utilization/.test(t)) return 'credit';
+  if (/invest|stock|crypto|etf/.test(t)) return 'invest';
+  return 'other';
+}
+const SAFETY = require('./safety');
+function coach(q, c) { const intent = intentOf(q, c); return { ...SAFETY.guard(coachCore(q, c), intent, c), intent }; }
+module.exports = { LESSONS, lessons, QUIZ, quizPublic, scoreQuiz, coach, coachCore, intentOf };

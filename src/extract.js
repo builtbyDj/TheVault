@@ -56,8 +56,8 @@ function verifyAgainstSource(fields, text) {
   return { fields: kept, dropped };
 }
 // Optional LLM extraction (needs ANTHROPIC_API_KEY). Output is verified against the text like everything else.
-async function llmExtract(text, type, { key, fetchFn = fetch, model = process.env.VAULT_MODEL || 'claude-opus-5-5' } = {}) {
-  if (!key) return null;
+async function llmExtract(text, type, { key, consent = false, fetchFn = fetch, model = process.env.VAULT_MODEL || 'claude-opus-5-5' } = {}) {
+  if (!key || consent !== true) return null; // a document is only ever sent to a model with your explicit yes for that upload
   const schema = type === 'paystub' ? 'gross_pay, net_pay (numbers), pay_date (YYYY-MM-DD), pay_frequency_guess (weekly|biweekly|semi-monthly|monthly)' : 'balance, min_payment, card_limit, apr, annual_fee, promo_apr (numbers), payment_due_date, closing_date, promo_ends (YYYY-MM-DD)';
   const r = await fetchFn('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true', 'content-type': 'application/json' }, body: JSON.stringify({ model, max_tokens: 4000, output_config: { effort: 'low' }, system: 'Extract fields from a financial document. Return ONLY JSON. Use null for anything not explicitly present. Never guess or compute.', messages: [{ role: 'user', content: `Fields: ${schema}\n\nDOCUMENT:\n${text.slice(0, 12000)}` }] }) });
   const j = await r.json(); if (j.stop_reason === 'refusal') return null; const t = (j.content || []).filter(b => b.type === 'text').map(b => b.text).join(''); let o; try { o = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)); } catch { return null; }

@@ -141,8 +141,12 @@ test('accounts screen: rename, set balance, merge (duplicates removed), archive'
   assert.equal((await call('/api/accounts/' + id, 'PUT', { last4: '123456789' })).status, 400);
   await call('/api/accounts/' + B, 'PUT', { name: 'CU checking', balance: 321.5 }); const b = (await call('/api/accounts')).json.accounts.find(a => a.id === B); assert.equal(b.name, 'CU checking'); assert.equal(b.balanceProv, 'verified');
   await call('/api/paste', 'POST', { text: 'Date,Description,Amount\n2026-03-08,Corner Coffee,-4.50\n2026-03-09,Bakery,-3.00\n', accountId: id });
-  const m = (await call('/api/accounts/merge', 'POST', { from: id, to: B })).json; assert.equal(m.moved, 1); assert.equal(m.removedDuplicates, 1);
+  // Changed in Phase 0 (audit defect 6): duplicates are removed only when you choose to, and a merge can be undone.
+  const m = (await call('/api/accounts/merge', 'POST', { from: id, to: B, dedupe: true })).json; assert.equal(m.moved, 1); assert.equal(m.removedDuplicates, 1);
   assert.ok(!(await call('/api/accounts')).json.accounts.some(a => a.id === id));
+  assert.equal((await call('/api/accounts/merge/undo', 'POST', { id: m.mergeId })).status, 200); const back = (await call('/api/accounts')).json.accounts.find(a => a.name === 'Old card account');
+  assert.ok(back); assert.equal((await call('/api/transactions?account=' + back.id)).json.length, 2, 'undo restores the removed duplicate too');
+  const m2 = (await call('/api/accounts/merge', 'POST', { from: back.id, to: B })).json; assert.equal(m2.moved, 2); assert.equal(m2.removedDuplicates, 0, 'by default both are kept');
   await call('/api/accounts/' + B, 'PUT', { active: false }); assert.equal((await call('/api/accounts')).json.accounts.find(a => a.id === B).active, 0);
 });
 test('11: migration - an old single-pool profile upgrades without losing data', () => {

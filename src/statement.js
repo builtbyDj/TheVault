@@ -5,7 +5,7 @@
 // statement's own beginning and ending balances; if it does not reconcile, the person is told and can fix
 // individual rows before anything is saved. Nothing is invented: lines without a readable date and amount are skipped.
 const { parseStatement } = require('./parse');
-const CSV = require('./csv');
+const CSV = require('./csv'); const CARD = require('./card');
 const r2 = n => Math.round(n * 100) / 100;
 const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, sept: 9, oct: 10, nov: 11, dec: 12 };
 const MONEY = /(?<![\w.])(\(?-?\$?\s?\d{1,3}(?:,\d{3})*\.\d{2}\)?|\(?-?\$?\s?\d+\.\d{2}\)?)(\s?(?:CR|DR|-)(?![\w]))?/g;
@@ -106,7 +106,8 @@ function parseGeneric(text) {
 function readStatement(text, opts = {}) {
   const chime = parseStatement(text);
   if (chime.transactions.length) return { format: 'chime', bank: 'Chime', period: null, beginning: chime.beginning, ending: chime.ending, computedEnding: chime.computedEnding, reconciles: chime.reconciles, transactions: chime.transactions, warnings: chime.reconciles ? [] : ['This statement did not reconcile to its own totals. Check the rows.'] };
-  if (CSV.looksLikeCsv(text) || opts.isCsv || CSV.looksTabular(text)) { const c = CSV.parseCsv(text, opts.csvMap); return { format: 'csv', bank: null, period: null, beginning: null, ending: null, computedEnding: null, reconciles: null, transactions: c.transactions, skipped: c.skipped, csv: { headers: c.headers, map: c.map }, warnings: [c.error, 'CSV exports have no statement totals, so I could not double-check them against a balance. Spot-check a few rows.'].filter(Boolean) }; }
+  const card = CARD.parseCard(text); if (card) return card; // a credit-card statement with its own rows: a liability ledger
+  if (CSV.looksLikeCsv(text) || opts.isCsv || CSV.looksTabular(text)) { const c = CSV.parseCsv(text, opts.csvMap); if (c.pending) c.error = [c.error, `${c.pending} pending row${c.pending === 1 ? ' was' : 's were'} left out - they will be added when they post.`].filter(Boolean).join(' '); return { format: 'csv', bank: null, period: null, beginning: null, ending: null, computedEnding: null, reconciles: null, transactions: c.transactions, skipped: c.skipped, csv: { headers: c.headers, map: c.map }, warnings: [c.error, 'CSV exports have no statement totals, so I could not double-check them against a balance. Spot-check a few rows.'].filter(Boolean) }; }
   return parseGeneric(text);
 }
 module.exports = { readStatement, parseGeneric, period, balances, leadDate };

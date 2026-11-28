@@ -8,9 +8,12 @@ const addDays = (s, n) => d2s(new Date(s2d(s).getTime() + n * DAY));
 const clampDay = (y, m, day) => { const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(); return d2s(new Date(Date.UTC(y, m, Math.min(day, last)))); };
 const PPY = { weekly: 52, biweekly: 26, 'semi-monthly': 24, monthly: 12 };
 const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-// How many times a year a bill comes due. Anything not monthly is saved up a little from every paycheck (a sinking fund).
-const PER_YEAR = { weekly: 52, biweekly: 26, monthly: 12, quarterly: 4, yearly: 1 };
-const monthlyOf = b => b.amount * (PER_YEAR[b.frequency || 'monthly'] || 12) / 12;
+// How many times a year a bill comes due. Weekly, every-2-weeks, twice-a-month and monthly bills are planned on their real due
+// dates. Quarterly, yearly and one-time bills are saved up from every paycheck (a sinking fund, kind 'sinking') and then paid
+// from that fund when due - the due payment itself is listed separately and never taken from the paycheck a second time.
+const PER_YEAR = { weekly: 52, biweekly: 26, semimonthly: 24, monthly: 12, quarterly: 4, yearly: 1, once: 0 };
+const DATED = ['weekly', 'biweekly', 'semimonthly', 'monthly'], SINKING = ['quarterly', 'yearly', 'once'];
+const monthlyOf = b => b.amount * (PER_YEAR[b.frequency || 'monthly'] ?? 12) / 12;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 function generatePaydates({ frequency, anchor, count = 8, payDays = [1, 15], irregularDates = [] }) {
@@ -24,13 +27,23 @@ function generatePaydates({ frequency, anchor, count = 8, payDays = [1, 15], irr
 }
 const gapDays = (frequency, dates, i) => dates[i + 1] ? (s2d(dates[i + 1]) - s2d(dates[i])) / DAY : ({ weekly: 7, biweekly: 14, 'semi-monthly': 15, monthly: 30 }[frequency] || 14);
 
-function occurrences(items, from, to) { // items: {name, amount, dueDay, kind}
-  const out = []; const a = s2d(from), b = s2d(to); let y = a.getUTCFullYear(), m = a.getUTCMonth();
-  while (new Date(Date.UTC(y, m, 1)) <= b) {
-    for (const it of items) { if (!it.dueDay) continue; const ds = clampDay(y, m, it.dueDay); if (ds >= from && ds < to) out.push({ ...it, due: ds, key: `${norm(it.name)}|${ds}` }); }
-    m++; if (m > 11) { m = 0; y++; }
+function occurrences(items, from, to) { // items: {name, amount, dueDay, dueDay2?, freq?, anchor?, kind}
+  const out = []; const push = (it, ds) => { if (ds >= from && ds < to) out.push({ ...it, due: ds, key: `${norm(it.name)}|${ds}` }); };
+  for (const it of items) {
+    const f = it.freq || 'monthly';
+    if (f === 'weekly' || f === 'biweekly') { if (!it.anchor) continue; const step = f === 'weekly' ? 7 : 14; let d = it.anchor; while (d > from) d = addDays(d, -step); while (d < from) d = addDays(d, step); for (; d < to; d = addDays(d, step)) push(it, d); continue; }
+    const days = f === 'semimonthly' ? [it.dueDay, it.dueDay2].filter(Boolean) : [it.dueDay]; if (!days[0]) continue;
+    const a = s2d(from), b = s2d(to); let y = a.getUTCFullYear(), m = a.getUTCMonth();
+    while (new Date(Date.UTC(y, m, 1)) <= b) { for (const dd of days) push(it, clampDay(y, m, dd)); m++; if (m > 11) { m = 0; y++; } }
   }
-  return out;
+  return out.sort((x, y) => x.due.localeCompare(y.due));
+}
+// next due date (on/after `from`) of a quarterly / yearly / one-time bill
+function nextDue(b, from) {
+  if (b.frequency === 'once') return b.dueDate && b.dueDate >= from ? b.dueDate : null;
+  if (!b.dueMonth) return null; const step = b.frequency === 'quarterly' ? 3 : 12; let y = Number(from.slice(0, 4)) - 1, mo = b.dueMonth - 1;
+  for (let k = 0; k < 40; k++) { const ds = clampDay(y, mo, b.dueDay || 1); if (ds >= from) return ds; mo += step; while (mo > 11) { mo -= 12; y++; } }
+  return null;
 }
 // Drop a bill if a debt with the same name exists (never count one obligation twice).
 function dedupeObligations(bills, debts) {
@@ -56,8 +69,8 @@ function generatePlans(inp) {
   const horizonEnd = ends[ends.length - 1];
   const debts = (inp.debts || []).filter(d => d.minPayment > 0);
   const bills = dedupeObligations(inp.bills || [], inp.debts || []);
-  const monthlyBills = bills.filter(b => !b.frequency || b.frequency === 'monthly'), sinking = bills.filter(b => b.frequency && b.frequency !== 'monthly');
-  const items = [...monthlyBills.map(b => ({ name: b.name, amount: b.amount, dueDay: b.dueDay, kind: 'bill' })), ...debts.map(d => ({ name: d.name, amount: d.minPayment, dueDay: d.dueDay, kind: 'min' }))];
+  const datedBills = bills.filter(b => DATED.includes(b.frequency || 'monthly')), sinking = bills.filter(b => SINKING.includes(b.frequency));
+  const items = [...datedBills.map(b => ({ name: b.name, amount: b.amount, dueDay: b.dueDay, dueDay2: b.dueDay2, freq: b.frequency || 'monthly', anchor: b.dueDate, kind: 'bill' })), ...debts.map(d => ({ name: d.name, amount: d.minPayment, dueDay: d.dueDay, kind: 'min' }))];
   const occ = occurrences(items, dates[0], horizonEnd);
   const avgCheck = dates.reduce((s, d) => s + expAt(d), 0) / dates.length || 1;
   const reserves = dates.map(() => []); const warnings = [];
@@ -72,19 +85,25 @@ function generatePlans(inp) {
     fund.forEach((i, k) => { const share = k === n - 1 ? r2(o.amount - given) : r2(o.amount / n); given = r2(given + share); reserves[i].push({ key: `${o.kind}:${o.key}`, kind: o.kind, name: o.name, amount: share, due: o.due, part: n > 1 ? `${k + 1}/${n}` : null, reserve: n > 1 }); });
   }
   // dueDay missing -> spread evenly per paycheck so nothing is silently ignored
-  const noDay = items.filter(i => !i.dueDay);
+  const noDay = items.filter(i => !i.dueDay && !((i.freq === 'weekly' || i.freq === 'biweekly') && i.anchor));
   const ppy = PPY[frequency];
   const plans = dates.map((d, i) => {
     const income = r2(expAt(d)); let left = income; const lines = []; const unfunded = [];
-    const take = (key, kind, name, amt, extra = {}) => { const pay = r2(Math.max(0, Math.min(left, amt))); left = r2(left - pay); lines.push({ key, kind, name, amount: pay, needed: r2(amt), ...extra }); if (pay + 0.005 < amt && ['bill', 'min', 'essential'].includes(kind)) unfunded.push({ name, short: r2(amt - pay) }); };
+    const take = (key, kind, name, amt, extra = {}) => { const pay = r2(Math.max(0, Math.min(left, amt))); left = r2(left - pay); lines.push({ key, kind, name, amount: pay, needed: r2(amt), ...extra }); if (pay + 0.005 < amt && ['bill', 'min', 'essential', 'sinking', 'arrears'].includes(kind)) unfunded.push({ name, short: r2(amt - pay) }); };
     const perCheck = monthly => ppy ? monthly * 12 / ppy : monthly * gapDays(frequency, dates, i) / 30.4;
     // Giving (optional): "first" comes off the top by the person's choice; "after" comes after bills, essentials and minimums.
     const gv = inp.giving && inp.giving.pct > 0 ? inp.giving : null; const gAmt = gv ? r2(income * gv.pct / 100) : 0;
     if (gv && gv.first) take('giving', 'giving', `${gv.name || 'Giving'} (${gv.pct}%)`, gAmt, { note: 'off the top, by your choice' });
+    // 0 anything past due from an approved plan (missed or partly paid) comes first, on the first paycheck after the one it was planned in
+    for (const a of (inp.arrears || []).filter(a => dates.findIndex(x => x > a.payDate) === i)) take(`arrears:${a.id}`, 'arrears', `Past due: ${a.name} (was due ${a.due || a.payDate})`, a.amount, { due: d, origin: a.id, debt: a.debt || null });
     // 1 housing/bills by earliest due, 2 essentials, 3 debt minimums
     for (const r of reserves[i].filter(x => x.kind === 'bill').sort((a, b) => a.due.localeCompare(b.due))) take(r.key, 'bill', r.name + (r.part ? ` (${r.part})` : ''), r.amount, { due: r.due, reserve: r.reserve });
-    for (const b of noDay.filter(x => x.kind === 'bill')) take(`bill:${norm(b.name)}|spread|${d}`, 'bill', b.name, r2(perCheck(b.amount)), { note: 'no due day - spread across paychecks' });
-    for (const b of sinking) { const when = b.frequency === 'yearly' && b.dueMonth ? ` (${b.frequency}, due ${MONTHS[b.dueMonth - 1]}${b.dueDay ? ' ' + b.dueDay : ''})` : ` (${b.frequency})`; take(`bill:${norm(b.name)}|sink|${d}`, 'bill', 'Set aside for ' + b.name + when, r2(perCheck(monthlyOf(b))), { note: `${b.frequency} bill of $${Number(b.amount).toFixed(2)} - saved a little from every paycheck`, reserve: true }); }
+    for (const b of noDay.filter(x => x.kind === 'bill')) take(`bill:${norm(b.name)}|spread|${d}`, 'bill', b.name, r2(perCheck(b.amount * (PER_YEAR[b.freq] || 12) / 12)), { note: 'no due day - spread across paychecks' });
+    // sinking funds: a steady share from each paycheck (one-time bills: split evenly over the paychecks left before the date)
+    for (const b of sinking) { const due = nextDue(b, d); if (b.frequency === 'once' && !due) continue;
+      let amt; if (b.frequency === 'once') { const left2 = due <= dates[dates.length - 1] || !ppy ? Math.max(1, dates.filter(x => x <= due).length) : Math.max(1, Math.round((s2d(due) - s2d(dates[0])) / DAY / (365 / ppy)) + 1); amt = r2(b.amount / left2); } else amt = r2(perCheck(monthlyOf(b)));
+      const when = due ? ` (${b.frequency === 'once' ? 'one-time' : b.frequency}, due ${MONTHS[Number(due.slice(5, 7)) - 1]} ${Number(due.slice(8, 10))}${b.frequency === 'once' ? ', ' + due.slice(0, 4) : ''})` : ` (${b.frequency} - add the due month)`;
+      take(`sink:${norm(b.name)}|${d}`, 'sinking', 'Set aside for ' + b.name + when, amt, { note: `${b.frequency === 'once' ? 'one-time' : b.frequency} bill of $${Number(b.amount).toFixed(2)} - saved a little from every paycheck`, reserve: true, due, bill: b.name }); }
     for (const e of inp.essentials || []) take(`ess:${norm(e.name)}`, 'essential', e.name, r2(perCheck(e.monthly)));
     for (const r of reserves[i].filter(x => x.kind === 'min').sort((a, b) => a.due.localeCompare(b.due))) take(r.key, 'min', r.name + ' minimum' + (r.part ? ` (${r.part})` : ''), r.amount, { due: r.due, reserve: r.reserve, debt: r.name });
     for (const m of noDay.filter(x => x.kind === 'min')) take(`min:${norm(m.name)}|spread|${d}`, 'min', m.name + ' minimum', r2(perCheck(m.amount)), { note: 'no due day - spread across paychecks', debt: m.name });
@@ -110,7 +129,9 @@ function generatePlans(inp) {
       take('personal', 'personal', 'Personal spending allowance', r2(pool * w.personal));
     }
     const allocated = r2(lines.reduce((s, l) => s + l.amount, 0));
-    return { payDate: d, windowEnd: ends[i], income, lines, allocated, unallocated: r2(income - allocated), mustHaveTotal, status, unfunded, actual: inp.actualByDate?.[d] != null };
+    // quarterly / yearly / one-time bills due in this window are paid from what was set aside - shown, not taken again
+    const fromFunds = sinking.map(b => ({ name: b.name, amount: b.amount, due: nextDue(b, d) })).filter(x => x.due && x.due < ends[i]);
+    return { fromFunds, payDate: d, windowEnd: ends[i], income, lines, allocated, unallocated: r2(income - allocated), mustHaveTotal, status, unfunded, actual: inp.actualByDate?.[d] != null };
   });
   const vis = plans.slice(0, count), short = vis.filter(p => p.status === 'shortfall');
   const allWarn = [...warnings];
@@ -125,7 +146,7 @@ function applyOverrides(plan, overrides, ctx = {}) {
   if (lines.some(l => l.amount < 0 || Number.isNaN(l.amount))) return { ok: false, error: 'Amounts must be zero or more.' };
   const allocated = r2(lines.reduce((s, l) => s + l.amount, 0));
   if (allocated > plan.income + 0.005) return { ok: false, error: `That allocates ${r2(allocated - plan.income)} more than this paycheck.`, over: r2(allocated - plan.income) };
-  const cut = lines.filter(l => ['bill', 'min', 'essential'].includes(l.kind) && l.amount + 0.005 < l.needed).map(l => ({ name: l.name, short: r2(l.needed - l.amount) }));
+  const cut = lines.filter(l => ['bill', 'min', 'essential', 'sinking', 'arrears'].includes(l.kind) && l.amount + 0.005 < l.needed).map(l => ({ name: l.name, short: r2(l.needed - l.amount) }));
   const ef = lines.find(l => l.key === 'emergency');
   const impact = { cutsRequiredItems: cut, emergencyThisCheck: ef ? ef.amount : 0, checksToEmergencyGoal: ctx.emergencyGap && ef && ef.amount > 0 ? Math.ceil(ctx.emergencyGap / ef.amount) : null };
   return { ok: true, plan: { ...plan, lines, allocated, unallocated: r2(plan.income - allocated), unfunded: cut }, impact };
@@ -145,7 +166,9 @@ function learnEstimate(currentMonthly, plannedPerCheck, actualPerCheck, ppy, alp
 // Plain-language "do this now" list for Payday Mode.
 function actionList(plan) {
   const acts = []; const L = plan.lines.filter(l => l.amount > 0);
-  for (const l of L.filter(x => ['bill', 'min'].includes(x.kind))) acts.push(l.reserve ? `Set aside $${l.amount.toFixed(2)} toward ${l.name} (due ${l.due}).` : `Pay ${l.name}: $${l.amount.toFixed(2)}${l.due ? ' by ' + l.due : ''}.`);
+  for (const l of L.filter(x => x.kind === 'sinking')) acts.push(`Set aside $${l.amount.toFixed(2)} for ${l.bill}${l.due ? ' (due ' + l.due + ')' : ''}.`);
+  for (const f of plan.fromFunds || []) acts.push(`Pay ${f.name} $${Number(f.amount).toFixed(2)} by ${f.due} from the money you set aside for it.`);
+  for (const l of L.filter(x => ['bill', 'min', 'arrears'].includes(x.kind))) acts.push(l.reserve ? `Set aside $${l.amount.toFixed(2)} toward ${l.name} (due ${l.due}).` : `Pay ${l.name}: $${l.amount.toFixed(2)}${l.due ? ' by ' + l.due : ''}.`);
   for (const l of L.filter(x => ['essential'].includes(x.kind))) acts.push(`Budget $${l.amount.toFixed(2)} for ${l.name} until ${plan.windowEnd}.`);
   const g = L.find(x => x.kind === 'giving'); if (g) acts[g.note === 'off the top, by your choice' ? 'unshift' : 'push'](`Set aside $${g.amount.toFixed(2)} for ${g.name}.`);
   for (const l of L.filter(x => ['emergency', 'extra_debt', 'goal', 'sub_savings'].includes(x.kind))) acts.push(`Move $${l.amount.toFixed(2)}: ${l.name}.`);
@@ -157,4 +180,4 @@ function actionList(plan) {
   }
   return acts;
 }
-module.exports = { monthlyOf, PER_YEAR, generatePaydates, generatePlans, applyOverrides, comparePlanActual, learnEstimate, actionList, dedupeObligations, occurrences, addDays };
+module.exports = { nextDue, monthlyOf, PER_YEAR, DATED, SINKING, generatePaydates, generatePlans, applyOverrides, comparePlanActual, learnEstimate, actionList, dedupeObligations, occurrences, addDays };

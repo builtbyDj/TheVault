@@ -1,0 +1,7 @@
+{
+ "iterations": 3000,
+ "plansChecked": 18000,
+ "simsChecked": 3000,
+ "failures": {},
+ "examples": {}
+}

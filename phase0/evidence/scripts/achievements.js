@@ -1,0 +1,10 @@
+'use strict';
+const { newApp } = require('./harness');
+(async () => { const app = await newApp(); const tok = await app.signup('Achiever'); const out = {};
+  await app.call('/api/debts', 'POST', { name: 'Card A', balance: 900, apr: 22, min_payment: 30, due_day: 5 }, tok); await app.call('/api/debts', 'POST', { name: 'Card B', balance: 400, apr: 19, min_payment: 25, due_day: 9 }, tok);
+  await app.call('/api/x/dashboard', 'GET', null, tok); const g0 = (await app.call('/api/game', 'GET', null, tok)).j; out.xpBefore = g0.level.xp;
+  const d = (await app.call('/api/debts', 'GET', null, tok)).j.find(x => x.name === 'Card B'); await app.call('/api/debts/' + d.id, 'DELETE', null, tok);
+  await app.call('/api/x/dashboard', 'GET', null, tok); const g1 = (await app.call('/api/game', 'GET', null, tok)).j; out.afterDeletingADebt = { xp: g1.level.xp, recent: (g1.recent || []).slice(0, 4).map(e => e.reason || e.label || e.key) };
+  await app.call('/api/profile', 'POST', { key: 'emergency_saved', value: 500, provenance: 'estimated' }, tok); await app.call('/api/goals', 'POST', { name: 'Trip', target: 2000, saved: 600 }, tok);
+  await app.call('/api/x/dashboard', 'GET', null, tok); const g2 = (await app.call('/api/game', 'GET', null, tok)).j; out.afterTypingSavings500AndBucket600 = { xp: g2.level.xp, recent: (g2.recent || []).slice(0, 6).map(e => e.reason || e.label || e.key) };
+  console.log(JSON.stringify(out, null, 1)); app.close(); process.exit(0); })();

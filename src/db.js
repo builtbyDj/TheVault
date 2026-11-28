@@ -58,8 +58,16 @@ function schema(db) {
   CREATE TABLE IF NOT EXISTS xfer_rules(user_id INTEGER NOT NULL, pattern TEXT NOT NULL, answer TEXT NOT NULL, created TEXT, PRIMARY KEY(user_id,pattern));
   CREATE TABLE IF NOT EXISTS cat_alias(user_id INTEGER NOT NULL, from_cat TEXT NOT NULL, to_cat TEXT NOT NULL, PRIMARY KEY(user_id,from_cat));
   `);
-  for (const c of ['promo_apr REAL', 'promo_ends TEXT', 'annual_fee REAL', 'closing_day INTEGER', 'balance_date TEXT']) { try { db.exec('ALTER TABLE debts ADD COLUMN ' + c); } catch {} }
-  for (const c of ["frequency TEXT DEFAULT 'monthly'", 'due_month INTEGER']) { try { db.exec('ALTER TABLE bills ADD COLUMN ' + c); } catch {} }
+  db.exec('CREATE TABLE IF NOT EXISTS merges(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, from_account TEXT NOT NULL, to_id INTEGER NOT NULL, log TEXT NOT NULL, created TEXT NOT NULL, undone TEXT)');
+  try { db.exec('ALTER TABLE goals ADD COLUMN account_id INTEGER'); } catch {}
+  // approved paycheck plans (versioned) and the status of each item in them
+  db.exec('CREATE TABLE IF NOT EXISTS plan_versions(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, pay_date TEXT NOT NULL, version INTEGER NOT NULL, status TEXT NOT NULL, income REAL, lines TEXT NOT NULL, created TEXT NOT NULL)');
+  db.exec("CREATE TABLE IF NOT EXISTS plan_actions(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, version_id INTEGER NOT NULL, pay_date TEXT NOT NULL, line_key TEXT NOT NULL, kind TEXT, name TEXT, amount REAL NOT NULL, due TEXT, status TEXT NOT NULL, paid_amount REAL DEFAULT 0, txn_id INTEGER, origin_id INTEGER, applied REAL DEFAULT 0, note TEXT, updated TEXT)");
+  try { db.exec('CREATE UNIQUE INDEX IF NOT EXISTS plan_actions_txn ON plan_actions(user_id, txn_id) WHERE txn_id IS NOT NULL'); } catch {}
+  db.exec('CREATE TABLE IF NOT EXISTS baseline_history(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, ts TEXT, json TEXT, reason TEXT, replaced TEXT)');
+  for (const c of ['balance_includes_pay TEXT', 'balance_at TEXT', 'alias_of INTEGER']) { try { db.exec('ALTER TABLE accounts ADD COLUMN ' + c); } catch {} }
+  for (const c of ['promo_apr REAL', 'promo_ends TEXT', 'annual_fee REAL', 'closing_day INTEGER', 'balance_date TEXT', 'interest_method TEXT', 'promo_type TEXT', 'deferred_accrued REAL']) { try { db.exec('ALTER TABLE debts ADD COLUMN ' + c); } catch {} }
+  for (const c of ["frequency TEXT DEFAULT 'monthly'", 'due_month INTEGER', 'due_day2 INTEGER', 'due_date TEXT']) { try { db.exec('ALTER TABLE bills ADD COLUMN ' + c); } catch {} }
   for (const c of ['target_date TEXT', 'priority INTEGER DEFAULT 5']) { try { db.exec('ALTER TABLE goals ADD COLUMN ' + c); } catch {} }
   for (const c of ['display_name TEXT', 'avatar TEXT', 'hidden INTEGER DEFAULT 0']) { try { db.exec('ALTER TABLE users ADD COLUMN ' + c); } catch {} }
   for (const [t, c] of [['bills', 'paid_from_account_id INTEGER'], ['debts', 'paid_from_account_id INTEGER'], ['sub_reviews', 'paid_from_account_id INTEGER']]) { try { db.exec(`ALTER TABLE ${t} ADD COLUMN ${c}`); } catch {} }

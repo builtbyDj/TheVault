@@ -1,7 +1,7 @@
 'use strict';
 // The unified financial brain: reads the user's verified profile + data, runs the deterministic engine,
 // and returns one state object. Every number carries provenance; nothing is invented.
-const E = require('./engine');
+const E = require('./engine'); const AC = require('./accounts');
 const REQUIRED = ['monthly_income', 'emergency_saved', 'pay_schedule'];
 // Same merchant key the recurring detector uses (letters only, first 14) so decisions follow the merchant across months.
 const subKey = d => String(d || '').toLowerCase().replace(/[^a-z]/g, '').slice(0, 14);
@@ -28,7 +28,8 @@ function subscriptions(db, uid, txs, bills, months) {
 function compute(db, uid, asOf = new Date().toISOString().slice(0, 10)) {
   const prof = {}; for (const r of db.prepare('SELECT * FROM profile WHERE user_id=?').all(uid)) if (!/_secret$/.test(r.key)) prof[r.key] = { value: r.value, provenance: r.provenance, source: r.source };
   const num = k => prof[k] && prof[k].value != null && prof[k].value !== '' ? Number(prof[k].value) : null;
-  const txs = db.prepare("SELECT date,description,type,amount,category,debt_id FROM transactions WHERE user_id=? AND coalesce(xfer,'') NOT IN ('auto','yes','mark','maybe') ORDER BY date").all(uid);
+  const txs = db.prepare("SELECT t.date,t.description,t.type,t.amount,t.category,t.debt_id,coalesce(a.type,'checking') AS acct_type FROM transactions t LEFT JOIN accounts a ON a.id=t.account_id WHERE t.user_id=? AND coalesce(t.xfer,'') NOT IN ('auto','yes','mark','maybe') ORDER BY t.date").all(uid);
+  const isCashTx = t => AC.CASH_TYPES.includes(t.acct_type); // a card purchase is spending, but no cash leaves until the card is paid
   // waiting for your answer ("is this you moving your own money?"): shown separately, never counted as spending or income
   const unresolvedRows = db.prepare("SELECT amount FROM transactions WHERE user_id=? AND xfer='maybe'").all(uid);
   const unresolved = { count: unresolvedRows.length, out: E.r2(-unresolvedRows.filter(t => t.amount < 0).reduce((s, t) => s + t.amount, 0)), in: E.r2(unresolvedRows.filter(t => t.amount > 0).reduce((s, t) => s + t.amount, 0)) };
@@ -51,7 +52,7 @@ function compute(db, uid, asOf = new Date().toISOString().slice(0, 10)) {
   for (const b of bills) b.cancelled = cancelled.has(subKey(b.name)) || subs.items.some(s => s.decision === 'cancel' && s.billId === b.id);
   const billsActive = bills.filter(b => !b.cancelled);
   // a yearly bill is 1/12 of its amount per month, a weekly bill 52/12 of it, and so on
-  const PER_YEAR = { weekly: 52, biweekly: 26, monthly: 12, quarterly: 4, yearly: 1 }; const monthlyOf = b => b.amount * (PER_YEAR[b.frequency || 'monthly'] || 12) / 12;
+  const PER_YEAR = { weekly: 52, biweekly: 26, semimonthly: 24, monthly: 12, quarterly: 4, yearly: 1, once: 0 }; const monthlyOf = b => b.amount * (PER_YEAR[b.frequency || 'monthly'] ?? 12) / 12;
   const billTotal = E.r2(billsActive.reduce((s, b) => s + monthlyOf(b), 0));
   // A bill you entered is already counted once as a fixed cost. Payments that match it (same name word, or the same
   // amount within 2%) are left out of "flexible" spending so rent paid from checking is not counted twice.
@@ -61,7 +62,7 @@ function compute(db, uid, asOf = new Date().toISOString().slice(0, 10)) {
   const fixedCats = ['Housing', 'Utilities', 'Phone/Internet', 'Insurance', 'Debt payment', 'Car loan', 'Savings transfer', 'Refund', 'Income', 'Other deposit'];
   const flexTx = txs.filter(t => t.amount < 0 && !t.debt_id && !fixedCats.includes(t.category) && months.includes(t.date.slice(0, 7)) && !isBillPayment(t) && !cancelled.has(subKey(t.description)));
   const flexAvg = E.r2(flexTx.reduce((s, t) => s - t.amount, 0) / monthsN);
-  const outAvg = E.r2(txs.filter(t => t.amount < 0 && t.category !== 'Savings transfer' && months.includes(t.date.slice(0, 7))).reduce((a, t) => a - t.amount, 0) / monthsN);
+  const outAvg = E.r2(txs.filter(t => t.amount < 0 && isCashTx(t) && t.category !== 'Savings transfer' && months.includes(t.date.slice(0, 7))).reduce((a, t) => a - t.amount, 0) / monthsN);
   const observed = months.length ? { incomeAvg: income.avg, outflowAvg: outAvg, netAvg: E.r2(income.avg - outAvg), months: months.length } : null;
   const flow = incomeMonthly == null || !bills.length ? null : E.monthlyCashFlow({ incomeMonthly, bills: billsActive.map(b => ({ ...b, amount: monthlyOf(b) })), debtMinimums: debtMin, flexibleSpend: flexAvg });
   const debtsReady = debts.filter(d => d.apr != null && d.balance != null && d.min_payment != null);
@@ -70,12 +71,23 @@ function compute(db, uid, asOf = new Date().toISOString().slice(0, 10)) {
   const payoff = debtsReady.length && budget != null ? E.compareStrategies(debtsReady.map(d => ({ name: d.name, balance: d.balance, apr: d.apr, minPayment: d.min_payment })), budget) : null;
   const saved = num('emergency_saved');
   // savings buckets are labels on money you already have: they must not add up to more than your savings
-  const bucketsTotal = E.r2(goals.reduce((s, g) => s + (g.saved || 0), 0)); const bucketsOver = bucketsTotal > (saved ?? 0) + 0.005 ? E.r2(bucketsTotal - (saved ?? 0)) : 0;
+  // Each bucket draws on one pool: the savings account it is linked to (its latest balance), or else the savings you told me about.
+  const savAccts = AC.balances(db.prepare("SELECT * FROM accounts WHERE user_id=? AND type='savings'").all(uid), db.prepare('SELECT * FROM statements WHERE user_id=?').all(uid), debts).filter(a => a.balance != null);
+  const savingsVerified = savAccts.some(a => a.source === 'statement') ? E.r2(savAccts.filter(a => a.source === 'statement').reduce((s, a) => s + a.balance, 0)) : null;
+  const pools = {}; for (const g of goals) { const k = g.account_id ? 'acct:' + g.account_id : 'self'; (pools[k] ||= { key: k, accountId: g.account_id || null, goals: [], inBuckets: 0 }); pools[k].goals.push(g.id); pools[k].inBuckets = E.r2(pools[k].inBuckets + (g.saved || 0)); }
+  for (const p of Object.values(pools)) { const a = p.accountId ? savAccts.find(x => x.id === p.accountId) : null; p.available = p.accountId ? (a ? a.balance : 0) : (saved ?? 0); p.over = p.inBuckets > p.available + 0.005 ? E.r2(p.inBuckets - p.available) : 0; p.name = p.accountId ? (a ? a.name : 'linked account') : 'the savings you told me about'; }
+  const bucketsTotal = E.r2(goals.reduce((s, g) => s + (g.saved || 0), 0)); const bucketsOver = E.r2(Object.values(pools).reduce((s, p) => s + p.over, 0)); const bucketPools = Object.values(pools);
   const essentials = E.r2(billTotal + debtMin + (catAvg.Groceries || 0) + (catAvg.Gas || 0) + (catAvg.Insurance || 0));
   const ef = saved != null ? E.emergencyFund({ saved, monthlyEssentials: essentials || 1 }) : null;
   const cards = debts.filter(d => d.card_limit != null);
   const util = cards.length ? E.utilization(cards.map(d => ({ name: d.name, balance: d.balance, limit: d.card_limit }))) : null;
-  const lastBal = num('checking_balance');
+  // cash on hand: latest balance of each active cash account (statement or typed, with dates); the old single 'checking balance' field only when no account balance is known
+  const accRows = AC.balances(db.prepare('SELECT * FROM accounts WHERE user_id=?').all(uid), db.prepare('SELECT * FROM statements WHERE user_id=?').all(uid), debts).filter(a => AC.CASH_TYPES.includes(a.type || 'checking') && a.active !== 0 && a.balance != null);
+  const cashOnHand = accRows.length ? E.r2(accRows.reduce((s, a) => s + a.balance, 0)) : num('checking_balance'); const cashSource = accRows.length ? 'accounts' : num('checking_balance') != null ? 'you entered it (Checking balance now)' : null;
+  const lastBal = cashOnHand;
+  // net worth = cash you have minus what you owe (only when both are known; savings buckets are labels, not extra money)
+  const owed = debts.every(d => d.balance != null) ? E.r2(debts.reduce((s, d) => s + (d.balance || 0), 0)) : null;
+  const netWorth = cashOnHand != null && owed != null ? { cash: cashOnHand, owed, value: E.r2(cashOnHand - owed), note: 'Cash in your accounts minus balances owed. Investments and property are not included.' } : null;
   const highApr = debts.some(d => (d.apr ?? 0) >= 20);
   const roadmap = E.roadmapStage({ cashBuffer: lastBal ?? 0, hasShortfall: !!(flow && flow.shortfall > 0), highAprDebt: highApr, emergencySaved: saved ?? 0, monthlyEssentials: essentials || 1 });
   const lastDate = txs.length ? txs[txs.length - 1].date : null;
@@ -93,7 +105,7 @@ function compute(db, uid, asOf = new Date().toISOString().slice(0, 10)) {
   if (saved == null) missingPrompts.push('How much do you have in savings / emergency fund right now?');
   if (debtsNeedApr.length) missingPrompts.push('Add the APR for: ' + debtsNeedApr.join(', ') + ' (find it on each statement). Payoff optimization stays off until then.');
   if ((catAvg['Cash App (unclassified)'] || 0) > 100) missingPrompts.push(`About $${Math.round(catAvg['Cash App (unclassified)'])}/month leaves through Cash App under your own name - your biggest outflow. What is it (rent, bills, sending to family, savings)? I won't guess, and it changes your whole budget.`);
-  if (bucketsOver > 0) missingPrompts.push(`Your savings buckets add up to $${bucketsOver.toFixed(2)} more than the savings you told me you have. Lower a bucket or update your savings.`);
+  if (bucketsOver > 0) missingPrompts.push(`Your savings buckets add up to $${bucketsOver.toFixed(2)} more than the savings they draw on. Tell me which bucket the money came out of, or update your savings.`);
   if (!bills.length) missingPrompts.push('Add your bills (rent, utilities, phone, insurance) with due days so I can plan around them.');
   const onboarding = [
     { key: 'statements', label: 'Upload a bank statement', done: txs.length > 0, tab: 'docs' },
@@ -103,6 +115,8 @@ function compute(db, uid, asOf = new Date().toISOString().slice(0, 10)) {
     { key: 'about', label: 'Tell me about you (what you will never cut, how stable your income is)', done: !!prof.disc_stability, tab: 'insights' },
     { key: 'savings', label: 'Enter your current savings', done: prof.emergency_saved != null, tab: 'plan' }
   ];
-  return { asOf, unresolved, bucketsTotal, bucketsOver, onboarding, profile: prof, completeness, income: { ...income, monthly: incomeMonthly, provenance: incomeProv }, monthsOfData: months, subscriptions: subs, transactionCount: txs.length + unresolved.count, categoryMonthlyAvg: catAvg, flow, observed, flexAvg, essentials, debts, bills, goals, payoff, debtsNeedApr, emergency: ef, roadmap, week, recurring, util, opportunities: opps, missingPrompts };
+  const confirmedMonthly = E.r2(Object.values(catAvg).reduce((s, v) => s + v, 0)); const unresolvedMonthly = E.r2(unresolved.out / monthsN);
+  const spendingBounds = { confirmedMonthly, unresolvedMonthly, upperMonthly: E.r2(confirmedMonthly + unresolvedMonthly), note: unresolved.count ? 'Confirmed spending, and the most it could be if every unanswered item turns out to be spending.' : null };
+  return { asOf, savingsVerified, bucketPools, netWorth, cashOnHand, cashSource, spendingBounds, unresolved, bucketsTotal, bucketsOver, onboarding, profile: prof, completeness, income: { ...income, monthly: incomeMonthly, provenance: incomeProv }, monthsOfData: months, subscriptions: subs, transactionCount: txs.length + unresolved.count, categoryMonthlyAvg: catAvg, flow, observed, flexAvg, essentials, debts, bills, goals, payoff, debtsNeedApr, emergency: ef, roadmap, week, recurring, util, opportunities: opps, missingPrompts };
 }
 module.exports = { compute, REQUIRED, subKey };

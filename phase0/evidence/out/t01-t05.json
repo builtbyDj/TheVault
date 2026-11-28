@@ -1,0 +1,117 @@
+[
+ {
+  "id": "T01",
+  "title": "Fresh user, no data",
+  "expected": "No invented income/debt/score; missing data explained; onboarding resumes after reload",
+  "observed": "income.monthly=null (prov missing); debts=0; flow=null; payday.missing=[\"Choose how often you are paid.\",\"Enter your usual take-home per paycheck.\",\"Enter your next payday date.\",\"Add your bills with due days (rent first).\"]; missingPrompts=4; onboarding steps done=0/6; weather=Foggy: \"Not enough data for a forecast yet.\"; MRI overall=n/a; coach=\"The single best move right now: Finish your profile. What is your monthly take-home income? (No paychecks uploaded yet.) Why: Without it, pa\"",
+  "status": "PASS",
+  "notes": "Onboarding state is derived from stored data on every load (src/brain.js:89-96), so it resumes after reload by construction; the browser reload itself is covered in T24.",
+  "raw": {}
+ },
+ {
+  "id": "T02",
+  "title": "Two accounts: payroll, transfer, groceries, rent",
+  "expected": "Closing A 1100, B 150; combined opening 150 / closing 1250; earned income 1500; spending 400; transfer net 0; external net +1100",
+  "observed": "A import: commit=200 added=3; B import: commit=200 added=2; closing={\"1111\":1100,\"2222\":150}; combined opening=150, closing=1250; income(Oct)=1500; category spend={\"Housing\":300,\"Groceries\":100} (non-income total 400); transfer legs linked=2 (xfer=yes,yes), net 0; reconciles=[1,1]",
+  "status": "PASS",
+  "notes": ""
+ },
+ {
+  "id": "T03",
+  "title": "Re-upload in reversed order; identical $20 purchases",
+  "expected": "Re-upload adds zero; all genuine identical purchases kept; each statement reconciles separately",
+  "observed": "re-upload added: B=0, A=0 (rows 5 -> 5); preview flagged duplicates on re-upload: B 2/2, A 3/3; Corner Market rows: 3 (accounts 1,1,2); third upload of Nov A added 0; statements: 1111:2026-10-01..2026-10-31=1 | 1111:2026-11-01..2026-11-30=1 | 2222:2026-10-01..2026-10-31=1 | 2222:2026-11-01..2026-11-30=1",
+  "status": "PASS",
+  "notes": ""
+ },
+ {
+  "id": "T04",
+  "title": "Three same-amount candidates, near-miss, one-sided, split, reversal, payment apps",
+  "expected": "No leg in more than one pair; uncertain stays unresolved/asked; no false income or spending certainty; cash impact retained",
+  "observed": "pairs=3, any pair with != 2 legs: 0; legs unique: true; linked: 10-04 -100 yes#1 <> 10-04 100 yes#1 ; 10-05 100 yes#2 <> 10-04 -100 yes#2 ; 10-22 75 auto#3 <> 10-22 -75 auto#3; open questions by type: {\"xfer\":1,\"acctpair\":1,\"onesided\":2,\"deposit\":1}; Oct income counted=1500; categories={\"Other\":80,\"Cash App (unclassified)\":45}",
+  "status": "PASS",
+  "notes": "Split 300 -> 150+150 and 250 vs 249.99 near-miss are expected to stay unlinked; check they are asked about rather than counted as spending without a question.",
+  "raw": {
+   "questions": [
+    {
+     "type": "xfer",
+     "text": "$249.99 left Credit union checking on 10/09 ($250.00) and $249.99 arrived in Beta on 10/09. Is this you moving your own money?"
+    },
+    {
+     "type": "acctpair",
+     "text": "Money moves back and forth between Credit union checking and Beta. Are both of these your own accounts?"
+    },
+    {
+     "type": "onesided",
+     "text": "\"Transfer to checking 2222\" looks like money moving to or from another account of yours, but I only see one side. Is it your own account?"
+    },
+    {
+     "type": "onesided",
+     "text": "\"Transfer to savings\" looks like money moving to or from another account of yours, but I only see one side. Is it your own account?"
+    },
+    {
+     "type": "deposit",
+     "text": "Which account does your paycheck land in?"
+    }
+   ]
+  },
+  "phase0": {
+   "spendingBounds": {
+    "confirmedMonthly": 125,
+    "unresolvedMonthly": 710,
+    "upperMonthly": 835,
+    "note": "Confirmed spending, and the most it could be if every unanswered item turns out to be spending."
+   },
+   "unresolvedTransfers": null,
+   "cashOnHand": 3224.99
+  }
+ },
+ {
+  "id": "T05",
+  "title": "Card purchase 100; checking pays card 200",
+  "expected": "Checking 800; liability 400; consumption 100 (not 300); checking cash outflow 200; net worth falls 100; payment applied once",
+  "observed": "checking balance=800; checking payment row: category=Debt payment, debt_id=1, xfer=null; card statement preview kind=transactions (type card_statement, fields balance,min_payment,payment_due_date,closing_date,card_limit,apr); card debt balance after import=500 (unchanged unless the user applies extracted fields); category spend={}",
+  "status": "PARTIAL",
+  "notes": "Card purchases are not imported as transactions (card statements go to field extraction), so consumption on the card is invisible; the checking payment shows as a category outflow tagged to the debt. The liability changes only if the user applies the extracted balance or confirms a payday payment.",
+  "phase0answered": {
+   "questionAsked": "Your Capital One statement from 10/31 says you owed $400.00, but you entered $500.00 on 11/16. Which is current?",
+   "debtAfterAnswer": [
+    [
+     "Capital One",
+     400,
+     "verified"
+    ]
+   ],
+   "netWorthAfterAnswer": 400,
+   "consumption": {
+    "Groceries": 100
+   }
+  },
+  "phase0": {
+   "cardRowsAdded": 2,
+   "checking": [
+    800
+   ],
+   "cardAccount": [
+    -500
+   ],
+   "debts": [
+    [
+     "Capital One",
+     500,
+     null
+    ]
+   ],
+   "consumption": {
+    "Groceries": 100
+   },
+   "netWorth": {
+    "cash": 800,
+    "owed": 500,
+    "value": 300,
+    "note": "Cash in your accounts minus balances owed. Investments and property are not included."
+   },
+   "cashOnHand": 800
+  }
+ }
+]

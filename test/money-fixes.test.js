@@ -21,12 +21,16 @@ async function addMonth(tok, text, extra = {}) {
 test.before(async () => { db = D.open(':memory:'); const { server } = createApp(db); srv = server; await new Promise(r => srv.listen(0, '127.0.0.1', r)); base = 'http://127.0.0.1:' + srv.address().port; });
 test.after(() => srv.close());
 
-test('T06: a balance dated on payday already includes that paycheck - it is not added again', () => {
+test('T06 (#1): a paycheck is never counted twice, and a balance typed ON payday needs your confirmation', () => {
   const plan = { payDate: '2026-11-16', income: 1500, lines: [{ key: 'bill:rent', kind: 'bill', name: 'Rent', amount: 900, needed: 900, due: '2026-11-25' }] };
-  const r = AP.perAccount(plan, { accounts: [{ id: 1, name: 'Checking', balance: 1600, balanceProv: 'verified', balanceDate: '2026-11-16' }], lineAccount: () => 1, deposit: 1 });
-  assert.equal(r.combined.start + r.combined.income, 1600); assert.match(r.text.join(' '), /already includes this paycheck/);
-  const earlier = AP.perAccount(plan, { accounts: [{ id: 1, name: 'Checking', balance: 100, balanceProv: 'verified', balanceDate: '2026-11-15' }], lineAccount: () => 1, deposit: 1 });
-  assert.equal(earlier.combined.start + earlier.combined.income, 1600, 'a balance from before payday still gets the paycheck');
+  const run = a => AP.perAccount(plan, { accounts: [{ id: 1, name: 'Checking', balance: 1600, balanceProv: 'verified', ...a }], lineAccount: () => 1, deposit: 1 });
+  const avail = r => r.combined.start + r.combined.income;
+  assert.equal(avail(run({ balanceDate: '2026-11-16', source: 'statement' })), 1600, 'a statement through payday already contains it');
+  const unsure = run({ balanceDate: '2026-11-16', source: 'you entered it' }); assert.equal(avail(unsure), 1600, 'unconfirmed: the paycheck is not added (never overstate)'); assert.match(unsure.text.join(' '), /don't know yet whether/);
+  assert.equal(avail(run({ balanceDate: '2026-11-16', source: 'you entered it', balance_includes_pay: 'yes' })), 1600);
+  assert.equal(avail(run({ balanceDate: '2026-11-16', source: 'you entered it', balance_includes_pay: 'no' })), 3100, 'you said it has not landed yet');
+  assert.equal(avail(run({ balanceDate: '2026-11-17', source: 'you entered it' })), 1600, 'a later balance contains it');
+  assert.equal(avail(run({ balanceDate: '2026-11-15', source: 'you entered it' })), 3100, 'an earlier balance gets the paycheck');
 });
 test('T07 + overdraft: cash already in accounts covers what the paycheck cannot; overdrafts stay negative', () => {
   const plan = { payDate: '2026-12-15', income: 0, lines: [{ key: 'bill:rent', kind: 'bill', name: 'Rent', amount: 0, needed: 700, due: '2026-12-25' }, { key: 'bill:power', kind: 'bill', name: 'Power', amount: 0, needed: 200, due: '2026-12-26' }] };
@@ -55,7 +59,8 @@ test('T27: merging two accounts says how many identical rows will be kept once b
 });
 test('T11: recording a payment adds interest since the balance date before subtracting it; never twice', async () => {
   const t = await signup();
-  await call('/api/debts', 'POST', { name: 'Loan', balance: 1000, apr: 12, min_payment: 100, due_day: 20 }, t);
+  // Changed in Phase 0 (audit defect 7): interest is only added for a declared method; this loan charges daily interest.
+  await call('/api/debts', 'POST', { name: 'Loan', balance: 1000, apr: 12, min_payment: 100, due_day: 20, interest_method: 'daily' }, t);
   const d = (await call('/api/debts', 'GET', null, t)).json[0]; db.prepare('UPDATE debts SET balance_date=? WHERE id=?').run(new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10), d.id);
   for (const [k, v] of [['pay_schedule', 'monthly'], ['paycheck_amount', 2000], ['next_payday', today()]]) await call('/api/profile', 'POST', { key: k, value: v, provenance: 'verified' }, t);
   await call('/api/bills', 'POST', { name: 'Rent', amount: 500, due_day: 3 }, t);
@@ -75,7 +80,9 @@ test('E05 + T16 + T17: achievements need real progress; buckets cannot exceed sa
   const t = await signup();
   await call('/api/debts', 'POST', { name: 'Card A', balance: 900, apr: 22, min_payment: 30, due_day: 5 }, t); await call('/api/debts', 'POST', { name: 'Card B', balance: 400, apr: 19, min_payment: 25, due_day: 9 }, t);
   await call('/api/x/dashboard', 'GET', null, t); const del = (await call('/api/debts', 'GET', null, t)).json.find(x => x.name === 'Card B'); await call('/api/debts/' + del.id, 'DELETE', null, t);
-  await call('/api/profile', 'POST', { key: 'emergency_saved', value: 500, provenance: 'verified' }, t); await call('/api/goals', 'POST', { name: 'Trip', target: 2000, saved: 600 }, t);
+  // Changed in Phase 0 (audit defect 13): an over-allocated bucket is refused, not just warned about.
+  await call('/api/profile', 'POST', { key: 'emergency_saved', value: 500, provenance: 'verified' }, t); const refused = await call('/api/goals', 'POST', { name: 'Trip', target: 2000, saved: 600 }, t); assert.equal(refused.status, 400); assert.match(refused.json.error, /\$600\.00 in buckets .* holds \$500\.00/);
+  await call('/api/profile', 'POST', { key: 'emergency_saved', value: 700, provenance: 'verified' }, t); assert.equal((await call('/api/goals', 'POST', { name: 'Trip', target: 2000, saved: 600 }, t)).status, 200); await call('/api/profile', 'POST', { key: 'emergency_saved', value: 500, provenance: 'verified' }, t);
   const g = (await call('/api/game', 'GET', null, t)).json; const recent = g.recent.map(e => e.reason || e.key).join(' | ');
   assert.doesNotMatch(recent, /First debt eliminated/); assert.doesNotMatch(recent, /First \$1,000 saved/);
   const st = (await call('/api/state', 'GET', null, t)).json; assert.equal(st.bucketsOver, 100); assert.ok(st.missingPrompts.some(p => /buckets add up to \$100\.00 more/.test(p)));
@@ -89,8 +96,9 @@ test('T25: a yearly bill is saved up from every paycheck instead of being reserv
 });
 test('coach: plan gap comes first, answers "which card first", says when it cannot help and when data is old', () => {
   const c = { debts: [{ name: 'Visa', balance: 2400, apr: 27.9 }, { name: 'Store', balance: 600, apr: 24 }], saved: 0, emergencyMonths: 0, flowShortfall: 185, strategy: 'avalanche', cmp: { results: { avalanche: { order: ['Visa', 'Store'] } } }, nextMove: { title: 'Close the monthly gap' }, spending: { spendingWithin2DaysOfPayday: 10, byCategoryMonthly: { Housing: 900 } }, surplus: -185, dataAgeDays: 600, lastTxDate: '2025-03-31' };
-  assert.match(L.coach('I have an extra $150', c).answer, /^With \$150\.00: \$150\.00 to this month's bills your plan can't cover/);
-  assert.match(L.coach('Which card should I pay first?', c).answer, /extra toward Visa \(27\.9% APR\)/);
+  const fresh = { ...c, dataAgeDays: 3, lastTxDate: '2026-11-25', incomeMonthly: 2000 };
+  assert.match(L.coach('I have an extra $150', fresh).answer, /^With \$150\.00: \$150\.00 to this month's bills your plan can't cover/);
+  assert.match(L.coach('Which card should I pay first?', fresh).answer, /extra toward Visa \(27\.9% APR\)/);
   assert.match(L.coach('why am I always broke before payday', c).answer, /600 days ago/);
 });
 test('restore: a damaged backup changes nothing; AI features are switched off', async () => {

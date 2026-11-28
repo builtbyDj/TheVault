@@ -37,7 +37,7 @@ function balances(accounts, statements, debts) {
   return accounts.map(a => {
     if (['credit card', 'loan'].includes(a.type) && a.debt_id) { const d = debts.find(x => x.id === a.debt_id); return { ...a, balance: d ? -(d.balance || 0) : null, balanceProv: d ? d.prov_balance || 'estimated' : 'missing', balanceDate: null, source: 'linked debt' }; }
     const st = statements.filter(s => s.account_id === a.id && s.closing != null && s.period_end).sort((x, y) => y.period_end.localeCompare(x.period_end))[0];
-    const typed = a.current_balance != null && a.balance_date ? { balance: a.current_balance, balanceProv: a.balance_prov || 'verified', balanceDate: a.balance_date, source: 'you entered it' } : null;
+    const typed = a.current_balance != null && a.balance_date ? { balance: a.current_balance, balanceProv: a.balance_prov || 'verified', balanceDate: a.balance_date, balanceAt: a.balance_at || null, source: 'you entered it' } : null;
     const fromSt = st ? { balance: st.closing, balanceProv: 'verified', balanceDate: st.period_end, source: 'statement' } : null;
     const best = [fromSt, typed].filter(Boolean).sort((x, y) => (y.balanceDate || '').localeCompare(x.balanceDate || ''))[0];
     return { ...a, ...(best || { balance: null, balanceProv: 'missing', balanceDate: null, source: null }) };
