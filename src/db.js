@@ -27,7 +27,7 @@ function ensureDefaultAccount(db, uid) {
 }
 // Schema version of the financial data. 4 = Phase 0 (accounts ledger, card statements, approved plans, merges, bill schedules).
 // A database written by a NEWER version is refused instead of being misread (protects every future downgrade).
-const SCHEMA_VERSION = 5; // 5 = Phase 1 (holds, manual entries, partial payments, cooling-off list)
+const SCHEMA_VERSION = 6; // 5 = Phase 1 (holds, manual entries, partial payments, cooling-off list); 6 = Phase 2 (facts, credit, old accounts, experiments)
 class NewerSchemaError extends Error { constructor(v) { super(`This data was saved by a newer version of the Vault (data version ${v}; this app understands up to ${SCHEMA_VERSION}). Update the app - nothing was changed.`); this.code = 'NEWER_SCHEMA'; this.version = v; } }
 const schemaVersionOf = db => { try { const r = db.prepare('PRAGMA user_version').get(); return Number(r && (r.user_version ?? Object.values(r)[0])) || 0; } catch { return 0; } };
 function schema(db) {
@@ -85,6 +85,12 @@ function schema(db) {
   // P1-11: when each value was true ("as of"), so an older document never overwrites newer information; disagreements become questions
   db.exec('CREATE TABLE IF NOT EXISTS field_log(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, entity TEXT NOT NULL, entity_id INTEGER NOT NULL, field TEXT NOT NULL, value TEXT, as_of TEXT, source TEXT, created TEXT)');
   db.exec("CREATE TABLE IF NOT EXISTS conflicts(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, entity TEXT NOT NULL, entity_id INTEGER NOT NULL, label TEXT, field TEXT NOT NULL, current_value TEXT, current_as_of TEXT, current_source TEXT, doc_value TEXT, doc_as_of TEXT, doc_source TEXT, status TEXT DEFAULT 'open', created TEXT, resolved TEXT)");
+  // Phase 2 (schema 6): Living Financial Profile facts, credit scores and factors, old retirement accounts, behaviour experiments
+  db.exec("CREATE TABLE IF NOT EXISTS facts(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, area TEXT NOT NULL, key TEXT NOT NULL, label TEXT, value TEXT, kind TEXT DEFAULT 'confirmed', effective_date TEXT, last_confirmed TEXT, scope TEXT, confidence TEXT, linked_type TEXT, linked_id INTEGER, source TEXT, created TEXT, updated TEXT)");
+  db.exec('CREATE TABLE IF NOT EXISTS credit_scores(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, score INTEGER NOT NULL, bureau TEXT, model TEXT, date TEXT NOT NULL, source TEXT, created TEXT)');
+  db.exec('CREATE TABLE IF NOT EXISTS credit_factors(user_id INTEGER PRIMARY KEY, late_payments INTEGER, last_late TEXT, collections INTEGER, collections_amount REAL, inquiries_12m INTEGER, oldest_account_months INTEGER, total_accounts INTEGER, source TEXT, updated TEXT)');
+  db.exec("CREATE TABLE IF NOT EXISTS old_accounts(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, employer TEXT NOT NULL, plan TEXT, status TEXT DEFAULT 'searching', balance REAL, notes TEXT, updated TEXT)");
+  db.exec("CREATE TABLE IF NOT EXISTS experiments(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, name TEXT NOT NULL, intervention TEXT, metric TEXT NOT NULL, start TEXT NOT NULL, end TEXT NOT NULL, baseline REAL, result REAL, status TEXT DEFAULT 'running', note TEXT)");
   migrateAccounts(db);
   for (const c of ["source TEXT", 'matched_from INTEGER']) { try { db.exec('ALTER TABLE transactions ADD COLUMN ' + c); } catch {} }
   db.exec("UPDATE bills SET frequency='monthly' WHERE frequency IS NULL OR frequency=''"); // bills made before schedules existed are monthly

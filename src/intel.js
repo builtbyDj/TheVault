@@ -32,12 +32,14 @@ function goalPlan(goals, availablePerMonth, today) {
 }
 // ---- 17: scenarios ------------------------------------------------------------
 function runScenario(ctx, s) {
-  const tax = (s.taxRatePct ?? 22) / 100; const A = [`Take-home assumes ${Math.round(tax * 100)}% combined tax on added income - replace with your real rate.`];
+  // P2-14: no default tax rate. Added income needs either its take-home amount or a tax rate the person gives.
+  if (['raise', 'second_job'].includes(s.type) && s.netMonthly == null && s.taxRatePct == null) return { type: s.type, needs: 'What would you actually take home? Enter the extra take-home per month (from a paystub or offer), or your combined tax rate - I will not assume one.', missing: ['netMonthly or taxRatePct'] };
+  const tax = (s.taxRatePct ?? 0) / 100; const A = s.netMonthly != null ? ['Uses the extra take-home you entered.'] : [`Take-home uses the ${Number(s.taxRatePct)}% combined tax rate you entered.`];
   const base = ctx.debts; const baseBudget = ctx.debtBudget; let delta = 0, debts = base.map(d => ({ ...d })), lump = 0, emergencyAdd = 0, debtAdd = 0;
   switch (s.type) {
-    case 'raise': delta = s.annual * (1 - tax) / 12; break;
+    case 'raise': delta = s.netMonthly != null ? Number(s.netMonthly) : s.annual * (1 - tax) / 12; break;
     case 'rent_savings': delta = s.monthly; A.length = 0; break;
-    case 'second_job': delta = s.hoursPerWeek * s.hourly * 52 / 12 * (1 - tax); break;
+    case 'second_job': delta = s.netMonthly != null ? Number(s.netMonthly) : s.hoursPerWeek * s.hourly * 52 / 12 * (1 - tax); break;
     case 'cut_spending': delta = s.monthly; A.length = 0; break;
     case 'extra_debt': debtAdd = s.monthly; A.length = 0; break;
     case 'payoff_car_early': { const d = debts.find(x => x.name === s.debtName); if (!d) return { error: `No debt named ${s.debtName}.` }; lump = Math.min(d.balance, s.lumpSum); d.balance = r2(d.balance - lump); A.length = 0; A.push('The lump sum is assumed to come from savings, so it also lowers your cash cushion.'); break; }
@@ -58,17 +60,17 @@ function runScenario(ctx, s) {
     emergencyMonthsToTarget: { before: efBefore, after: efAfter }, freedMonthlyPayment: s.type === 'payoff_car_early' && debts.find(x => x.name === s.debtName).balance === 0 ? base.find(x => x.name === s.debtName).minPayment : null };
 }
 // ---- 10: income streams ------------------------------------------------------
-function incomeStreams(entries, invoices, { taxRatePct = 25, targetHourly = 15, today, primaryMonthly = 0, emergencyMonths = 0 } = {}) {
+function incomeStreams(entries, invoices, { taxRatePct = null, targetHourly = 15, today, primaryMonthly = 0, emergencyMonths = 0 } = {}) {
   const by = {}; for (const e of entries) { const s = (by[e.stream] ||= { name: e.stream, kind: e.kind || 'other', months: {} }); const m = e.date.slice(0, 7); const x = (s.months[m] ||= { revenue: 0, expenses: 0, hours: 0 }); x.revenue += e.amount || 0; x.expenses += e.expense || 0; x.hours += e.hours || 0; }
   const streams = Object.values(by).map(s => { const ms = Object.keys(s.months).sort(); const tot = ms.reduce((a, m) => ({ revenue: a.revenue + s.months[m].revenue, expenses: a.expenses + s.months[m].expenses, hours: a.hours + s.months[m].hours }), { revenue: 0, expenses: 0, hours: 0 });
     const net = r2(tot.revenue - tot.expenses), last = s.months[ms[ms.length - 1]], prev = ms.length > 1 ? s.months[ms[ms.length - 2]] : null; const netM = x => x.revenue - x.expenses;
     const hourly = tot.hours ? r2(net / tot.hours) : null; const losing = ms.length >= 2 && netM(last) <= 0 && netM(prev) <= 0; const under = hourly != null && hourly < targetHourly;
-    return { name: s.name, kind: s.kind, months: ms.length, revenue: r2(tot.revenue), expenses: r2(tot.expenses), netProfit: net, hours: r2(tot.hours), effectiveHourly: hourly, taxSetAside: r2(Math.max(0, net) * taxRatePct / 100), monthOverMonth: prev ? r2(netM(last) - netM(prev)) : null, losing, underperforming: losing || under, advice: losing ? 'This stream lost money two months running. Raise prices, cut its costs, or stop before it costs more.' : under ? `Pays ${hourly == null ? '' : '$' + hourly}/hour after costs, below your $${targetHourly} target. Compare against simply working more hours at your main job.` : null }; });
+    return { name: s.name, kind: s.kind, months: ms.length, revenue: r2(tot.revenue), expenses: r2(tot.expenses), netProfit: net, hours: r2(tot.hours), effectiveHourly: hourly, taxSetAside: taxRatePct == null ? null : r2(Math.max(0, net) * taxRatePct / 100), monthOverMonth: prev ? r2(netM(last) - netM(prev)) : null, losing, underperforming: losing || under, advice: losing ? 'This stream lost money two months running. Raise prices, cut its costs, or stop before it costs more.' : under ? `Pays ${hourly == null ? '' : '$' + hourly}/hour after costs, below your $${targetHourly} target. Compare against simply working more hours at your main job.` : null }; });
   const out = (invoices || []).filter(i => !i.paid); const overdue = out.filter(i => i.due && today && i.due < today);
   const sec = sum(streams.filter(s => s.kind !== 'primary').map(s => s.netProfit / Math.max(1, s.months)));
   const canReduce = primaryMonthly > 0 && sec >= primaryMonthly * 0.7 && emergencyMonths >= 6 && streams.some(s => s.months >= 3);
   return { streams, outstanding: r2(sum(out.map(i => i.amount))), overdueInvoices: overdue.map(i => ({ client: i.client, amount: i.amount, due: i.due })), expectedPayments: out.filter(i => !overdue.includes(i)).map(i => ({ client: i.client, amount: i.amount, due: i.due })),
-    secondaryMonthlyNet: r2(sec), reduceEmploymentDependence: canReduce ? 'Side income is covering 70%+ of your main paycheck for 3+ months and you have 6+ months of essentials saved. Dropping hours could be worth modeling - confirm the income is repeatable first.' : null, taxNote: `Set-aside uses ${taxRatePct}% as a planning estimate. It is not a tax calculation; confirm with a tax professional.` };
+    secondaryMonthlyNet: r2(sec), reduceEmploymentDependence: canReduce ? 'Side income is covering 70%+ of your main paycheck for 3+ months and you have 6+ months of essentials saved. Dropping hours could be worth modeling - confirm the income is repeatable first.' : null, taxNote: taxRatePct == null ? 'Enter the share of side income you set aside for taxes (Insights > tax set-aside) to see a set-aside amount - I do not assume a rate.' : `Set-aside uses the ${taxRatePct}% you entered as a planning estimate. It is not a tax calculation; confirm with a tax professional.` };
 }
 // ---- 15: pivots ---------------------------------------------------------------
 function pivots({ incomeMonthly, obligationsMonthly, flexibleMonthly, debtMinMonthly, flow, streams = [], roadmap, emergencyMonths = 0, highAprDebt }) {

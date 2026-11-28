@@ -10,13 +10,17 @@ test('goals: nearest deadline funded first, never over-allocates', () => {
   const g = I.goalPlan([{ name: 'Bike', target: 600, saved: 0, targetDate: '2027-03-01' }, { name: 'Trip', target: 2000, saved: 0, targetDate: '2028-01-01' }], 200, '2026-11-01'); assert.equal(g.plan[0].name, 'Bike'); assert.ok(g.plan.reduce((s, x) => s + x.allocatedPerMonth, 0) <= 200.001);
 });
 test('scenarios: raise and extra debt reduce interest; infeasible handled; unknown type errors', () => {
-  const r = I.runScenario(ctx, { type: 'raise', annual: 5000 }); assert.ok(r.interestSaved > 0 && r.monthsSaved >= 1); assert.ok(r.assumptions.some(a => /tax/.test(a)));
+  // Changed in Phase 2 (P2-14): no default 22% tax - a raise needs its take-home or a tax rate the person gives.
+  assert.match(I.runScenario(ctx, { type: 'raise', annual: 5000 }).needs, /will not assume/);
+  const r = I.runScenario(ctx, { type: 'raise', annual: 5000, taxRatePct: 22 }); assert.ok(r.interestSaved > 0 && r.monthsSaved >= 1); assert.ok(r.assumptions.some(a => /22% combined tax rate you entered/.test(a)));
   assert.ok(I.runScenario(ctx, { type: 'extra_debt', monthly: 100 }).interestSaved > 0); assert.equal(I.runScenario(ctx, { type: 'extra_debt', monthly: 100 }).affordable, false);
   const c = I.runScenario(ctx, { type: 'payoff_car_early', debtName: 'Car', lumpSum: 9000 }); assert.equal(c.freedMonthlyPayment, 250); assert.ok(I.runScenario(ctx, { type: 'x' }).error);
 });
 test('income streams: losing stream flagged, tax set-aside, overdue invoices', () => {
   const e = [{ stream: 'Lawn', kind: 'freelance', date: '2026-09-10', amount: 100, expense: 150, hours: 10 }, { stream: 'Lawn', kind: 'freelance', date: '2026-10-10', amount: 80, expense: 120, hours: 8 }, { stream: 'Design', kind: 'freelance', date: '2026-10-05', amount: 1000, expense: 100, hours: 20 }];
-  const r = I.incomeStreams(e, [{ client: 'A', amount: 500, due: '2026-10-01', paid: 0 }], { today: '2026-10-31' }); assert.equal(r.streams.find(s => s.name === 'Lawn').losing, true); assert.equal(r.streams.find(s => s.name === 'Design').taxSetAside, 225); assert.equal(r.overdueInvoices.length, 1);
+  // Changed in Phase 2 (P2-14): the set-aside rate is the person's own; with none given there is no set-aside figure (was an assumed 25%).
+  assert.equal(I.incomeStreams(e, [], { today: '2026-10-31' }).streams.find(s => s.name === 'Design').taxSetAside, null);
+  const r = I.incomeStreams(e, [{ client: 'A', amount: 500, due: '2026-10-01', paid: 0 }], { today: '2026-10-31', taxRatePct: 25 }); assert.equal(r.streams.find(s => s.name === 'Lawn').losing, true); assert.equal(r.streams.find(s => s.name === 'Design').taxSetAside, 225); assert.equal(r.overdueInvoices.length, 1);
 });
 test('pivot: cutting cannot close the gap', () => { const p = I.pivots({ incomeMonthly: 2000, obligationsMonthly: 2500, flexibleMonthly: 200, debtMinMonthly: 300, roadmap: { stage: 1 } }); assert.equal(p[0].level, 'critical'); assert.ok(/cannot fix/.test(p[0].detail)); });
 test('deadlines include bills, promos, and flag entrepreneurs taxes', () => {

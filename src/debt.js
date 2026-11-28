@@ -66,7 +66,7 @@ function simulate(debts, budget, strategy = 'avalanche', opts = {}) {
         if (ym + '-01' < d.promoEnds) d._defer = (d._defer ?? d.deferredAccrued ?? 0) + d.bal * (d.apr ?? 0) / 1200; // builds up quietly during the promotion
         else { const x = d._defer ?? d.deferredAccrued ?? 0; d.bal += x; d.interest += x; mi += x; totI += x; d._deferDone = true; } // charged at once when it ends with a balance left
       }
-      d._apr = aprAt(d, ym); const i = d.bal * d._apr / 1200; d.bal += i; d.interest += i; mi += i; totI += i;
+      d._apr = aprAt(d, ym); const i = d.interestMethod === 'daily' ? d.bal * d._apr / 100 / 365 * new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7), 0)).getUTCDate() : d.bal * d._apr / 1200; d.bal += i; d.interest += i; mi += i; totI += i;
       if (d.annualFee && m % 12 === 0) { d.bal += d.annualFee; d.fees += d.annualFee; totF += d.annualFee; }
     }
     for (const d of ds) if (d.bal > 0.005) { const p = Math.min(d.bal, d.minPayment); d.bal -= p; d.paid += p; pool -= p; pays[d.name] = (pays[d.name] || 0) + p; totP += p; }
@@ -77,9 +77,9 @@ function simulate(debts, budget, strategy = 'avalanche', opts = {}) {
   }
   const stalled = ds.some(d => d.bal > 0.005);
   const perDebt = Object.fromEntries(ds.map(d => [d.name, { payoffMonth: d.payoff, payoffDate: d.payoff ? label(ymAdd(start, d.payoff)) : null, interest: r2(d.interest), fees: r2(d.fees), paid: r2(d.paid) }]));
-  return { feasible: !stalled, stalled, strategy, months: m, debtFreeDate: stalled ? null : label(ymAdd(start, m)), totalInterest: r2(totI), totalFees: r2(totF), totalPaid: r2(totP), principal: r2(sum(v.ready.map(d => d.balance))), firstPayoffMonth: first, firstPayoffDate: first ? label(ymAdd(start, first)) : null, perDebt, series, interestSeries: intSeries, schedule: sched, released, extraPerMonth: r2(extra0), fixedMinimumsOutsideEngine: fixedMin, issues: v.questions, assumptions: ASSUMPTIONS, order: priorityOrder(debts, strategy, { startYM: start, budget, custom: opts.custom }) };
+  return { estimateDebts: v.ready.filter(d => !d.interestMethod && (d.apr || 0) > 0).map(d => d.name), feasible: !stalled, stalled, strategy, months: m, debtFreeDate: stalled ? null : label(ymAdd(start, m)), totalInterest: r2(totI), totalFees: r2(totF), totalPaid: r2(totP), principal: r2(sum(v.ready.map(d => d.balance))), firstPayoffMonth: first, firstPayoffDate: first ? label(ymAdd(start, first)) : null, perDebt, series, interestSeries: intSeries, schedule: sched, released, extraPerMonth: r2(extra0), fixedMinimumsOutsideEngine: fixedMin, issues: v.questions, assumptions: ASSUMPTIONS, order: priorityOrder(debts, strategy, { startYM: start, budget, custom: opts.custom }) };
 }
-const ASSUMPTIONS = ['Projections use APR/12 each month for every debt (an estimate for daily-interest loans).', 'Deferred-interest promotions add all built-up interest at once if a balance remains when they end.', 'Payments are made once a month; minimums stay constant.', 'Annual fees are added every 12th month from today.', 'Promotional APRs apply until their end date, then the regular APR.', 'No new purchases on these accounts.'];
+const ASSUMPTIONS = ['Interest follows each debt\'s own method: monthly = APR/12; daily = APR/365 x the days in each month. Where the method is not set, APR/12 is used and that debt\'s dates are estimates.', 'Deferred-interest promotions add all built-up interest at once if a balance remains when they end.', 'Payments are made once a month; minimums stay constant.', 'Annual fees are added every 12th month from today.', 'Promotional APRs apply until their end date, then the regular APR.', 'No new purchases on these accounts.'];
 
 function compareAll(debts, budget, opts = {}) {
   const strategies = (opts.strategies || ['avalanche', 'snowball', 'hybrid', 'cashflow']).concat(opts.custom ? ['custom'] : []);
