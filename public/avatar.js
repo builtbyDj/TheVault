@@ -101,7 +101,15 @@
     return '';
   }
   // cfg: avatar config; opts: {size, mood: happy|calm|worried|party, anim}
+  // The pig avatars (images cut from the ChatGPT sheets, shown exactly as made). Older looks map to a pig.
+  function pigFor(cfg) { const P = window.VAULT_PIGS; if (cfg && cfg.pig && P.urls[cfg.pig]) return cfg.pig; let h = 0; for (const ch of JSON.stringify([cfg && cfg.species, cfg && cfg.color])) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return P.list[h % P.list.length]; }
+  function pigSVG(cfg, opts) {
+    const size = opts.size || 64, mood = opts.mood || 'happy', id = ++uid, pig = pigFor(cfg);
+    const cls = ['vav', 'pigav', opts.anim === false ? 'still' : '', size < 90 ? 'small' : '', 'mood-' + mood].join(' ');
+    return `<svg class="${cls}" width="${size}" height="${size}" viewBox="0 0 100 100" role="img" aria-label="avatar"><defs><clipPath id="cl${id}"><circle cx="50" cy="50" r="50"/></clipPath></defs><g clip-path="url(#cl${id})"><rect width="100" height="100" fill="#000"/><g class="av-body"><image href="${window.VAULT_PIGS.urls[pig]}" x="0" y="0" width="100" height="100" preserveAspectRatio="xMidYMid meet"/></g></g></svg>`;
+  }
   function avatarSVG(cfg, opts = {}) {
+    if (window.VAULT_PIGS && window.VAULT_PIGS.list && window.VAULT_PIGS.list.length) return pigSVG(cfg, opts);
     const a0 = Object.assign({ species: 'blob', color: 'violet', eyes: 'round', mouth: 'none', hat: 'none', glasses: 'none', acc: 'none', pet: 'none', bg: 'studio', aura: 'none' }, cfg || {});
     const size = opts.size || 64, mood = opts.mood || 'happy', id = ++uid; const sp = SPECIES[a0.species] || SPECIES.blob; const a = sp.a;
     const c = COLORS[a0.color] || COLORS.violet, light = lum(c) > 0.8 ? shade(c, 0.5) : shade(c, 0.55), dark = shade(c, -0.35);
@@ -139,5 +147,5 @@ ${clayFilter('B' + id, 11, 11, grain)}${clayFilter('S' + id, 4.2, 6, grain)}<fil
     return `<svg class="boss ${b.defeated ? 'down' : ''} ${b.target ? 'target' : ''}" width="${size}" height="${size}" viewBox="0 0 100 100"><defs>${clayFilter('bb' + id, 10, 12, false)}${clayFilter('bs' + id, 3.5, 5, false)}<filter id="sh${id}" x="-30%" y="-100%" width="160%" height="300%"><feGaussianBlur stdDeviation="1.8"/></filter></defs>
 <ellipse cx="50" cy="92" rx="26" ry="3.4" fill="#000" opacity=".15" filter="url(#sh${id})"/><g class="bs-body">${hornSvg}${spk}<path filter="url(#bb${id})" d="M20 58 C20 36 34 28 50 28 C66 28 80 36 80 58 C80 78 68 88 50 88 C32 88 20 78 20 58Z" fill="${c}"/>${eyeSvg}${angry}${teeth}</g>${b.defeated ? '<text x="50" y="56" text-anchor="middle" font-size="15" font-weight="900" fill="#d9406f" transform="rotate(-14 50 56)" opacity=".9">DEFEATED</text>' : ''}</svg>`;
   }
-  window.VaultArt = { avatarSVG, bossSVG, COLORS, SPECIES: Object.keys(SPECIES) };
+  window.VaultArt = { avatarSVG, bossSVG, COLORS, SPECIES: Object.keys(SPECIES), pigFor: c => window.VAULT_PIGS && window.VAULT_PIGS.list.length ? pigFor(c) : null };
 })();

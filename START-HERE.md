@@ -83,6 +83,17 @@ On every payday, open **Payday**, type the amount that actually arrived, and tap
 
 **Giving:** in **Payday > Pay setup**, set a percent for tithe, charity or family, and choose whether it comes first (off the top) or after bills and minimums. It becomes its own line on every paycheck plan.
 
+## If you use more than one account
+
+Many people pay some bills from one card and others from a second account, and move money between them. The Vault keeps each account separate.
+
+- **Add each account's statements.** In **Add a month** you can pick several files at once, for example both accounts' statements for the same month. Each file gets its own account picker and its own "matches to the penny" check. If the app isn't sure which account a file is from (it looks for the bank and the last 4 digits in the statement header), it asks. It never guesses. Only the last 4 digits are ever kept.
+- **Moving money between your accounts is not income or spending.** When the same amount leaves one account and arrives in the other within 3 days, it is linked as a transfer, but only automatically when the wording makes it clear. Anything less certain becomes a one-tap question ("Is this you moving your own money?"), and your answer is remembered. Linked transfers still show in your transaction list (marked ⇄) and in **Accounts → Moved between your accounts**. You can flip any row.
+- **Paying a credit card or loan from your debit card** counts as a debt payment, not spending. The card's balance only changes when you confirm it.
+- **Which account pays what:** answer the questions, or set it under **Plan → Which account pays**. The app suggests an account from your history, but nothing is set until you confirm.
+- **Payday:** in **Pay setup**, choose the account your paycheck lands in (and any amount you always move after payday). Each paycheck then shows a **By account** view, for example "Move $450 from Chime checking to Credit union checking by 12/03 so Rent can clear". It never suggests a move that leaves the first account short. The Vault never moves money; you make the transfer in your banking app.
+- **Questions** (on Home, and **Me → Questions**): one-tap answers to things the app would otherwise have to guess, such as a missing month for one account, a balance that doesn't line up between statements, or the same subscription charged on both accounts.
+
 ## Several people on one device
 
 Each person taps **Add person** and gets their own password, avatar and fully separate data. Tap **Me > Privacy > Switch person** to change who is signed in. To keep your name off the "Who's checking in?" screen, tick **Hide me**.

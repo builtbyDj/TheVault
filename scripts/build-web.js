@@ -12,7 +12,7 @@ const shim = f => path.join(root, 'web', 'shims', f);
     alias: { 'node:crypto': shim('crypto.js'), crypto: shim('crypto.js'), 'node:http': shim('http.js'), 'node:fs': shim('empty.js'), fs: shim('empty.js'), 'node:path': shim('empty.js'), path: shim('empty.js'), os: shim('empty.js'), 'node:os': shim('empty.js'), 'node:child_process': shim('empty.js'), 'node:sqlite': shim('empty.js') },
     inject: [shim('buffer-inject.js')], define: { 'process.env': '{}', global: 'globalThis' }, logLevel: 'warning'
   });
-  for (const f of fs.readdirSync(path.join(root, 'public'))) if (f !== 'index.html') fs.copyFileSync(path.join(root, 'public', f), path.join(dist, f));
+  for (const f of fs.readdirSync(path.join(root, 'public'))) { if (f === 'index.html') continue; const src = path.join(root, 'public', f); if (fs.statSync(src).isDirectory()) fs.cpSync(src, path.join(dist, f), { recursive: true }); else fs.copyFileSync(src, path.join(dist, f)); }
   fs.copyFileSync(path.join(nm, 'sql.js', 'dist', 'sql-wasm-browser.wasm'), path.join(dist, 'sql-wasm-browser.wasm'));
   fs.copyFileSync(path.join(root, 'web', 'pdf.js'), path.join(dist, 'vault-pdf.js'));
   for (const f of ['pdf.min.mjs', 'pdf.worker.min.mjs']) fs.copyFileSync(path.join(nm, 'pdfjs-dist', 'legacy', 'build', f), path.join(dist, 'vendor', f));
@@ -25,7 +25,7 @@ const shim = f => path.join(root, 'web', 'shims', f);
   html = html.replace('<script>', '<script>window.VAULT_OCR="ocr/"</script><script src="vault-local.js"></script><script src="vault-pdf.js"></script><script>');
   fs.writeFileSync(path.join(dist, 'index.html'), html);
   // Service worker: cache the whole app so it opens offline. Version = hash of the files.
-  const files = fs.readdirSync(dist).filter(f => f !== 'sw.js' && f !== 'vendor' && f !== 'ocr').concat(fs.readdirSync(path.join(dist, 'vendor')).map(f => 'vendor/' + f));
+  const files = fs.readdirSync(dist).filter(f => f !== 'sw.js' && f !== 'vendor' && f !== 'ocr' && f !== 'pigs').concat(fs.readdirSync(path.join(dist, 'vendor')).map(f => 'vendor/' + f)).concat(fs.existsSync(path.join(dist, 'pigs')) ? fs.readdirSync(path.join(dist, 'pigs')).map(f => 'pigs/' + f) : []);
   const h = crypto.createHash('sha256'); for (const f of files) h.update(fs.readFileSync(path.join(dist, f))); const ver = h.digest('hex').slice(0, 12);
   fs.writeFileSync(path.join(dist, 'sw.js'), `const V='vault-${ver}',F=${JSON.stringify(['./', ...files])};
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(F)).then(()=>self.skipWaiting()))});
@@ -41,7 +41,11 @@ self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.me
     .replace('<link rel="manifest" href="manifest.webmanifest">', '').replace('<link rel="apple-touch-icon" href="icon-180.png">', '')
     .replace('<link rel="icon" href="icon.svg" type="image/svg+xml">', () => `<link rel="icon" href="data:image/svg+xml;base64,${b64(path.join(dist, 'icon.svg'))}">`)
     .replace('<script>window.VAULT_OCR="ocr/"</script>', () => `<script>window.VAULT_STANDALONE=true;window.VAULT_WASM="${b64(path.join(dist, 'sql-wasm-browser.wasm'))}";window.VAULT_PDFJS="${b64(path.join(dist, 'vendor', 'pdf.min.mjs'))}";window.VAULT_PDFWORKER="${b64(path.join(dist, 'vendor', 'pdf.worker.min.mjs'))}"</script>`);
-  for (const f of ['vault-local.js', 'vault-pdf.js', 'avatar.js', 'vault-ui.js', 'vault-v3.js', 'vault-v4.js']) { const tag = `<script src="${f}"></script>`; if (!one.includes(tag)) throw new Error('missing ' + tag); one = one.replace(tag, () => `<script>${js(f)}</script>`); }
+  { // pigs travel inside the single file as data URIs
+    const pg = path.join(dist, 'pigs'); const list = fs.existsSync(pg) ? fs.readdirSync(pg).filter(f => /\.webp$/.test(f)).sort().map(f => f.replace('.webp', '')) : [];
+    const inline = list.length ? `window.VAULT_PIGS=${JSON.stringify({ list, urls: Object.fromEntries(list.map(k => [k, 'data:image/webp;base64,' + b64(path.join(pg, k + '.webp'))])) })};` : 'window.VAULT_PIGS=null;';
+    if (!one.includes('<script src="pigs.js"></script>')) throw new Error('missing pigs.js tag'); one = one.replace('<script src="pigs.js"></script>', () => `<script>${inline}</script>`); }
+  for (const f of ['vault-local.js', 'vault-pdf.js', 'avatar.js', 'vault-ui.js', 'vault-v3.js', 'vault-v4.js', 'vault-pigs.js']) { const tag = `<script src="${f}"></script>`; if (!one.includes(tag)) throw new Error('missing ' + tag); one = one.replace(tag, () => `<script>${js(f)}</script>`); }
   fs.writeFileSync(path.join(dist, 'the-vault.html'), one);
   console.log(`Single-file edition: dist/the-vault.html (${(one.length / 1e6).toFixed(1)} MB)`);
   const size = files.reduce((s, f) => s + fs.statSync(path.join(dist, f)).size, 0);

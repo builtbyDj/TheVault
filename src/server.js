@@ -770,8 +770,8 @@ function createApp(db) {
       const url = new URL(req.url, 'http://x');
       if (url.pathname.startsWith('/api/')) return await api(req, res, url);
       const file = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
-      if (!/^[a-z0-9._-]+$/i.test(file) || !fs.existsSync(path.join(__dirname, '..', 'public', file))) { res.writeHead(404, { 'content-type': 'text/plain' }); return res.end('Not found'); }
-      const type = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json', png: 'image/png', svg: 'image/svg+xml', webmanifest: 'application/manifest+json' }[file.split('.').pop()] || 'application/octet-stream';
+      if (!/^(pigs\/)?[a-z0-9._-]+$/i.test(file) || !fs.existsSync(path.join(__dirname, '..', 'public', file))) { res.writeHead(404, { 'content-type': 'text/plain' }); return res.end('Not found'); }
+      const type = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json', png: 'image/png', webp: 'image/webp', svg: 'image/svg+xml', webmanifest: 'application/manifest+json' }[file.split('.').pop()] || 'application/octet-stream';
       res.writeHead(200, { 'content-type': type, 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer', 'cache-control': 'no-cache', 'content-security-policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdn.jsdelivr.net; img-src 'self' data: blob:; connect-src 'self' https://cdn.jsdelivr.net https://tessdata.projectnaptha.com" });
       res.end(fs.readFileSync(path.join(__dirname, '..', 'public', file)));
     } catch (e) { if (typeof process !== 'undefined' && process.env && process.env.VAULT_DEBUG) console.error(e); if (!res.headersSent) json(res, 500, { error: 'Server error' }); else res.end(); }

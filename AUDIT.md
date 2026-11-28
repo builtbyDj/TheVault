@@ -84,3 +84,19 @@ Still not built: push/email reminders, credit-report import, live rate/program s
 | Budget warnings + trends | **T** | Yellow at 80% / red over for budgets you set; average-based budgets alert only when clearly over; month-vs-month table with spike notes naming the biggest charge. |
 | Giving | **T** | Percent of each paycheck, first or after bills; honest note when "first" makes a paycheck short. |
 | Single-file edition | **T** (E2E from file://) | `dist/the-vault.html` (~4 MB) with the database engine and PDF reader inlined. Screenshot OCR downloads on first use. |
+
+## Version 4 - multiple accounts (2026-11-28)
+
+Tests: 141 before → 156 after (all passing), plus `npm run test:e2e`: a headless-browser test of the single-file app opened from disk (two accounts' statements in one upload, a transfer question, a bill's paying account, the per-account payday plan; fails on any console/page error).
+
+| Area | Status | Notes |
+|---|---|---|
+| Accounts + migration | **T** | Old single-pool profiles move into "Main account"; duplicates are per account (migration test). |
+| Account detection / asking | **T** | Bank + last 4 from the statement header only; high-confidence matches show why; everything else blocks the import until chosen. Files read together can't silently land in one account. |
+| Per-account reconciliation | **T** | Each statement is checked against its own balances; statement periods/balances stored per account. |
+| Transfers | **T** | Auto-pair only with exact amount, ≤1 day and a clear signal (or a remembered yes); near-misses and silent matches → questions; one-sided flagged; excluded from income, spending, categories, budgets, trends, subscriptions, essentials. |
+| Debt payments from debit | **T** | Linked to the debt; balance changes only on confirm. |
+| Per-account payday | **T** | Totals add up; no move overdraws the source; shortfall stated. |
+| Questions | **T** (engine + API) | 11 types with evidence/impact/priority; answers stored; dismissed return only on new evidence. |
+| Backup/restore | **T** | Accounts, statements, pairs, answers, rules and account references remapped. |
+| Real other-bank PDFs | **not verified** | Two-layout tests use made-up statements. Your real Chime statements reconcile through the new flow. |

@@ -83,6 +83,7 @@ const CATALOG = {
     { id: 'studio', name: 'Studio', cost: 0 }, { id: 'lavender', name: 'Lavender', cost: 0 }, { id: 'sunset', name: 'Sunset', cost: 1 }, { id: 'ocean', name: 'Ocean', cost: 1 }, { id: 'forest', name: 'Forest', cost: 2 },
     { id: 'galaxy', name: 'Galaxy', cost: 3, req: 'level10', reqLabel: 'Reach level 10' }, { id: 'vault', name: 'Golden vault', cost: 4, req: 'three_months', reqLabel: 'Cover 3 months of essentials' }
   ],
+  pig: [{ id: 'none', name: 'Auto', cost: 0 }, ...Array.from({ length: 31 }, (_, i) => ({ id: 'pig-' + String(i + 1).padStart(2, '0'), name: 'Pig ' + (i + 1), cost: 0 }))],
   aura: [{ id: 'none', name: 'None', cost: 0 }, { id: 'sparkle', name: 'Sparkles', cost: 2 }, { id: 'flame', name: 'Focus flame', cost: 3, req: 'streak4', reqLabel: 'Keep a 4-week streak' }, { id: 'rainbow', name: 'Rainbow', cost: 5, req: 'level20', reqLabel: 'Reach level 20' }]
 };
 const SLOTS = Object.keys(CATALOG);
@@ -98,7 +99,7 @@ function defaultAvatar(seedText = 'vault') {
 function validateAvatar(cfg, owned, unlocks) {
   const out = {}; const own = new Set(owned || []);
   for (const s of SLOTS) {
-    const id = cfg && cfg[s] != null ? String(cfg[s]) : (s === 'bg' ? 'studio' : s === 'mouth' ? 'none' : CATALOG[s][0].id); const it = itemOf(s, id);
+    const id = cfg && cfg[s] != null ? String(cfg[s]) : (s === 'bg' ? 'studio' : s === 'mouth' || s === 'pig' ? 'none' : CATALOG[s][0].id); const it = itemOf(s, id);
     if (!it) return { ok: false, error: `Unknown ${s}.` };
     const freeNow = !it.cost && (!it.req || unlocks[it.req]);
     if (!freeNow && !own.has(itemKey(s, id))) return { ok: false, error: `${it.name} is not unlocked yet.` };
