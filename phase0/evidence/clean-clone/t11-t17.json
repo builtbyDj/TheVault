@@ -1,0 +1,58 @@
+[
+ {
+  "id": "T11",
+  "title": "1000 principal, 12% nominal, monthly interest, 100 payment, confirm twice",
+  "expected": "Interest 10, principal reduction 90, closing 910; second confirm changes nothing",
+  "observed": "engine month 1: interest 10, balance after month 1 = 910; payday confirm #1 balanceUpdates=[{\"name\":\"Loan\",\"from\":1000,\"interest\":0,\"paid\":100,\"to\":900,\"method\":null,\"note\":\"Estimate: I do not know how this lender charges interest (monthly or daily), so no interest was added - the real balance is probably a little higher. Set it on the debt to fix this. Your $100.00 payment was subtracted. Enter the balance from your next statement or a payoff quote when you have it.\"}]; confirm #2 balanceUpdates=[]; stored balance=900 (prov estimated)",
+  "status": "PARTIAL",
+  "notes": "Projection engine is correct (910). Recording a payment subtracts the full 100 from principal (900) and labels the result \"estimate: ignores interest since your last statement\" (src/server.js:537). Idempotent on re-confirm."
+ },
+ {
+  "id": "T12",
+  "title": "Daily simple interest, actual/365, 30 days, payment 100",
+  "expected": "Interest ~9.86, balance ~909.86, or an explicit unsupported-model label",
+  "observed": "engine has no day-count or simple-interest mode; month-1 interest=10 (monthly APR/12), balance 910; assumptions shown to the user: [\"Projections use APR/12 each month for every debt (an estimate for daily-interest loans).\",\"Deferred-interest promotions add all built-up interest at once if a balance remains when they end.\",\"Payments are made once a month; minimums stay constant.\",\"Annual fees are added every 12th month from today.\",\"Promotional APRs apply until their end date, then the regular APR.\",\"No new purchases on these accounts.\"]",
+  "status": "PARTIAL",
+  "notes": "Unsupported convention, but the monthly-compounding assumption is stated on the Debt plan (src/debt.js:75). Difference here is $0.14 for one month."
+ },
+ {
+  "id": "T13",
+  "title": "1000 at 24% APR, payment 10",
+  "expected": "First month interest 20; balance 1010; no fictitious debt-free date",
+  "observed": "issues=[{\"debt\":\"Store card\",\"field\":\"minPayment\",\"question\":\"Store card: the minimum ($10) is less than one month of interest ($20). Is the balance, APR or minimum right?\"}]; feasible=false stalled=true debtFreeDate=null; month-1 interest=20, balance after month 1=1010; dashboard debtFree=null",
+  "status": "PASS",
+  "notes": ""
+ },
+ {
+  "id": "T14",
+  "title": "Promo expiry, deferred interest, zero/missing limit, fees, cash advance, new borrowing",
+  "expected": "Supported models correct; unsupported clearly blocked or labelled; no division by zero; no fabricated benefit",
+  "observed": "{\"questions\":[\"Promo no end has a promotional APR - when does it expire?\"],\"util\":{\"cards\":[],\"note\":\"Add credit limits to see utilization.\"},\"promoMonth7Interest\":[0,0,0,0,0,0,22.49,44.59],\"feeTotal\":95,\"bt\":{\"note\":\"I need the APR that applies after the promotion ends (it is in the offer's terms) to compare.\",\"assumedPostPromoApr\":25},\"badInput\":{\"status\":400,\"stored\":[]},\"badPlan\":{\"issues\":[],\"results\":{\"avalanche\":{\"feasible\":true,\"empty\":true},\"snowball\":{\"feasible\":true,\"empty\":true},\"hybrid\":{\"feasible\":true,\"empty\":true},\"cashflow\":{\"feasible\":true,\"empty\":true}}}}",
+  "status": "PARTIAL",
+  "notes": "Zero/missing limits are skipped (no division by zero). Promo without end date is blocked with a question. Deferred interest is NOT modelled: a 0% deferred-interest promo shows zero interest during the promo and no retroactive charge, which overstates the benefit. Cash-advance APR/fees and new borrowing are not modelled. balanceTransfer() defaults the post-promo APR to 25% when not supplied (src/server.js:509, src/debt.js:119)."
+ },
+ {
+  "id": "T15",
+  "title": "Refinance offer: lower payment, longer term, fees",
+  "expected": "Full cost and break-even; no guaranteed approval",
+  "observed": "No refinance/consolidation/amortization comparison exists in src/ (grep refinanc|consolidat|amortiz: no matches). Only a balance-transfer comparison (src/debt.js:119-126).",
+  "status": "NOT BUILT",
+  "notes": ""
+ },
+ {
+  "id": "T16",
+  "title": "Buckets total 700 against verified savings 500",
+  "expected": "Flag the 200 over-allocation or prevent it; no fictitious savings or achievement",
+  "observed": "goals saved total=400 vs emergency_saved=500 and savings account 500; over-allocation flagged anywhere in dashboard: false; achievements earned: ",
+  "status": "FAIL",
+  "notes": "Goal \"saved\" amounts are typed earmarks with no link to an account balance (src/db.js goals table has no account column)."
+ },
+ {
+  "id": "T17",
+  "title": "Baseline captured, then an already-existing debt is added",
+  "expected": "Discovery is separated from real progress; no false debt increase",
+  "observed": "briefing improved=[] declined=[]; dashboard progress={\"ts\":\"2026-11-16\",\"totalDebt\":9000,\"debtCount\":2,\"highAprDebt\":1000,\"monthlyInterest\":50,\"savings\":0,\"income\":null,\"essentials\":40,\"surplus\":null,\"emergencyMonths\":0,\"utilization\":null,\"retirementPct\":null,\"incomeSources\":1,\"convenienceMonthly\":null,\"original\":{\"ts\":\"2026-11-16\",\"totalDebt\":1000,\"d",
+  "status": "CHECK",
+  "notes": ""
+ }
+]

@@ -1,0 +1,92 @@
+{
+ "steps": {
+  "live_before": {
+   "slots": [
+    {
+     "legacyBytes": 188432,
+     "legacyHash": "23.18.60.9.42.93.102.91.200.44.175.236",
+     "currentBytes": 0,
+     "schema": null
+    }
+   ]
+  },
+  "phase0_login": {
+   "status": 200
+  },
+  "phase0_after_upgrade": {
+   "transactions": 3,
+   "bills": [
+    [
+     "Rent",
+     "monthly"
+    ]
+   ],
+   "categories": {
+    "Groceries": 100,
+    "Debt payment": 200
+   }
+  },
+  "phase0_new_data": {
+   "cardRows": 2,
+   "exportMarker": "export-v3",
+   "exportVersion": 3
+  },
+  "phase0_slots": [
+   {
+    "legacyBytes": 188432,
+    "legacyHash": "23.18.60.9.42.93.102.91.200.44.175.236",
+    "currentBytes": 221200,
+    "schema": 4
+   }
+  ],
+  "rollback_login": {
+   "status": 200
+  },
+  "rollback_sees": {
+   "transactions": 3,
+   "bills": [
+    [
+     "Rent",
+     "(none)"
+    ]
+   ],
+   "categories": {
+    "Groceries": 100,
+    "Debt payment": 200
+   }
+  },
+  "rollback_restore_new_backup": {
+   "status": 400,
+   "error": "That is not a Vault export or backup file."
+  },
+  "rollback_slots": [
+   {
+    "legacyBytes": 188432,
+    "legacyHash": "102.51.116.56.91.18.26.116.7.113.45.68",
+    "currentBytes": 221200,
+    "schema": 4
+   }
+  ],
+  "reupgrade_login": {
+   "status": 200
+  },
+  "reupgrade_sees": {
+   "transactions": 5,
+   "bills": [
+    [
+     "Rent",
+     "monthly"
+    ],
+    [
+     "Registration",
+     "yearly"
+    ]
+   ],
+   "categories": {
+    "Groceries": 200
+   }
+  }
+ },
+ "consoleErrors": [],
+ "pageErrors": []
+}

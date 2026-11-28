@@ -28,23 +28,27 @@ git push origin claude/hopeful-bohr-ohz0ox
 
 ## Data on a device that used this branch's build
 
-The database changes are **additive**: new columns and new tables. No column was removed or renamed, so older code opens a Phase 0 database and simply ignores the new parts.
+The database changes are **additive**: new columns and new tables; no column was removed or renamed. In the browser edition an older build never opens the upgraded database at all (see "Rollback safety" below); it opens the untouched pre-upgrade copy.
 - New columns: `accounts.balance_includes_pay / balance_at / alias_of`; `debts.balance_date / interest_method / promo_type / deferred_accrued`; `bills.frequency / due_month / due_day2 / due_date`; `goals.account_id`.
 - New tables: `merges`, `baseline_history`, `plan_versions`, `plan_actions`.
 
-What is lost when going back:
+What the older build does not see (it shows the pre-upgrade copy instead):
 - Bill schedules other than monthly. Older code reads `due_day` only, so a yearly bill becomes monthly again.
 - Approved plan versions and item states.
 - Merge undo history and debit-card aliases.
-- Card statement rows stay in the database as transactions. Older code would count card payments as spending again (audit defect #5).
+- Card statement rows. They are in the upgraded slot only, so older code cannot misread them as spending (audit defect #5).
 
-## Backups
+## Rollback safety (added in a9f92b9)
 
-- Phase 0 writes backup version **3**. Older builds accept it, because they did not check the version; unknown tables are skipped.
-- Phase 0 restores version 2 and older backups (tested with backups from `bbae9b3` and `f611b46`).
-- Phase 0 refuses backups from a *newer* version, and nothing is changed when it does.
+- **Data is stamped with schema version 4.** Any build from `a9f92b9` on refuses data stamped newer than it understands ("saved by a newer version"), instead of misreading it.
+- **Browser edition:** upgraded data lives in its own slot. The pre-upgrade copy is left untouched, so rolling back to the live build `41b2d23` shows the data as it was before the upgrade, never upgraded data it would misread. Proven in `evidence/out/downgrade.json`.
+- **Backups:** new backups are marked `export-v3`, and older builds refuse them. This build restores backups from every earlier version.
 
-**Before rolling back a device that holds real data:** Me > Privacy > Download encrypted backup.
+**Before rolling back:** download an encrypted backup (Me > Privacy).
+
+**Limits:**
+- While rolled back, new entries go into the old slot. Before upgrading again, download a backup from the older build and restore it after the upgrade.
+- Profiles created on the newer build cannot be opened by older builds; they report a wrong password. The data is protected, not lost.
 
 ## Server mode
 

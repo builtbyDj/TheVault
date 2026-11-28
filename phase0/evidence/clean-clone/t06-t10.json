@@ -1,0 +1,48 @@
+[
+ {
+  "id": "T06",
+  "title": "Balance typed today (1600) already includes today's 1500 paycheck",
+  "expected": "Plan starts from 1600, not 3100; as-of ordering respected",
+  "observed": "first plan payDate=2026-11-16 income=1500; per-account start=1600 (balance date 2026-11-16) + income 0 => available 1600; combined={\"start\":1600,\"income\":0,\"obligations\":1500,\"end\":100}",
+  "status": "PASS",
+  "notes": "No field records whether the typed or statement balance already contains the paycheck; src/accountplan.js:15 adds plan.income to the start balance whenever payDate >= today (src/server.js:156)."
+ },
+ {
+  "id": "T07",
+  "title": "A 800 / obligations 700; B 0 / obligations 200; no new income",
+  "expected": "Max transferable 100 before buffer; at least 100 combined shortfall; never promises B is covered",
+  "observed": "missing=[]; first plan 2026-12-15 income=0 status=shortfall unfunded=[{\"name\":\"Rent\",\"short\":700},{\"name\":\"City Power\",\"short\":200}]; per-account obligations=[[\"Account A\",800,700],[\"Account B\",0,200]]; moves=[[\"Account A\",\"Account B\",100]]; per-account shortfall=100; text=[\"Move $100.00 from Account A to Account B by 2026-12-26 so City Power can clear. (This is all that can move without leaving another account short.)\",\"Across all your accounts you are $100.00 short for this paycheck. I won't plan a move that leaves another account unable to pay its own bills.\"]",
+  "status": "TBD",
+  "notes": "",
+  "raw": {
+   "warnings": [
+    "Counting the money already in your accounts, your 2026-12-15 paycheck is short $100.00 (the paycheck alone would be $900.00 short).",
+    "6 of your next 6 paychecks cannot cover essentials and minimums (worst gap 900). No surplus is assumed. First affected: 2026-12-15."
+   ]
+  }
+ },
+ {
+  "id": "T08",
+  "title": "Monthly income 2000, obligations 2500",
+  "expected": "Deficit 500; no optional savings/extra debt funded; actionable shortage plan",
+  "observed": "status=shortfall; unfunded=[{\"name\":\"Car loan\",\"short\":100},{\"name\":\"Utilities\",\"short\":400}] (total 500); optional lines funded=0; warnings=[\"5 of your next 6 paychecks cannot cover essentials and minimums (worst gap 1250). No surplus is assumed. First affected: 2026-12-01.\"]; actions=[\"NOT COVERED: Car loan is short $100.00. Contact the biller before the due date or find income; do not borrow to cover it blindly.\",\"NOT COVERED: Utilities is short $400.00. Contact the biller before the due date or find income; do not borrow to cover it blindly.\"]",
+  "status": "PASS",
+  "notes": ""
+ },
+ {
+  "id": "T09",
+  "title": "Cash 1250, bills 650, rent reserve 250, essentials 175, buffer 100",
+  "expected": "Safe-to-spend 75; a 120 purchase exceeds it by 45; stale balance warns",
+  "observed": "No safe-to-spend or \"can I afford it\" endpoint exists (searched src/ for safe-to-spend/afford). Nearest feature: Money weather perDay=0, headline \"Next payday 2026-11-27 (11 days). Your paycheck plan starts then.\"; payday first plan personal allowance=undefined",
+  "status": "NOT BUILT",
+  "notes": "The payday plan allocates the paycheck, not the cash on hand; no reserve ledger exists to subtract a rent reserve or a buffer from today's balance."
+ },
+ {
+  "id": "T10",
+  "title": "Biweekly, rent on the 1st, 3-paycheck months, Feb 29, same-day pay/bill, variable pay",
+  "expected": "Correct windows, reservation carryover, unique occurrences; unreceived money never treated as guaranteed",
+  "observed": "biweekly 2026 paychecks=26 (expect 26); 3-paycheck months=2026-01,2026-07; semi-monthly days 15/31 in Feb 2028 -> 2028-02-15,2028-02-29,2028-03-15,2028-03-31; occurrences Jan 15-Apr 2 2028: Leap@2028-01-29, Gym@2028-01-31, Rent@2028-02-01, Gym@2028-02-29, Leap@2028-02-29, Rent@2028-03-01, Leap@2028-03-29, Gym@2028-03-31, Rent@2028-04-01; keys unique=true; rent funding across checks (first plans): {\"Rent due 2026-02-01\":[\"2026-01-02:400\",\"2026-01-16:400\",\"2026-01-30:400\"],\"Rent due 2026-03-01\":[\"2026-01-30:400\",\"2026-02-13:400\",\"2026-02-27:400\"],\"Rent due 2026-04-01\":[\"2026-03-13:600\"]}; irregular: check 2 (no amount entered) income=0, status=tight; same-day pay+rent: Rent 1000 due 2026-12-01",
+  "status": "PASS",
+  "notes": "Engine-level check of src/payday.js; expected amounts are user-entered (the plan uses the typed take-home for future checks and labels them expected, not received)."
+ }
+]

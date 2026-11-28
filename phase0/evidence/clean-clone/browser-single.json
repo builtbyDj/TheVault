@@ -1,0 +1,112 @@
+{
+ "url": "file:///tmp/claude-0/-home-user-TheVault/36879f81-f0bd-5e21-bc97-a0a9ef439dae/scratchpad/clean/repo/dist/the-vault.html",
+ "steps": [
+  {
+   "k": "signup + pig picker",
+   "v": {
+    "pigsShown": 31,
+    "chosenPig": "pig-08"
+   }
+  },
+  {
+   "k": "import two statements",
+   "v": {
+    "added": [
+     4,
+     2
+    ]
+   }
+  },
+  {
+   "k": "hostile description rendered",
+   "v": {
+    "fired": false,
+    "imgTags": 0,
+    "textShown": true
+   }
+  },
+  {
+   "k": "coach without key/network",
+   "v": "I need each debt's APR, balance and minimum to calculate that. Add them on the Plan tab."
+  },
+  {
+   "k": "at-rest storage",
+   "v": {
+    "idb": [
+     {
+      "clearFields": [
+       "id",
+       "name",
+       "avatar",
+       "hidden",
+       "email",
+       "level",
+       "fails",
+       "lockUntil",
+       "created",
+       "iv4",
+       "data4",
+       "schema",
+       "updated"
+      ],
+      "name": "Browser Audit",
+      "hasPig": true,
+      "dataBytes": 0,
+      "plaintextMerchantVisible": false,
+      "sqliteHeaderVisible": false
+     }
+    ],
+    "localStorageKeys": []
+   }
+  },
+  {
+   "k": "wrong password at sign-in",
+   "v": 401
+  },
+  {
+   "k": "reload + sign in",
+   "v": {
+    "profiles": 1,
+    "ok": true,
+    "pig": "pig-08",
+    "transactions": 6
+   }
+  },
+  {
+   "k": "backup file",
+   "v": {
+    "format": "backup",
+    "kdf": "PBKDF2-SHA256-310000",
+    "merchantPlaintextInFile": false,
+    "fileNameIncludesProfileName": true
+   }
+  },
+  {
+   "k": "restore",
+   "v": {
+    "newProfileCreated": true,
+    "transactionsAfterWrongPassword": 0,
+    "transactionsAfterRightPassword": 6,
+    "accounts": [
+     [
+      "Credit union checking",
+      1091
+     ],
+     [
+      "Beta",
+      150
+     ]
+    ]
+   }
+  }
+ ],
+ "external": [],
+ "consoleErrors": [],
+ "pageErrors": [],
+ "dialogs": [
+  "prompt: Choose a password for this backup (10+ characters). You need it to restore. Your",
+  "prompt: Backup password:",
+  "prompt: Backup password:",
+  "confirm: Replace everything in this profile with the backup? (Your password stays the sam"
+ ]
+}

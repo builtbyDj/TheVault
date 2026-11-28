@@ -1,0 +1,26 @@
+v22.23.5
+commit a9f92b9ac8c0821c7d7403e62cb923b2b7131d6a
+npm test exit=0
+# tests 198
+# pass 197
+# fail 0
+# skipped 1
+# todo 0
+ok 170 - your private statements reconcile (skipped when none are present) # SKIP
+build exit=0 Single-file edition: dist/the-vault.html (4.6 MB) Built dist/ (53 files, 3.7 MB, version 6f25ecf049e6) 
+{"commit":"a9f92b9","built":"2026-11-28"}
+e2e exit=0 checks=13 No console or page errors.
+browser single exit=0
+browser hosted exit=0
+p0-ui single exit=0
+p0-ui hosted exit=0
+t01-t05-p0 exit=0
+t06-t10 exit=0
+t11-t17 exit=0
+t18-t30 exit=0
+properties exit=0
+achievements exit=0
+coach-transcripts exit=0
+migration exit=0
+downgrade exit=0
+clock done
