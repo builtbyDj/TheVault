@@ -23,7 +23,7 @@ const flow = [
 
 const analyses = [
   ['01', 'Income intelligence: average income, pay frequency, stability', '1 month (stability 3)'], ['02', 'Spending frequency', '1 month'], ['03', 'Merchant intelligence: repeated spending places', '1 month'],
-  ['04', 'Payday behaviour: how quickly money is spent after pay', '2 paydays'], ['05', 'Weekend behaviour', '1 month'], ['06', 'Debt dependency: credit, overdrafts, short-term borrowing', '1 month'],
+  ['04', 'Payday behaviour: how quickly money is spent after pay', '2 full pay periods'], ['05', 'Weekend behaviour', '1 month'], ['06', 'Debt dependency: credit, overdrafts, short-term borrowing', '1 month'],
   ['07', 'Convenience spending: delivery, dining, convenience purchases', '1 month'], ['08', 'Recurring expenses: bills, subscriptions, memberships', '2 occurrences'], ['09', 'Savings consistency', '3 months'],
   ['10', 'Savings reversals: savings withdrawn back to checking', '3 months'], ['11', 'Cash-flow timing: when the person runs short', '2 pay cycles'], ['12', 'Financial leakage: fees, unnecessary interest, small repeats', '1 month'],
   ['13', 'Expense volatility', '3 months'], ['14', 'Fixed-cost burden: obligations as a share of income', '1 month + bills'], ['15', 'Financial resilience: ability to absorb an unexpected expense', 'balances + 1 month'],

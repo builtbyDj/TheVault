@@ -3,7 +3,7 @@
 // cooling-off list, manual entries (matched to later imports), pending holds, and verified vs self-reported progress.
 // Every number comes from src/forecast.js and the existing engines; this file only gathers the inputs.
 const crypto = require('node:crypto');
-const F = require('./forecast');
+const F = require('./forecast'); const IN = require('./intake');
 
 function makePhase1(x) {
   const { db, json, body, compute, paydayBuild, accountsOf, isCash, ownAccount, todayStr, arrearsOf, xCtx, TR, AC, PD, E, D } = x;
@@ -119,7 +119,37 @@ function makePhase1(x) {
     if (!m) return null; db.prepare('DELETE FROM transactions WHERE id=?').run(m.id); D.audit(db, uid, 'manual_matched', `${m.id} -> ${row.description}`); return m.id;
   }
 
+  // P1-11: apply one value with the date it was true. If newer information is already on file and it differs, nothing is
+  // overwritten: a conflict is recorded and the person chooses. entity 'debt' (column of debts) or 'profile' (profile key).
+  const FIELD_LABEL = { balance: 'balance', apr: 'APR', min_payment: 'minimum payment', card_limit: 'credit limit', due_day: 'due day', annual_fee: 'annual fee', promo_apr: 'promo APR', promo_ends: 'promo end', closing_day: 'closing day', paycheck_amount: 'take-home pay', pay_schedule: 'pay schedule' };
+  function logField(uid, entity, id, field, value, asOf, source) { db.prepare('INSERT INTO field_log(user_id,entity,entity_id,field,value,as_of,source,created) VALUES(?,?,?,?,?,?,?,?)').run(uid, entity, id, field, value == null ? null : String(value), asOf, source, new Date().toISOString()); }
+  function applyField(uid, entity, id, field, value, asOf, source, label) {
+    if (value == null || value === '') return 'skipped';
+    const last = db.prepare('SELECT * FROM field_log WHERE user_id=? AND entity=? AND entity_id=? AND field=? ORDER BY as_of DESC, id DESC LIMIT 1').get(uid, entity, id, field);
+    const cur = entity === 'debt' ? (db.prepare(`SELECT ${field} AS v FROM debts WHERE id=? AND user_id=?`).get(id, uid) || {}).v : P(uid, field);
+    const same = cur != null && String(cur) === String(value);
+    if (!same && last && asOf && last.as_of && asOf < last.as_of && cur != null) {
+      if (!db.prepare("SELECT 1 FROM conflicts WHERE user_id=? AND entity=? AND entity_id=? AND field=? AND doc_value=? AND status='open'").get(uid, entity, id, field, String(value)))
+        db.prepare('INSERT INTO conflicts(user_id,entity,entity_id,label,field,current_value,current_as_of,current_source,doc_value,doc_as_of,doc_source,created) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)').run(uid, entity, id, label || null, field, String(cur), last.as_of, last.source, String(value), asOf, source, new Date().toISOString());
+      return 'conflict';
+    }
+    if (!same) { if (entity === 'debt') db.prepare(`UPDATE debts SET ${field}=? WHERE id=? AND user_id=?`).run(value, id, uid); else db.prepare("INSERT INTO profile(user_id,key,value,provenance,source,updated) VALUES(?,?,?,'verified',?,?) ON CONFLICT(user_id,key) DO UPDATE SET value=excluded.value, provenance='verified', source=excluded.source, updated=excluded.updated").run(uid, field, String(value), source, new Date().toISOString()); }
+    logField(uid, entity, id, field, value, asOf, source); return same ? 'same' : 'applied';
+  }
+  const conflictText = c => `${c.label ? c.label + ': ' : ''}${c.doc_source || 'a document'} dated ${c.doc_as_of} says the ${FIELD_LABEL[c.field] || c.field} is ${c.doc_value}, but ${c.current_source || 'you'} said ${c.current_value} on ${c.current_as_of}. Which is right?`;
+
   async function handle(uid, p, m, url, req, res) {
+    if (p === '/api/conflicts' && m === 'GET') return json(res, 200, db.prepare("SELECT * FROM conflicts WHERE user_id=? AND status='open' ORDER BY id").all(uid).map(c => ({ id: c.id, text: conflictText(c), field: c.field, current: c.current_value, document: c.doc_value })));
+    { const cm = p.match(/^\/api\/conflicts\/(\d+)$/); if (cm && m === 'POST') { const c = db.prepare("SELECT * FROM conflicts WHERE id=? AND user_id=? AND status='open'").get(Number(cm[1]), uid); if (!c) return json(res, 404, { error: 'Not found.' }); const b = await body(req);
+      if (!['document', 'keep'].includes(b.use)) return json(res, 400, { error: 'Choose the document or keep what you have.' });
+      if (b.use === 'document') { if (c.entity === 'debt') db.prepare(`UPDATE debts SET ${c.field}=? WHERE id=? AND user_id=?`).run(isNaN(Number(c.doc_value)) ? c.doc_value : Number(c.doc_value), c.entity_id, uid); else db.prepare("UPDATE profile SET value=?, provenance='verified', updated=? WHERE user_id=? AND key=?").run(c.doc_value, new Date().toISOString(), uid, c.field); logField(uid, c.entity, c.entity_id, c.field, c.doc_value, new Date().toISOString().slice(0, 10), 'you chose the document'); }
+      db.prepare("UPDATE conflicts SET status=?, resolved=? WHERE id=?").run(b.use === 'document' ? 'used_document' : 'kept', new Date().toISOString(), c.id); return json(res, 200, { ok: true }); } }
+    // P1-10 / P1-12 / P1-13: document type, data confidence and the spending analyses
+    if (p === '/api/intake/classify' && m === 'POST') { const b = await body(req); const c = IN.classifyDoc(String(b.text || '').slice(0, 200000), b.name); const route = IN.routeFor(c.type);
+      return json(res, 200, { ...c, route, readerPhase: IN.READER_PHASE[c.type] || null, next: route === 'import' ? 'Review its transactions in Add a month.' : route === 'extract' ? 'Review the numbers it found, then confirm.' : route === 'store' ? `Recognized as a ${c.label.toLowerCase()}. Reading this kind of document is part of Phase 2; until then type its key numbers (Plan tab). The file itself can be kept encrypted.` : 'I could not tell what this is. Nothing was guessed - type the numbers or try a clearer copy.' }); }
+    if (p === '/api/intake/status' && m === 'GET') { const st = compute(db, uid); return json(res, 200, IN.coverage({ today: todayStr(), accounts: accountsOf(uid), statements: db.prepare('SELECT * FROM statements WHERE user_id=?').all(uid), txs: db.prepare('SELECT account_id,date FROM transactions WHERE user_id=?').all(uid), debts: st.debts, profile: st.profile })); }
+    if (p === '/api/intake/analyses' && m === 'GET') { const st = compute(db, uid); const ess = Object.entries(st.categoryMonthlyAvg).filter(([k]) => ['Groceries', 'Gas', 'Utilities', 'Housing', 'Phone/Internet', 'Insurance'].includes(k)).reduce((s, [, v]) => s + v, 0) + st.bills.reduce((s, b) => s + (b.frequency === 'monthly' || !b.frequency ? b.amount : 0), 0);
+      return json(res, 200, IN.analyses({ today: todayStr(), txs: db.prepare('SELECT * FROM transactions WHERE user_id=?').all(uid), accounts: accountsOf(uid), statements: db.prepare('SELECT * FROM statements WHERE user_id=?').all(uid), bills: st.bills, debts: st.debts, incomeMonthly: st.income.monthly || 0, cashOnHand: st.cashOnHand, essentialsMonthly: Math.round(ess * 100) / 100 })); }
     if (p === '/api/forecast' && m === 'GET') { const days = Math.max(7, Math.min(120, Number(url.searchParams.get('days')) || 30)); return json(res, 200, forecastView(uid, days)); }
     if (p === '/api/afford' && m === 'POST') {
       const b = await body(req); const amount = Number(b.amount); if (!(amount > 0) || amount > 1e7) return json(res, 400, { error: 'Enter the price.' });
@@ -166,6 +196,6 @@ function makePhase1(x) {
     }
     return undefined;
   }
-  return { handle, snapshotId, storeHolds, clearPostedHolds, matchManual, forecastView, recovery, run };
+  return { handle, applyField, logField, snapshotId, storeHolds, clearPostedHolds, matchManual, forecastView, recovery, run };
 }
 module.exports = { makePhase1 };

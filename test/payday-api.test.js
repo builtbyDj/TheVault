@@ -41,5 +41,10 @@ test('extraction apply creates/updates a debt only after confirmation, validates
   const r = await call('/api/extract/apply', 'POST', { type: 'card_statement', name: 'Capital One', fields: { balance: 340, apr: 28.4, min_payment: 35, payment_due_date: '2026-11-18', closing_date: '2026-10-24', card_limit: 500 } }); assert.equal(r.status, 200);
   const d = (await call('/api/debts')).json.find(x => x.name === 'Capital One'); assert.equal(d.due_day, 18); assert.equal(d.closing_day, 24); assert.equal(d.prov_apr, 'verified');
   assert.equal((await call('/api/extract/apply', 'POST', { type: 'paystub', fields: { net_pay: 1203.17, pay_frequency_guess: 'biweekly', pay_date: '2026-10-30' } })).status, 200);
+  // Changed in Phase 1 (P1-11): earlier in this file $1,800 was typed today; a paystub dated 2026-10-30 is older, so it no
+  // longer overwrites it silently - it becomes a question, and choosing the paystub applies it.
+  assert.equal((await call('/api/state')).json.profile.paycheck_amount.value, '1800');
+  const c = (await call('/api/conflicts')).json.find(x => x.field === 'paycheck_amount'); assert.ok(c); assert.match(c.text, /paystub confirmed by user dated 2026-10-30 says the take-home pay is 1203.17/);
+  assert.equal((await call('/api/conflicts/' + c.id, 'POST', { use: 'document' })).status, 200);
   assert.equal((await call('/api/state')).json.profile.paycheck_amount.value, '1203.17');
 });

@@ -145,3 +145,69 @@ test('P1-17: verified and self-reported progress are listed apart', async () => 
   const t = await signup(); await prof(t, { emergency_saved: 600 });
   const s = (await call('/api/progress/split', 'GET', null, t)).json; assert.ok(s.selfReported.length >= 1); assert.equal(s.verified.length, 0); assert.match(s.note, /Only verified progress counts/);
 });
+
+// ---------------- intake ----------------
+const IN = require('../src/intake');
+test('P1-10: each document type is recognized from its own wording, and routed (import / review / reader in Phase 2)', () => {
+  const docs = {
+    bank_statement: 'Alpha Credit Union\nChecking account ending in 1111\nStatement period 10/01/2026 - 10/31/2026\nBeginning balance $100.00\nEnding balance $90.00\nDeposits and withdrawals',
+    card_statement: 'Capital One\nCard ending in 4444\nPrevious balance $500.00\nNew balance $400.00\nMinimum payment due $35.00\nCredit limit $1,000.00',
+    paystub: 'ACME Co Earnings Statement\nGross pay 2,000.00\nFederal income tax 150.00\nSocial Security 124.00\nNet pay 1,600.00\nYTD 20,000.00',
+    credit_report: 'Your Experian credit report\nAccount history\nInquiries\nPayment history: on time',
+    credit_score: 'Credit Karma\nTransUnion VantageScore 3.0\nYour credit score 612',
+    student_loan: 'MOHELA student loan statement\nPrincipal balance 18,000.00\nInterest rate 5.5%\nLoan type: Direct Unsubsidized',
+    auto_loan: 'Ally Auto loan statement\nVIN 1ABCD\nPayoff amount 14,200.00\nRemaining term 38 months\nPayment due 412.00',
+    lease: 'Residential Lease Agreement\nLandlord: Example Properties\nTenant: Sample Person\nMonthly rent $1,370\nSecurity deposit $1,370\nTerm of 12 months',
+    insurance: 'Declarations page\nPolicy number AB-123\nPremium $142.30 per month\nDeductible $500\nCoverage: liability',
+    retirement: 'Your 401(k) retirement plan statement\nVested balance 4,200\nEmployee contribution 4%\nFund allocation: target date 2060',
+    job_offer: 'We are pleased to offer you the position of Analyst.\nAnnual base salary: $75,000\nStart date: January 5, 2027',
+    utility_bill: 'City Electric Utility\nService address 1 Main St\nkWh used 640\nAmount due $110.00\nDue date 12/12/2026',
+  };
+  for (const [type, text] of Object.entries(docs)) { const c = IN.classifyDoc(text, type + '.pdf'); assert.equal(c.type, type, `${type} -> ${c.type} (${c.signals})`); }
+  assert.equal(IN.classifyDoc('Date,Description,Amount\n11/01/2026,Kroger,-40').type, 'csv_export');
+  assert.equal(IN.classifyDoc('hello world').type, 'unknown');
+  assert.equal(IN.routeFor('card_statement'), 'import'); assert.equal(IN.routeFor('paystub'), 'extract'); assert.equal(IN.routeFor('lease'), 'store');
+});
+function synthMonths(n, opts = {}) { // n months of synthetic checking (+ optional savings) rows ending last month
+  const rows = []; const now = new Date(); let id = 1;
+  for (let k = n; k >= 1; k--) { const y = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - k, 1)); const ym = y.toISOString().slice(0, 7); const d = x => `${ym}-${String(x).padStart(2, '0')}`;
+    rows.push({ id: id++, account_id: 1, date: d(1), description: 'Payroll Acme', amount: 1500 + (opts.raise && k <= 3 ? 400 : 0), category: 'Income' }, { id: id++, account_id: 1, date: d(15), description: 'Payroll Acme', amount: 1500 + (opts.raise && k <= 3 ? 400 : 0), category: 'Income' });
+    for (const [day, desc, amt, cat] of [[2, 'DoorDash order', -32, 'Dining'], [3, 'Kroger', -80, 'Groceries'], [6, 'Shell Oil', -40, 'Gas'], [9, 'Netflix', -15.49, 'Subscriptions'], [16, 'Kroger', -75, 'Groceries'], [17, 'Uber Eats', -28, 'Dining'], [20, 'Overdraft fee', -35, 'Other'], [22, 'Target', -60 - (opts.raise && k <= 3 ? 300 : 0), 'Shopping']]) rows.push({ id: id++, account_id: 1, date: d(day), description: desc, amount: amt, category: cat });
+    if (opts.savings) rows.push({ id: id++, account_id: 2, date: d(2), description: 'Transfer from checking', amount: 100, category: 'Savings transfer', xfer: 'auto' }, { id: id++, account_id: 1, date: d(2), description: 'Transfer to savings', amount: -100, category: 'Savings transfer', xfer: 'auto' });
+  }
+  return rows;
+}
+test('P1-13: the 18 analyses report only with enough history; below it they say so', () => {
+  const accounts = [{ id: 1, name: 'Checking', type: 'checking' }, { id: 2, name: 'Savings', type: 'savings' }];
+  const base = { today: new Date().toISOString().slice(0, 10), accounts, statements: [], bills: [{ name: 'Rent', amount: 1200, frequency: 'monthly' }], debts: [{ name: 'Visa', min_payment: 40 }], incomeMonthly: 3000, cashOnHand: 900, essentialsMonthly: 1800 };
+  const one = IN.analyses({ ...base, txs: synthMonths(1) }); const by = k => one.analyses.find(a => a.key === k);
+  assert.equal(one.analyses.length, 18);
+  assert.equal(by('income').status, 'ok'); assert.match(by('income').text, /Stability needs 3 months/); assert.equal(by('volatility').status, 'not_enough_history'); assert.equal(by('lifestyle').status, 'not_enough_history'); assert.equal(by('recurring').status, 'not_enough_history');
+  assert.equal(by('payday').status, 'not_enough_history', 'two paychecks in one month make only one full pay period; it needs two'); assert.match(by('dependency').text, /overdraft fees \(1x\)/); assert.equal(by('convenience').value.monthly, 60);
+  assert.equal(by('fixed').value.pct, 41); assert.equal(by('resilience').value.monthsCovered, 0.5);
+  const three = IN.analyses({ ...base, txs: synthMonths(3, { savings: true }) }); const b3 = k => three.analyses.find(a => a.key === k);
+  assert.equal(b3('volatility').status, 'ok'); assert.equal(b3('payday').status, 'ok'); assert.equal(b3('timing').status, 'ok'); assert.equal(b3('savings').value.monthsWithDeposit, 3); assert.ok(b3('recurring').value.some(r => /Netflix/.test(r.name))); assert.equal(b3('lifestyle').status, 'not_enough_history');
+  const six = IN.analyses({ ...base, txs: synthMonths(6, { raise: true }) }).analyses.find(a => a.key === 'lifestyle');
+  assert.equal(six.status, 'ok'); assert.ok(six.value.incomeChangePct > 20 && six.value.spendingChangePct > 20); assert.match(six.text, /keeping pace/);
+});
+test('P1-12 API: data confidence, the recommended-documents checklist and completeness with its formula', async () => {
+  const t = await signup(); let s = (await call('/api/intake/status', 'GET', null, t)).json; assert.equal(s.level, 'none'); assert.equal(s.checklist.find(c => c.key === 'bank').status, 'needed');
+  const a = await acct0(t); const ds = x => `${x.slice(5, 7)}/${x.slice(8, 10)}/${x.slice(0, 4)}`;
+  const csv = `Date,Description,Amount\n${ds(day(-70))},Kroger,-40.00\n${ds(day(-40))},Kroger,-40.00\n${ds(day(-5))},Kroger,-40.00\n`;
+  const pv = (await call('/api/import/preview', 'POST', { name: 'c.csv', data: Buffer.from(csv).toString('base64'), mime: 'text/csv', accountId: a.id }, t)).json; assert.equal(pv.docType.type, 'csv_export');
+  await call('/api/import/commit', 'POST', { name: 'c.csv', text: csv, transactions: pv.transactions, accountId: a.id }, t);
+  s = (await call('/api/intake/status', 'GET', null, t)).json; assert.equal(s.monthsCovered, 3); assert.equal(s.level, 'high'); assert.match(s.completenessFormula, /received/);
+  const an = (await call('/api/intake/analyses', 'GET', null, t)).json; assert.equal(an.analyses.length, 18); assert.match(an.note, /not why they happen/);
+  const cl = (await call('/api/intake/classify', 'POST', { name: 'lease.pdf', text: 'Residential Lease Agreement\nLandlord: X\nTenant: Y\nMonthly rent $1,370\nSecurity deposit' }, t)).json; assert.equal(cl.route, 'store'); assert.equal(cl.readerPhase, 2);
+});
+test('P1-11: an older card statement never overwrites newer values you typed - it asks; choosing the statement applies it', async () => {
+  const t = await signup();
+  await call('/api/extract/apply', 'POST', { type: 'card_statement', name: 'Visa', fields: { balance: 500, apr: 24.99, min_payment: 35, card_limit: 1000, closing_date: day(-40) } }, t);
+  const d = (await call('/api/debts', 'GET', null, t)).json[0]; await call('/api/debts/' + d.id, 'PUT', { apr: 19.99 }, t);
+  const r = (await call('/api/extract/apply', 'POST', { type: 'card_statement', name: 'Visa', fields: { balance: 450, apr: 24.99, card_limit: 1500, closing_date: day(-10) } }, t)).json;
+  assert.deepEqual(r.conflicts, ['apr'], 'the APR you typed today is newer than the statement; balance and limit come from the newer statement');
+  let d2 = (await call('/api/debts', 'GET', null, t)).json[0]; assert.equal(d2.apr, 19.99); assert.equal(d2.balance, 450); assert.equal(d2.card_limit, 1500);
+  const c = (await call('/api/conflicts', 'GET', null, t)).json; assert.equal(c.length, 1); assert.match(c[0].text, /Visa: card statement dated .* says the APR is 24.99, but you said 19.99/);
+  assert.equal((await call('/api/conflicts/' + c[0].id, 'POST', { use: 'document' }, t)).status, 200);
+  d2 = (await call('/api/debts', 'GET', null, t)).json[0]; assert.equal(d2.apr, 24.99); assert.equal((await call('/api/conflicts', 'GET', null, t)).json.length, 0);
+});

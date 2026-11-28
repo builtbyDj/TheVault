@@ -82,6 +82,9 @@ function schema(db) {
   db.exec('CREATE TABLE IF NOT EXISTS plan_payments(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, action_id INTEGER NOT NULL, txn_id INTEGER NOT NULL UNIQUE, amount REAL NOT NULL, created TEXT)');
   db.exec('CREATE TABLE IF NOT EXISTS wishlist(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, name TEXT NOT NULL, amount REAL NOT NULL, method TEXT, created TEXT, decide_after TEXT, status TEXT DEFAULT \'waiting\', decided TEXT, note TEXT)');
   try { db.exec('ALTER TABLE debts ADD COLUMN interest_incomplete INTEGER DEFAULT 0'); } catch {}
+  // P1-11: when each value was true ("as of"), so an older document never overwrites newer information; disagreements become questions
+  db.exec('CREATE TABLE IF NOT EXISTS field_log(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, entity TEXT NOT NULL, entity_id INTEGER NOT NULL, field TEXT NOT NULL, value TEXT, as_of TEXT, source TEXT, created TEXT)');
+  db.exec("CREATE TABLE IF NOT EXISTS conflicts(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, entity TEXT NOT NULL, entity_id INTEGER NOT NULL, label TEXT, field TEXT NOT NULL, current_value TEXT, current_as_of TEXT, current_source TEXT, doc_value TEXT, doc_as_of TEXT, doc_source TEXT, status TEXT DEFAULT 'open', created TEXT, resolved TEXT)");
   migrateAccounts(db);
   for (const c of ["source TEXT", 'matched_from INTEGER']) { try { db.exec('ALTER TABLE transactions ADD COLUMN ' + c); } catch {} }
   db.exec("UPDATE bills SET frequency='monthly' WHERE frequency IS NULL OR frequency=''"); // bills made before schedules existed are monthly
