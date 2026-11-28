@@ -41,7 +41,7 @@ self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.me
     .replace('<link rel="manifest" href="manifest.webmanifest">', '').replace('<link rel="apple-touch-icon" href="icon-180.png">', '')
     .replace('<link rel="icon" href="icon.svg" type="image/svg+xml">', () => `<link rel="icon" href="data:image/svg+xml;base64,${b64(path.join(dist, 'icon.svg'))}">`)
     .replace('<script>window.VAULT_OCR="ocr/"</script>', () => `<script>window.VAULT_STANDALONE=true;window.VAULT_WASM="${b64(path.join(dist, 'sql-wasm-browser.wasm'))}";window.VAULT_PDFJS="${b64(path.join(dist, 'vendor', 'pdf.min.mjs'))}";window.VAULT_PDFWORKER="${b64(path.join(dist, 'vendor', 'pdf.worker.min.mjs'))}"</script>`);
-  for (const f of ['vault-local.js', 'vault-pdf.js', 'avatar.js', 'vault-ui.js', 'vault-v3.js']) { const tag = `<script src="${f}"></script>`; if (!one.includes(tag)) throw new Error('missing ' + tag); one = one.replace(tag, () => `<script>${js(f)}</script>`); }
+  for (const f of ['vault-local.js', 'vault-pdf.js', 'avatar.js', 'vault-ui.js', 'vault-v3.js', 'vault-v4.js']) { const tag = `<script src="${f}"></script>`; if (!one.includes(tag)) throw new Error('missing ' + tag); one = one.replace(tag, () => `<script>${js(f)}</script>`); }
   fs.writeFileSync(path.join(dist, 'the-vault.html'), one);
   console.log(`Single-file edition: dist/the-vault.html (${(one.length / 1e6).toFixed(1)} MB)`);
   const size = files.reduce((s, f) => s + fs.statSync(path.join(dist, f)).size, 0);

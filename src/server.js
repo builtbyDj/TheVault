@@ -45,7 +45,8 @@ function createApp(db) {
     return added;
   }
   // Fill in what the statement says about a fresh account (never overwrite what the person typed).
-  function fillAccount(id, det) { db.prepare('UPDATE accounts SET institution=coalesce(institution,?), last4=coalesce(last4,?), type=CASE WHEN type IS NULL OR type=\'checking\' THEN coalesce(?,type) ELSE type END WHERE id=?').run(det.institution || null, det.last4 || null, det.type || null, id); }
+  function fillAccount(id, det) { const a0 = db.prepare('SELECT name,institution FROM accounts WHERE id=?').get(id); if (a0 && a0.name === 'Main account' && !a0.institution && det.institution) db.prepare('UPDATE accounts SET name=? WHERE id=?').run(`${det.institution} ${det.type || 'account'}`, id);
+    db.prepare('UPDATE accounts SET institution=coalesce(institution,?), last4=coalesce(last4,?), type=CASE WHEN type IS NULL OR type=\'checking\' THEN coalesce(?,type) ELSE type END WHERE id=?').run(det.institution || null, det.last4 || null, det.type || null, id); }
   function recordStatement(uid, acct, docId, st) {
     const ds = st.transactions.map(t => t.date).sort(); const ps = (st.period && st.period.start) || ds[0] || null, pe = (st.period && st.period.end) || ds[ds.length - 1] || null; if (!pe) return;
     db.prepare('DELETE FROM statements WHERE user_id=? AND account_id=? AND period_start IS ? AND period_end IS ?').run(uid, acct, ps, pe);
@@ -152,7 +153,8 @@ function createApp(db) {
       const nrm = x => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, '');
       const lineAccount = l => { if (l.kind === 'bill') { const k = String(l.key || '').split(':')[1] || ''; const bn = k.split('|')[0]; const b = st.bills.find(x => nrm(x.name) === bn); return b ? b.paid_from_account_id || null : null; }
         if (l.kind === 'min' || l.kind === 'extra_debt') { const d = st.debts.find(x => x.name === l.debt); return d ? d.paid_from_account_id || null : null; } return spend; };
-      out.plans.forEach((pl, i) => { pl.byAccount = AP.perAccount(pl, { accounts: cashAccts, lineAccount, deposit: dep, splits, useStart: i === 0 }); });
+      const firstUp = Math.max(0, out.plans.findIndex(pl => pl.payDate >= tdy)); // today's balances only count toward the next upcoming paycheck
+      out.plans.forEach((pl, i) => { pl.byAccount = AP.perAccount(pl, { accounts: cashAccts, lineAccount, deposit: dep, splits, useStart: i === firstUp }); });
       out.accounts = cashAccts.map(a => ({ id: a.id, name: a.name, balance: a.balance, balanceProv: a.balanceProv, balanceDate: a.balanceDate })); out.depositAccountId = dep;
     }
     out.missing = missing; out.emergencyGap = Math.max(0, efTarget - efSaved); out.essentialsUsed = ess; out.today = tdy;
@@ -612,7 +614,9 @@ function createApp(db) {
       if (!rows.length) return json(res, 400, { error: 'Nothing selected to add.' });
       let acct = b.accountId && ownAccount(uid, b.accountId) ? Number(b.accountId) : null;
       if (!acct && b.newAccount && String(b.newAccount.name || '').trim()) { const na = b.newAccount; acct = Number(db.prepare('INSERT INTO accounts(user_id,name,type,institution,last4,balance_prov,active,created) VALUES(?,?,?,?,?,?,1,?)').run(uid, String(na.name).trim().slice(0, 40), AC.TYPES.includes(na.type) ? na.type : 'checking', String(na.institution || '').slice(0, 40) || null, /^\d{4}$/.test(String(na.last4 || '')) ? String(na.last4) : null, 'missing', new Date().toISOString()).lastInsertRowid); }
-      if (b.text) { const st0 = ST.readStatement(String(b.text), { csvMap: b.csvMap }); const { det, m: m0 } = pickAccount(uid, String(b.text), b.name, st0); if (!acct && m0.confidence === 'high') acct = m0.match; if (acct) fillAccount(acct, det); }
+      if (b.text) { const st0 = ST.readStatement(String(b.text), { csvMap: b.csvMap }); const { det, m: m0 } = pickAccount(uid, String(b.text), b.name, st0); if (!acct && m0.confidence === 'high') acct = m0.match;
+        const cur = acct && ownAccount(uid, acct); if (cur && det.last4 && cur.last4 && cur.last4 !== det.last4) return json(res, 409, { error: `This statement is for an account ending ${det.last4}, but ${cur.name} ends ${cur.last4}. Choose another account or "new account".`, needsAccount: true });
+        if (acct) fillAccount(acct, det); }
       if (!acct) return json(res, 400, { error: 'Pick which account this statement belongs to (or choose "new account").', needsAccount: true });
       for (const ru of (b.rules || []).slice(0, 50)) { const pat = String(ru.pattern || '').trim().slice(0, 60), c = String(ru.category || '').trim().slice(0, 40); if (pat.length >= 3 && c && !db.prepare('SELECT 1 FROM cat_rules WHERE user_id=? AND lower(pattern)=lower(?)').get(uid, pat)) db.prepare('INSERT INTO cat_rules(user_id,pattern,category,created) VALUES(?,?,?,?)').run(uid, pat, c, todayStr()); }
       const text = String(b.text || rows.map(t => `${t.date} ${t.description} ${t.amount}`).join('\n')); const e = D.encrypt(a.dek, Buffer.from(text));

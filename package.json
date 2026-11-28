@@ -9,7 +9,8 @@
     "seed": "node scripts/seed.js",
     "build:web": "node scripts/build-web.js",
     "serve:web": "node scripts/serve-dist.js",
-    "fixtures": "node scripts/make-fixtures.js"
+    "fixtures": "node scripts/make-fixtures.js",
+    "test:e2e": "node scripts/e2e-accounts.js"
   },
   "engines": {
     "node": ">=22.5"

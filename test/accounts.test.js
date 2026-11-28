@@ -157,3 +157,9 @@ test('11: migration - an old single-pool profile upgrades without losing data', 
   assert.equal(Number(old.prepare("INSERT OR IGNORE INTO transactions(user_id,date,description,type,amount,category,seq,account_id) VALUES(1,'2026-03-02','Kroger','Purchase',-40,'Groceries',0,?)").run(second).changes), 1, 'same charge in another account is not a duplicate');
   assert.equal(Number(old.prepare("INSERT OR IGNORE INTO transactions(user_id,date,description,type,amount,category,seq,account_id) VALUES(1,'2026-03-02','Kroger','Purchase',-40,'Groceries',0,?)").run(rows[1].account_id).changes), 0, 'same account -> duplicate');
 });
+test('saving a statement into an account whose last 4 digits disagree is refused', async () => {
+  const t = (await call('/api/signup', 'POST', { name: 'Kai', password: 'kai-long-password' }, null)).json.token; const S2 = SAMPLE.twoAccounts(2026, 5);
+  const p = (await call('/api/import/preview', 'POST', { name: 'a', text: S2.a }, t)).json; const c = (await call('/api/import/commit', 'POST', { name: 'a', text: S2.a, accountId: p.account.chosen, transactions: p.transactions }, t)).json;
+  const pb = (await call('/api/import/preview', 'POST', { name: 'b', text: S2.b }, t)).json; const r = await call('/api/import/commit', 'POST', { name: 'b', text: S2.b, accountId: c.accountId, transactions: pb.transactions }, t);
+  assert.equal(r.status, 409); assert.match(r.json.error, /ending 2222/);
+});
