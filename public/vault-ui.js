@@ -1,3 +1,28 @@
+/* Line icons (no emoji anywhere in the Vault). ICON(name, size) returns an inline SVG drawn in the current text color. */
+window.ICON = (function () {
+  const P = {
+    home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+    payday: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    debt: '<path d="M3 7l6 6 4-4 8 8"/><path d="M21 11v6h-6"/>',
+    future: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+    coach: '<path d="M4 5h16v11H9l-5 4z"/>',
+    more: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+    me: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
+    sunny: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    partly: '<circle cx="8" cy="8" r="3"/><path d="M8 2.5v1M2.5 8h1M4.1 4.1l.7.7M11.9 4.1l-.7.7"/><path d="M9 20h8a3.5 3.5 0 0 0 .4-6.97A5 5 0 0 0 8 13.5 3.25 3.25 0 0 0 9 20z"/>',
+    cloudy: '<path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.1 11 3.5 3.5 0 0 0 7 18z"/>',
+    rain: '<path d="M7 15h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.1 8 3.5 3.5 0 0 0 7 15z"/><path d="M9 18l-1 3M13 18l-1 3M17 18l-1 3"/>',
+    storm: '<path d="M7 15h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.1 8 3.5 3.5 0 0 0 7 15z"/><path d="M12.5 15l-2 4h3l-2 4"/>',
+    fog: '<path d="M4 8h16M2 12h20M5 16h14M8 20h8"/>',
+    medal: '<circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 22l5-3 5 3-1.5-8"/>',
+    lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+    flame: '<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-7 1.5 1 2.5 2 3 3 .5-2 0-4 0-6z"/>',
+    star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+    inbox: '<path d="M3 13l3-8h12l3 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M3 13h5l1 3h6l1-3h5"/>'
+  };
+  return (name, size = 22) => `<svg class="ico" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:middle">${P[name] || ''}</svg>`;
+})();
+const DOT = c => `<i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${c === 'over' ? '#e5484d' : '#f5b400'};margin-right:6px;vertical-align:middle"></i>`;
 /* The Vault - game layer UI, profile picker, avatar studio and the screens added in v2.
    Loaded after the main inline script; shares its globals ($, esc, $$, api, S, XD, tab, render helpers). */
 'use strict';
@@ -21,13 +46,13 @@ function overlay(html) { closeOverlay(); const o = document.createElement('div')
 function closeOverlay() { const o = $('#ovl'); if (o) o.remove(); }
 function celebrate(g) {
   if (!g || (!g.fresh.length && !g.levelUp)) return false;
-  const lines = g.fresh.map(e => `<div class="row"><span>${esc(e.reason)}</span><b class="pos">+${e.xp} XP${e.keys ? ` · 🔑${e.keys}` : ''}</b></div>`).join('');
-  overlay(`${av(g.me.avatar, 130, 'party')}<h2 style="margin:10px 0 4px">${g.levelUp ? `Level ${g.levelUp}!` : 'Nice work!'}</h2><div class="mut">${g.levelUp ? `You're now a <b>${esc(g.level.title)}</b>. You earned a Vault Key 🔑 to spend in Avatar Studio.` : 'Real progress, recorded.'}</div><div style="text-align:left;margin:12px 0">${lines}</div><button onclick="closeOverlay();api('/api/game/seen','POST').then(()=>{GM.fresh=[];GM.levelUp=null})">Keep going</button>`);
+  const lines = g.fresh.map(e => `<div class="row"><span>${esc(e.reason)}</span><b class="pos">+${e.xp} XP${e.keys ? ` · ${plural(e.keys, 'key')}` : ''}</b></div>`).join('');
+  overlay(`${av(g.me.avatar, 130, 'party')}<h2 style="margin:10px 0 4px">${g.levelUp ? `Level ${g.levelUp}!` : 'Nice work!'}</h2><div class="mut">${g.levelUp ? `You're now a <b>${esc(g.level.title)}</b>. You earned a Vault Key to spend in Avatar Studio.` : 'Real progress, recorded.'}</div><div style="text-align:left;margin:12px 0">${lines}</div><button onclick="closeOverlay();api('/api/game/seen','POST').then(()=>{GM.fresh=[];GM.levelUp=null})">Keep going</button>`);
   confetti(); return true;
 }
 // After anything that changes data, quietly re-check XP and show what was earned.
 function refreshGame(show = true) { clearTimeout(gmTimer); gmTimer = setTimeout(async () => { const before = GM ? GM.level.xp : null; const r = await api('/api/game'); if (!r.ok) return; const prev = GM; GM = r.j;
-  if (show && before != null && GM.level.xp > before) { const newOnes = GM.recent.filter(e => !prev.recent.some(p => p.key === e.key)); toast(`✨ +${GM.level.xp - before} XP${newOnes[0] ? ' · ' + esc(newOnes[0].reason) : ''}`); }
+  if (show && before != null && GM.level.xp > before) { const newOnes = GM.recent.filter(e => !prev.recent.some(p => p.key === e.key)); toast(`+${GM.level.xp - before} XP${newOnes[0] ? ' · ' + esc(newOnes[0].reason) : ''}`); }
   if (show && !celebrate(GM)) paintTop(); else paintTop(); if (['me', 'studio'].includes(tab)) render(); }, 350); }
 async function loadGM() { const r = await api('/api/game'); if (r.ok) { GM = r.j; celebrate(GM); } render(); }
 
@@ -56,7 +81,7 @@ function createFlow() {
   return `<div class="card studio"><h3>Make your avatar</h3><div class="mut">This is you in the Vault. It reacts to your money weather and grows as you level up - unlock hats, pets and more by saving and paying down debt.</div>
   <div class="prev">${av(d.avatar, 150, 'party')}</div>
   ${['species', 'color', 'eyes', 'mouth'].map(s => `<div class="mut">${SLOT_LABEL[s]}</div><div class="mini-sel">${FREE[s].map(id => `<a class="${d.avatar[s] === id ? 'on' : ''}" onclick="AU.draft.avatar.${s}='${id}';render()">${av({ ...d.avatar, [s]: id }, 52, 'happy', false)}</a>`).join('')}</div>`).join('')}
-  <div class="g2" style="margin-top:12px"><button onclick="createGo()">Create my Vault</button><button class="ghost" onclick="AU.draft.avatar=randomAvatar();render()">🎲 Surprise me</button></div><p class="note"><a style="cursor:pointer" onclick="AU.step=1;render()">‹ Back</a></p></div>`;
+  <div class="g2" style="margin-top:12px"><button onclick="createGo()">Create my Vault</button><button class="ghost" onclick="AU.draft.avatar=randomAvatar();render()">Surprise me</button></div><p class="note"><a style="cursor:pointer" onclick="AU.step=1;render()">‹ Back</a></p></div>`;
 }
 function createNext() { const n = $('#cn').value.trim(), p = $('#cp').value, p2 = $('#cp2').value; if (!n) { AU.err = 'Enter your name.'; return render(); } if (p.length < 10) { AU.err = 'Password needs 10+ characters.'; return render(); } if (p !== p2) { AU.err = 'The two passwords do not match.'; return render(); } AU.draft.name = n; AU.draft.pw = p; AU.draft.hidden = $('#chid').checked; AU.err = ''; AU.step = 2; render(); }
 async function createGo() { const d = AU.draft; AU.err = ''; $('#app').innerHTML = `<div style="text-align:center;margin-top:80px">${av(d.avatar, 120, 'party')}<p class="mut">Building your Vault…</p></div>`; const r = await _api('/api/signup', 'POST', { name: d.name, password: d.pw, avatar: d.avatar, hidden: d.hidden }); if (!r.ok) { AU.err = r.j.error; AU.step = 1; return render(); } afterLogin(r.j.token); }
@@ -68,7 +93,7 @@ async function logout() { await _api('/api/logout', 'POST'); T = ''; localStorag
 /* ---------------- top bar ---------------- */
 function topbar() {
   if (!GM) return '<div class="topbar" style="height:52px"></div>';
-  const g = GM; return `<div class="topbar" id="topbar" onclick="tab='me';render()">${av(g.me.avatar, 46, g.weather.mood)}<div class="who"><b>${esc(g.me.name)} <span class="mut" style="font-weight:500">· ${esc(g.level.title)}</span></b><div class="xpline"><i style="width:${g.level.pct}%"></i></div></div><div class="stats"><span title="Level">Lv ${g.level.level}</span><span title="Vault Keys">🔑 ${g.keys.balance}</span><span title="Weekly streak">🔥 ${g.streak.current}</span><span title="${esc(g.weather.label)}">${g.weather.icon}</span></div></div>`;
+  const g = GM; return `<div class="topbar" id="topbar" onclick="tab='me';render()">${av(g.me.avatar, 46, g.weather.mood)}<div class="who"><b>${esc(g.me.name)} <span class="mut" style="font-weight:500">· ${esc(g.level.title)}</span></b><div class="xpline"><i style="width:${g.level.pct}%"></i></div></div><div class="stats"><span title="Level">Lv ${g.level.level}</span><span title="Vault Keys">Keys ${g.keys.balance}</span><span title="Weekly streak">Streak ${g.streak.current}</span><span title="${esc(g.weather.label)}">${ICON(g.weather.icon, 16)}</span></div></div>`;
 }
 function paintTop() { const t = $('#topbar'); if (t && GM) t.outerHTML = topbar(); }
 
@@ -76,22 +101,22 @@ function paintTop() { const t = $('#topbar'); if (t && GM) t.outerHTML = topbar(
 function weatherCard() {
   if (!GM) return ''; const w = GM.weather, hour = new Date().getHours(); const hi = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   const daily = GM.recent.some(e => e.key === 'daily:' + GM.today);
-  return `<div class="card"><div class="wx"><div class="sky">${w.icon}</div><div style="flex:1"><div class="mut">${hi}, ${esc(GM.me.name)} · Money weather: <b>${esc(w.label)}</b></div><div style="font-weight:600;margin-top:2px">${esc(w.headline)}</div></div></div>
-  ${w.detail.length ? `<div class="q">${w.detail.map(esc).join('<br>')}</div>` : ''}<div class="mut" style="margin-top:6px">💡 ${esc(w.tip)}</div>
-  ${w.forecast.length ? `<div class="fc">${w.forecast.map(f => `<span>${f.icon} ${f.date.slice(5)} paycheck · ${f.label}</span>`).join('')}</div>` : ''}
+  return `<div class="card"><div class="wx"><div class="sky">${ICON(w.icon, 46)}</div><div style="flex:1"><div class="mut">${hi}, ${esc(GM.me.name)} · Money weather: <b>${esc(w.label)}</b></div><div style="font-weight:600;margin-top:2px">${esc(w.headline)}</div></div></div>
+  ${w.detail.length ? `<div class="q">${w.detail.map(esc).join('<br>')}</div>` : ''}<div class="mut" style="margin-top:6px">${esc(w.tip)}</div>
+  ${w.forecast.length ? `<div class="fc">${w.forecast.map(f => `<span>${ICON(f.icon, 14)} ${f.date.slice(5)} paycheck · ${f.label}</span>`).join('')}</div>` : ''}
   ${w.pressure != null ? `<div class="mut" style="margin-top:8px">Money pressure</div><div class="gauge"><i style="left:${w.pressure}%"></i></div>` : ''}
   ${daily ? '<div class="note">✓ Daily check done. See you tomorrow.</div>' : `<button class="ghost" style="margin-top:6px" onclick="dailyCheck()">Got it ✓ <span class="mut">+10 XP</span></button>`}</div>`;
 }
-async function dailyCheck() { const r = await _api('/api/game/daily', 'POST'); if (r.j.awarded) toast('☀️ +10 XP · Daily money check'); refreshGame(false); setTimeout(render, 500); }
+async function dailyCheck() { const r = await _api('/api/game/daily', 'POST'); if (r.j.awarded) toast('+10 XP · Daily money check'); refreshGame(false); setTimeout(render, 500); }
 function questList(qs, compact) {
-  return qs.map(q => `<div class="quest ${q.done ? 'done' : ''}"><span class="ck">${q.done ? '✓' : ''}</span><div style="flex:1"><div class="qt"><b>${esc(q.title)}</b></div>${compact ? '' : `<div class="mut">${esc(q.detail)}</div>`}</div><span class="rew">+${q.xp} XP${q.keys ? ` 🔑${q.keys}` : ''}</span>${q.done ? '' : `<button class="ghost" onclick="goQuest('${q.id}','${q.tab}')">Go</button>`}</div>`).join('');
+  return qs.map(q => `<div class="quest ${q.done ? 'done' : ''}"><span class="ck">${q.done ? '✓' : ''}</span><div style="flex:1"><div class="qt"><b>${esc(q.title)}</b></div>${compact ? '' : `<div class="mut">${esc(q.detail)}</div>`}</div><span class="rew">+${q.xp} XP${q.keys ? ` · ${plural(q.keys, 'key')}` : ''}</span>${q.done ? '' : `<button class="ghost" onclick="goQuest('${q.id}','${q.tab}')">Go</button>`}</div>`).join('');
 }
 function goQuest(id, t) { if (id === 'checkin') { tab = 'me'; render(); setTimeout(() => { const e = $('#checkin'); if (e) e.scrollIntoView({ behavior: 'smooth' }); }, 80); return; } if (id === 'capsule') { tab = 'me'; render(); setTimeout(() => { const e = $('#capsules'); if (e) e.scrollIntoView({ behavior: 'smooth' }); }, 80); return; } tab = t === 'avatar' ? 'studio' : t === 'quest' ? 'me' : t; render(); }
 const _home = home;
 function homeX() {
   if (!GM) { loadGM(); }
   const open = GM ? GM.quests.filter(q => !q.done) : [];
-  const qcard = GM ? `<div class="card"><div class="row" style="border:0;padding:0"><h3>This week's quests</h3><span class="mut">${GM.quests.filter(q => q.done).length}/${GM.quests.length} done</span></div>${questList(open.slice(0, 3), true) || '<p class="mut">All quests done this week. 🎉</p>'}<button class="ghost" style="margin-top:6px" onclick="tab='me';render()">See all & your avatar</button></div>` : '';
+  const qcard = GM ? `<div class="card"><div class="row" style="border:0;padding:0"><h3>This week's quests</h3><span class="mut">${GM.quests.filter(q => q.done).length}/${GM.quests.length} done</span></div>${questList(open.slice(0, 3), true) || '<p class="mut">All quests done this week.</p>'}<button class="ghost" style="margin-top:6px" onclick="tab='me';render()">See all & your avatar</button></div>` : '';
   const sample = S && S.profile && S.profile.sample_data ? `<div class="card" style="border:2px dashed var(--warn)"><b>You're exploring sample data.</b> <span class="mut">Nothing here is real. When you're ready, clear it and add your own.</span><br><button class="ghost" style="margin-top:8px" onclick="clearSample()">Clear sample data</button></div>` : '';
   return sample + (window.addMonthCard ? addMonthCard() : '') + weatherCard() + (window.budgetAlerts ? budgetAlerts() : '') + qcard + _home();
 }
@@ -100,22 +125,22 @@ function homeX() {
 function me() {
   if (!GM) { loadGM(); return '<p class="mut">Loading…</p>'; }
   const g = GM; let h = `<div class="hero2">${av(g.me.avatar, 140, g.weather.mood)}<h2 style="margin-top:8px">${esc(g.me.name)}</h2><div class="mut">Level ${g.level.level} · ${esc(g.level.title)} · ${g.level.intoLevel}/${g.level.levelSize} XP to level ${g.level.level + 1}</div><div class="xpline" style="margin:8px auto 0;max-width:280px"><i style="width:${g.level.pct}%"></i></div>
-  <div class="stats"><span>🔑 ${plural(g.keys.balance, 'key')}</span><span>🔥 ${plural(g.streak.current, 'week')}</span><span>🛡️ ${plural(g.streak.shields, 'shield')}</span></div><div class="g2" style="margin-top:12px"><button style="background:#fff;color:var(--p2)" onclick="tab='studio';STU=null;render()">🎨 Avatar Studio</button><button style="background:rgba(255,255,255,.2)" onclick="tab='life';render()">🧪 Life simulator</button></div></div>`;
+  <div class="stats"><span>${plural(g.keys.balance, 'key')}</span><span>${plural(g.streak.current, 'week')} streak</span><span>${plural(g.streak.shields, 'shield')}</span></div><div class="g2" style="margin-top:12px"><button style="background:#fff;color:var(--p2)" onclick="tab='studio';STU=null;render()">Avatar Studio</button><button style="background:rgba(255,255,255,.2)" onclick="tab='life';render()">Life simulator</button></div></div>`;
   h += `<div class="card"><h3>Weekly quests</h3><div class="mut">Picked from your real situation. Finish them any time this week - they check themselves off.</div>${questList(g.quests)}</div>`;
   h += `<div class="card" id="checkin"><h3>Weekly check-in</h3><div class="mut">${esc(g.streak.message)} Missing a week never costs you anything${g.streak.shields ? ` - and you have ${plural(g.streak.shields, 'shield')} that protect your streak automatically` : ''}.</div>
-  ${g.recent.some(e => e.key === 'checkin:' + g.week) ? '<div class="q">✓ Checked in this week.</div>' : `<div class="lifechips" style="margin:8px 0">${['😌 Calm', '🙂 Okay', '😬 Tight', '😣 Stressed', '🎉 Proud'].map((m, i) => `<a onclick="this.parentNode.querySelectorAll('a').forEach(x=>x.classList.remove('on'));this.classList.add('on');window._mood='${m}'">${m}</a>`).join('')}</div><textarea id="ckn" rows="2" placeholder="One thing that went well with money this week (optional)"></textarea><button onclick="checkIn()">Check in · +40 XP</button>`}</div>`;
+  ${g.recent.some(e => e.key === 'checkin:' + g.week) ? '<div class="q">✓ Checked in this week.</div>' : `<div class="lifechips" style="margin:8px 0">${['Calm', 'Okay', 'Tight', 'Stressed', 'Proud'].map((m, i) => `<a onclick="this.parentNode.querySelectorAll('a').forEach(x=>x.classList.remove('on'));this.classList.add('on');window._mood='${m}'">${m}</a>`).join('')}</div><textarea id="ckn" rows="2" placeholder="One thing that went well with money this week (optional)"></textarea><button onclick="checkIn()">Check in · +40 XP</button>`}</div>`;
   const bossDown = g.bosses.filter(b => b.defeated);
-  const tro = [...(XD ? XD.achievements : []).map(a => ({ icon: a.earned ? '🏅' : '🔒', label: a.label, on: a.earned })), ...bossDown.map(b => ({ icon: '⚔️', label: 'Defeated ' + b.name, on: true })), { icon: g.streak.best >= 4 ? '🔥' : '🔒', label: '4-week streak', on: g.streak.best >= 4 }, { icon: g.level.level >= 5 ? '⭐' : '🔒', label: 'Reach level 5', on: g.level.level >= 5 }];
+  const tro = [...(XD ? XD.achievements : []).map(a => ({ icon: ICON(a.earned ? 'medal' : 'lock', 26), label: a.label, on: a.earned })), ...bossDown.map(b => ({ icon: ICON('medal', 26), label: 'Defeated ' + b.name, on: true })), { icon: ICON(g.streak.best >= 4 ? 'flame' : 'lock', 26), label: '4-week streak', on: g.streak.best >= 4 }, { icon: ICON(g.level.level >= 5 ? 'star' : 'lock', 26), label: 'Reach level 5', on: g.level.level >= 5 }];
   h += `<div class="card"><h3>Trophy shelf</h3><div class="badges">${tro.map(t => `<div class="trophy ${t.on ? '' : 'lock'}" style="${t.on ? '' : 'opacity:.45'}"><b>${t.icon}</b>${esc(t.label)}</div>`).join('')}</div></div>`; if (!XD) loadXD();
   h += capsuleCard();
   const rc = g.recap.thisMonth, lm = g.recap.lastMonth; const mname = ym => new Date(ym + '-15').toLocaleString(undefined, { month: 'long' });
   h += `<div class="card"><h3>Your month in the Vault · ${mname(rc.month)}</h3><div class="wrap"><div><b>${rc.xp}</b>XP earned</div><div><b>${rc.actions}</b>money moves</div><div><b>${rc.paychecks}</b>paychecks planned</div><div><b>${rc.lessons}</b>lessons read</div><div><b>$${rc.debtHundreds * 100}</b>debt knocked out*</div><div><b>${rc.bossesDefeated}</b>bosses defeated</div></div>${lm.xp ? `<div class="note">Last month (${mname(lm.month)}): ${lm.xp} XP, ${lm.actions} money moves.</div>` : ''}<div class="note">*Counted in $100 steps as balances drop.</div></div>`;
-  h += `<div class="card"><h3>Recent XP</h3>${g.recent.slice(0, 10).map(e => `<div class="row"><span>${esc(e.reason)}<div class="mut">${e.ts.slice(0, 10)}</div></span><b class="pos">+${e.xp}${e.keys ? ` 🔑${e.keys}` : ''}</b></div>`).join('') || '<p class="mut">Nothing yet.</p>'}<div class="note">XP comes only from saving, paying down debt, learning, planning and consistency - never from spending or borrowing.</div></div>`;
+  h += `<div class="card"><h3>Recent XP</h3>${g.recent.slice(0, 10).map(e => `<div class="row"><span>${esc(e.reason)}<div class="mut">${e.ts.slice(0, 10)}</div></span><b class="pos">+${e.xp}${e.keys ? ` · ${plural(e.keys, 'key')}` : ''}</b></div>`).join('') || '<p class="mut">Nothing yet.</p>'}<div class="note">XP comes only from saving, paying down debt, learning, planning and consistency - never from spending or borrowing.</div></div>`;
   return h + moreMenu();
 }
-async function checkIn() { const r = await _api('/api/game/checkin', 'POST', { note: (window._mood || '') + ' ' + (($('#ckn') || {}).value || '') }); if (r.j.awarded) toast('🔥 +40 XP · Weekly check-in'); refreshGame(false); }
+async function checkIn() { const r = await _api('/api/game/checkin', 'POST', { note: (window._mood || '') + ' ' + (($('#ckn') || {}).value || '') }); if (r.j.awarded) toast('+40 XP · Weekly check-in'); refreshGame(false); }
 function moreMenu() {
-  const items = [['addmonth', '➕ Add a month', 'Any bank: PDF, CSV, screenshot or pasted text. Review before saving'], ['subs', '🔁 Subscriptions', 'Keep, could cancel, or cancel - and where the savings go'], ['cats', '🏷️ Categories & rules', 'Rename, merge, and teach the app your merchants'], ['spend', '💳 Spending & budget', 'Where your money goes, budget vs actual, trends'], ['plan', '🧾 Plan & numbers', 'Bills, debts, goals, your income'], ['insights', '💡 Insights', 'Pivot check, side income, invoices, negotiation, letters'], ['docs', '📄 Add statements', 'PDF, CSV, screenshots, or try sample data'], ['council', '🤖 AI Advisor', 'Ask a money question (needs an AI key)'], ['priv', '🔐 Privacy, backup & account', 'Backup, restore, AI key, switch person']];
+  const items = [['addmonth', 'Add a month', 'Any bank: PDF, CSV, screenshot or pasted text. Review before saving'], ['subs', 'Subscriptions', 'Keep, could cancel, or cancel - and where the savings go'], ['cats', 'Categories & rules', 'Rename, merge, and teach the app your merchants'], ['spend', 'Spending & budget', 'Where your money goes, budget vs actual, trends'], ['plan', 'Plan & numbers', 'Bills, debts, goals, your income'], ['insights', 'Insights', 'Pivot check, side income, invoices, negotiation, letters'], ['docs', 'Add statements', 'PDF, CSV, screenshots, or try sample data'], ['council', 'AI Advisor', 'Ask a money question (needs an AI key)'], ['priv', 'Privacy, backup & account', 'Backup, restore, AI key, switch person']];
   return `<div class="card more">${items.map(([k, l, sub]) => `<a onclick="tab='${k}';render()"><span>${l}<div class="mut" style="font-weight:400">${sub}</div></span><span>›</span></a>`).join('')}</div>`;
 }
 function more() { return me(); }
@@ -123,12 +148,12 @@ function more() { return me(); }
 /* ---------------- time capsules ---------------- */
 function capsuleCard() {
   const cs = GM.capsules; const goals = (S && S.goals) || [];
-  return `<div class="card" id="capsules"><h3>💌 Notes to future you</h3><div class="mut">Seal a message. It opens on a date - or when you hit a milestone.</div>
-  ${cs.map(c => `<div class="capsule ${c.ready ? 'ready' : ''}"><div class="row" style="border:0;padding:0"><b>${c.ready ? (c.opened ? '📖 Opened' : '🎁 Ready to open!') : '🔒 Sealed'}</b><span class="mut">written ${c.created}</span></div><div class="mut">${esc(c.why)}</div>${c.ready ? (c.opened ? `<p style="white-space:pre-wrap">${esc(c.message)}</p>` : `<button onclick="openCap(${c.id})">Open it</button>`) : ''} <a class="mut" style="cursor:pointer;float:right" onclick="delCap(${c.id})">delete</a></div>`).join('')}
+  return `<div class="card" id="capsules"><h3>Notes to future you</h3><div class="mut">Seal a message. It opens on a date - or when you hit a milestone.</div>
+  ${cs.map(c => `<div class="capsule ${c.ready ? 'ready' : ''}"><div class="row" style="border:0;padding:0"><b>${c.ready ? (c.opened ? 'Opened' : 'Ready to open!') : 'Sealed'}</b><span class="mut">written ${c.created}</span></div><div class="mut">${esc(c.why)}</div>${c.ready ? (c.opened ? `<p style="white-space:pre-wrap">${esc(c.message)}</p>` : `<button onclick="openCap(${c.id})">Open it</button>`) : ''} <a class="mut" style="cursor:pointer;float:right" onclick="delCap(${c.id})">delete</a></div>`).join('')}
   <div class="q"><textarea id="cap_m" rows="3" placeholder="Dear future me…"></textarea><select id="cap_w" onchange="$('#cap_d').style.display=this.value==='date'?'block':'none'"><option value="date">Open on a date</option><option value="starter_fund">When I've saved $1,000</option><option value="debt_free">When I'm debt-free</option>${goals.map(g => `<option value="goal:${g.id}">When "${esc(g.name)}" is full</option>`).join('')}</select><input id="cap_d" type="date" value="${new Date(Date.now() + 90 * 864e5).toISOString().slice(0, 10)}"><button onclick="saveCap()">Seal it · +40 XP</button></div></div>`;
 }
 async function saveCap() { const r = await api('/api/capsules', 'POST', { message: $('#cap_m').value, unlock_when: $('#cap_w').value, unlock_date: $('#cap_d').value }); if (!r.ok) return toast(esc(r.j.error)); }
-async function openCap(id) { const r = await _api(`/api/capsules/${id}/open`, 'POST'); if (!r.ok) return toast(esc(r.j.error)); overlay(`<div style="font-size:48px">💌</div><h2>A note from past you</h2><p style="white-space:pre-wrap;text-align:left">${esc(r.j.message)}</p><button onclick="closeOverlay()">Close</button>`); confetti(1800); refreshGame(false); }
+async function openCap(id) { const r = await _api(`/api/capsules/${id}/open`, 'POST'); if (!r.ok) return toast(esc(r.j.error)); overlay(`<h2>A note from past you</h2><p style="white-space:pre-wrap;text-align:left">${esc(r.j.message)}</p><button onclick="closeOverlay()">Close</button>`); confetti(1800); refreshGame(false); }
 async function delCap(id) { if (!confirm('Delete this note?')) return; await _api('/api/capsules/' + id, 'DELETE'); refreshGame(false); }
 
 /* ---------------- avatar studio ---------------- */
@@ -136,36 +161,36 @@ function studio() {
   if (!GM) { loadGM(); return '<p class="mut">Loading…</p>'; }
   if (!STU) STU = { cfg: { ...GM.me.avatar }, slot: 'species' }; const g = GM, cat = g.catalog[STU.slot];
   const dirty = JSON.stringify(STU.cfg) !== JSON.stringify(g.me.avatar);
-  return `<div class="card studio"><div class="row" style="border:0;padding:0"><h3>🎨 Avatar Studio</h3><span class="stats"><span>🔑 ${g.keys.balance}</span></span></div><div class="prev">${av(STU.cfg, 170, 'party')}</div>
+  return `<div class="card studio"><div class="row" style="border:0;padding:0"><h3>Avatar Studio</h3><span class="stats"><span>Keys ${g.keys.balance}</span></span></div><div class="prev">${av(STU.cfg, 170, 'party')}</div>
   <div class="slots">${Object.keys(g.catalog).map(s => `<a class="${s === STU.slot ? 'on' : ''}" onclick="STU.slot='${s}';render()">${SLOT_LABEL[s]}</a>`).join('')}</div>
   <div class="items">${cat.map(it => { const on = STU.cfg[STU.slot] === it.id; const pre = { ...STU.cfg, [STU.slot]: it.id };
-    return `<div class="item ${on ? 'on' : ''} ${it.locked ? 'lock' : ''}" onclick="pickItem('${it.slot}','${it.id}')">${av(pre, 62, 'happy', false)}${esc(it.name)}<span class="tag">${it.owned ? (on ? 'Wearing' : 'Owned') : it.locked ? '🔒' : `🔑 ${it.cost}`}</span>${it.locked ? `<span class="lock-note">${esc(it.reqLabel)}</span>` : ''}</div>`; }).join('')}</div>
+    return `<div class="item ${on ? 'on' : ''} ${it.locked ? 'lock' : ''}" onclick="pickItem('${it.slot}','${it.id}')">${av(pre, 62, 'happy', false)}${esc(it.name)}<span class="tag">${it.owned ? (on ? 'Wearing' : 'Owned') : it.locked ? 'Locked' : `${plural(it.cost, 'key')}`}</span>${it.locked ? `<span class="lock-note">${esc(it.reqLabel)}</span>` : ''}</div>`; }).join('')}</div>
   <div class="g2" style="margin-top:14px"><button onclick="saveAvatar()" ${dirty ? '' : 'disabled style="opacity:.5"'}>Save my look</button><button class="ghost" onclick="STU=null;tab='me';render()">Done</button></div>
-  <div class="note">Earn Vault Keys 🔑 by leveling up, finishing quests, hitting savings and payoff milestones, and defeating debt bosses. Some items unlock only through real progress.</div></div>`;
+  <div class="note">Earn Vault Keys by leveling up, finishing quests, hitting savings and payoff milestones, and defeating debt bosses. Some items unlock only through real progress.</div></div>`;
 }
 async function pickItem(slot, id) {
   const it = GM.catalog[slot].find(i => i.id === id); if (!it) return;
-  if (it.locked) return toast('🔒 ' + esc(it.reqLabel));
-  if (!it.owned) { if (GM.keys.balance < it.cost) return toast(`You need ${it.cost - GM.keys.balance} more 🔑`); if (!confirm(`Unlock ${it.name} for ${it.cost} Vault Key${it.cost === 1 ? '' : 's'}?`)) return; const r = await _api('/api/game/buy', 'POST', { slot, id }); if (!r.ok) return toast(esc(r.j.error)); toast(`🎉 Unlocked ${esc(it.name)}!`); const g = await _api('/api/game'); GM = g.j; }
+  if (it.locked) return toast('Locked: ' + esc(it.reqLabel));
+  if (!it.owned) { if (GM.keys.balance < it.cost) return toast(`You need ${plural(it.cost - GM.keys.balance, 'more key')}`); if (!confirm(`Unlock ${it.name} for ${it.cost} Vault Key${it.cost === 1 ? '' : 's'}?`)) return; const r = await _api('/api/game/buy', 'POST', { slot, id }); if (!r.ok) return toast(esc(r.j.error)); toast(`Unlocked ${esc(it.name)}!`); const g = await _api('/api/game'); GM = g.j; }
   STU.cfg[slot] = id; render();
 }
-async function saveAvatar() { const r = await _api('/api/me', 'PUT', { avatar: STU.cfg }); if (!r.ok) return toast(esc(r.j.error)); GM.me.avatar = r.j.avatar; toast('Looking good! ✨'); refreshGame(); render(); }
+async function saveAvatar() { const r = await _api('/api/me', 'PUT', { avatar: STU.cfg }); if (!r.ok) return toast(esc(r.j.error)); GM.me.avatar = r.j.avatar; toast('Looking good!'); refreshGame(); render(); }
 
 /* ---------------- DEBT additions: boss battles + balance transfer ---------------- */
 const _debt = debt;
 function bossSection() {
-  if (!GM) return ''; const bs = GM.bosses; if (!bs.length) return `<div class="card"><h3>⚔️ Debt boss battles</h3><p class="mut">Each debt becomes a boss. Its health is your balance; its attack is the interest it charges you each month. Add a debt on the Plan tab to meet your first one.</p></div>`;
+  if (!GM) return ''; const bs = GM.bosses; if (!bs.length) return `<div class="card"><h3>Debt boss battles</h3><p class="mut">Each debt becomes a boss. Its health is your balance; its attack is the interest it charges you each month. Add a debt on the Plan tab to meet your first one.</p></div>`;
   const live = bs.filter(b => !b.defeated), totalHp = live.reduce((s, b) => s + b.hp, 0), totalAtk = live.reduce((s, b) => s + (b.attack || 0), 0);
-  return `<div class="card"><h3>⚔️ Debt boss battles</h3><div class="mut">Health = balance. Attack = interest it charges you every month. Every payment is damage. ${live.length ? `Bosses left: <b>${live.length}</b> · total HP <b>${$$(totalHp)}</b> · they hit you for <b>${$$(totalAtk)}/mo</b>.` : 'All bosses defeated! 👑'}</div>
-  <div class="bosses" style="margin-top:10px">${bs.map(b => `<div class="bosscard ${b.target ? 'tgt' : ''}" id="boss${b.id}">${A.bossSVG(b, 84)}<div style="flex:1;min-width:0"><div class="row" style="border:0;padding:0"><b>${esc(b.name)}</b><span class="pill ${b.defeated ? 'verified' : b.target ? 'missing' : 'estimated'}">${b.defeated ? 'defeated ' + (b.defeatedOn || '') : b.target ? '🎯 current target' : b.icon + ' ' + b.kind}</span></div>
+  return `<div class="card"><h3>Debt boss battles</h3><div class="mut">Health = balance. Attack = interest it charges you every month. Every payment is damage. ${live.length ? `Bosses left: <b>${live.length}</b> · total HP <b>${$$(totalHp)}</b> · they hit you for <b>${$$(totalAtk)}/mo</b>.` : 'All bosses defeated!'}</div>
+  <div class="bosses" style="margin-top:10px">${bs.map(b => `<div class="bosscard ${b.target ? 'tgt' : ''}" id="boss${b.id}">${A.bossSVG(b, 84)}<div style="flex:1;min-width:0"><div class="row" style="border:0;padding:0"><b>${esc(b.name)}</b><span class="pill ${b.defeated ? 'verified' : b.target ? 'missing' : 'estimated'}">${b.defeated ? 'defeated ' + (b.defeatedOn || '') : b.target ? 'current target' : b.kind}</span></div>
   ${b.defeated ? `<div class="mut">You dealt ${$$(b.damage)} damage. It's gone for good.</div>` : `<div class="hp"><i style="width:${b.hpPct}%"></i></div><div class="mut">HP ${$$(b.hp)} / ${$$(b.maxHp)}${b.apr != null ? ` · ${b.apr}% APR` : ''}${b.attack != null ? ` · attacks for ${$$(b.attack)}/mo` : ''}${b.payoffDate ? ` · falls ${esc(b.payoffDate)}` : ''}</div>${b.tips.map(t => `<div class="mut">• ${esc(t)}</div>`).join('')}
-  <div style="margin-top:6px"><button class="ghost" onclick="hitBoss(${b.id},${b.hp})">Record a payment</button> <button class="ghost" onclick="slayBoss(${b.id},'${esc(b.name).replace(/'/g, '')}')">I paid it off 🎉</button></div>`}</div></div>`).join('')}</div><div class="note">You still pay at your lender - the Vault never moves money. Recording a payment lowers the balance here (marked estimated until your next statement).</div></div>`;
+  <div style="margin-top:6px"><button class="ghost" onclick="hitBoss(${b.id},${b.hp})">Record a payment</button> <button class="ghost" onclick="slayBoss(${b.id},'${esc(b.name).replace(/'/g, '')}')">I paid it off</button></div>`}</div></div>`).join('')}</div><div class="note">You still pay at your lender - the Vault never moves money. Recording a payment lowers the balance here (marked estimated until your next statement).</div></div>`;
 }
 async function hitBoss(id, hp) {
   const v = prompt('How much did you pay? ($)'); const amt = Number(v); if (!(amt > 0)) return;
   const nb = Math.max(0, Math.round((hp - amt) * 100) / 100); const r = await _api('/api/debts/' + id, 'PUT', { balance: nb, prov_balance: 'estimated' }); if (!r.ok) return toast(esc(r.j.error)); S = r.j;
   const card = $('#boss' + id); if (card) { const s = card.querySelector('.boss'); if (s) s.classList.add('hit'); const d = document.createElement('div'); d.className = 'dmg'; d.textContent = '-' + $$(amt); card.appendChild(d); const bar = card.querySelector('.hp i'); if (bar) { const bb = GM.bosses.find(x => x.id === id); bar.style.width = (bb && bb.maxHp ? nb / bb.maxHp * 100 : 0) + '%'; } }
-  DP = null; setTimeout(async () => { const g = await _api('/api/game'); GM = g.j; if (!celebrate(GM)) toast(`💥 ${$$(amt)} damage!`); render(); }, 1100);
+  DP = null; setTimeout(async () => { const g = await _api('/api/game'); GM = g.j; if (!celebrate(GM)) toast(`${$$(amt)} damage!`); render(); }, 1100);
 }
 async function slayBoss(id, name) { if (!confirm(`Mark ${name} as paid off (balance $0)?`)) return; const r = await _api('/api/debts/' + id, 'PUT', { balance: 0, prov_balance: 'verified' }); S = r.j; DP = null; const g = await _api('/api/game'); GM = g.j; render(); celebrate(GM) || confetti(); }
 function btCard() {
@@ -187,15 +212,15 @@ function radar(scores) {
 }
 function mriCard() {
   if (!GM) return ''; const m = GM.mri;
-  return `<div class="card"><h3>🩺 Financial MRI</h3><div class="mut">Six scans of your money health. "?" means I don't have the numbers yet - I won't guess.</div>${radar(m.scores)}
+  return `<div class="card"><h3>Financial MRI</h3><div class="mut">Six scans of your money health. "?" means I don't have the numbers yet - I won't guess.</div>${radar(m.scores)}
   ${m.overall != null ? `<div style="text-align:center"><span class="big" style="font-size:34px">${m.overall}</span><span class="mut"> / 100 · ${esc(m.grade)}</span></div>` : ''}${m.focus ? `<div class="q"><b>Focus on: ${esc(m.focus.label)}.</b> ${esc(m.focus.treatment)}</div>` : ''}
-  <button class="ghost" onclick="MRI_OPEN=!MRI_OPEN;render()">${MRI_OPEN ? 'Hide details' : 'See each scan'}</button>${MRI_OPEN ? m.scores.map(s => `<div class="row"><div style="flex:1"><b>${esc(s.label)}</b> ${s.score == null ? '<span class="pill missing">no data</span>' : `<span class="pill ${s.score >= 70 ? 'verified' : s.score >= 40 ? 'estimated' : 'missing'}">${s.score}</span>`}<div class="mut">${esc(s.diagnosis)}</div><div>➡ ${esc(s.treatment)}</div></div></div>`).join('') : ''}<div class="note">${esc(m.note)}</div></div>`;
+  <button class="ghost" onclick="MRI_OPEN=!MRI_OPEN;render()">${MRI_OPEN ? 'Hide details' : 'See each scan'}</button>${MRI_OPEN ? m.scores.map(s => `<div class="row"><div style="flex:1"><b>${esc(s.label)}</b> ${s.score == null ? '<span class="pill missing">no data</span>' : `<span class="pill ${s.score >= 70 ? 'verified' : s.score >= 40 ? 'estimated' : 'missing'}">${s.score}</span>`}<div class="mut">${esc(s.diagnosis)}</div><div>→ ${esc(s.treatment)}</div></div></div>`).join('') : ''}<div class="note">${esc(m.note)}</div></div>`;
 }
 function lifeCard(full) {
   if (!GM) return ''; const evs = GM.lifeEvents, e = evs[LIFE_EV]; const r = LIFE_R && LIFE_R.event === LIFE_EV ? LIFE_R : null;
-  return `<div class="card"><h3>🧪 Life simulator</h3><div class="mut">What would this do to my money? Pick a life event, adjust the numbers, and see if you're ready.</div><div class="lifechips" style="margin:10px 0">${Object.entries(evs).map(([k, v]) => `<a class="${k === LIFE_EV ? 'on' : ''}" onclick="LIFE_EV='${k}';render()">${v.icon} ${esc(v.label)}</a>`).join('')}</div>
+  return `<div class="card"><h3>Life simulator</h3><div class="mut">What would this do to my money? Pick a life event, adjust the numbers, and see if you're ready.</div><div class="lifechips" style="margin:10px 0">${Object.entries(evs).map(([k, v]) => `<a class="${k === LIFE_EV ? 'on' : ''}" onclick="LIFE_EV='${k}';render()">${esc(v.label)}</a>`).join('')}</div>
   ${e.fields.map(([k, l]) => `<div class="mut">${esc(l)}</div><input type="number" id="lf_${k}" value="${esc((r && r.inputs[k]) ?? e.defaults[k])}">`).join('')}<button onclick="runLife()">Simulate</button>
-  ${r ? `<div class="q" style="margin-top:10px"><div class="row" style="border:0"><b>${r.icon} ${esc(r.label)}</b><span class="pill ${r.ready ? 'verified' : r.readiness >= 40 ? 'estimated' : 'missing'}">readiness ${r.readiness}/100</span></div>
+  ${r ? `<div class="q" style="margin-top:10px"><div class="row" style="border:0"><b>${esc(r.label)}</b><span class="pill ${r.ready ? 'verified' : r.readiness >= 40 ? 'estimated' : 'missing'}">readiness ${r.readiness}/100</span></div>
   <table class="t"><tr><th></th><th>Now</th><th>After</th></tr><tr><td>Monthly left over</td><td>${$$(r.before.surplus)}</td><td class="${r.after.surplus < 0 ? 'neg' : ''}">${$$(r.after.surplus)}</td></tr><tr><td>Savings</td><td>${$$(r.before.saved)}</td><td class="${r.after.saved < 0 ? 'neg' : ''}">${$$(r.after.saved)}</td></tr>${r.before.emergencyMonths != null ? `<tr><td>Months covered</td><td>${r.before.emergencyMonths}</td><td>${r.after.emergencyMonths}</td></tr>` : ''}</table>
   ${r.cashNeeded ? `<div class="mut" style="margin-top:6px">Cash needed to get through it: <b>${$$(r.cashNeeded)}</b>${r.runwayMonths != null ? ` · savings would last about ${r.runwayMonths} months after` : ''}</div>` : ''}<h3 style="font-size:15px;margin-top:10px">Your game plan</h3>${r.steps.map(s => `<div class="q">${esc(s)}</div>`).join('')}<div class="note">${r.assumptions.map(esc).join(' ')}</div></div>` : ''}</div>`;
 }
@@ -237,18 +262,18 @@ lessonsHtml = function () {
   const read = new Set(GM ? GM.lessonsRead : []);
   return LN.lessons.slice(0, 8).map(l => `<div class="q"><b>${esc(l.term)}</b> ${read.has(l.id) ? '<span class="pill verified">read</span>' : ''}<br>${esc(l.plain)}<br><span class="mut">${esc(l.why)}</span>${l.personal ? `<br><b>For you:</b> ${esc(l.personal)}` : ''}${read.has(l.id) ? '' : `<br><button class="ghost" style="margin-top:6px" onclick="readLesson('${l.id}',this)">I read this · +25 XP</button>`}</div>`).join('');
 };
-async function readLesson(id, btn) { const r = await _api('/api/game/lesson', 'POST', { id }); if (r.j.awarded) { toast('📚 +25 XP · Lesson read'); btn.outerHTML = '<span class="pill verified">read</span>'; } refreshGame(false); }
+async function readLesson(id, btn) { const r = await _api('/api/game/lesson', 'POST', { id }); if (r.j.awarded) { toast('+25 XP · Lesson read'); btn.outerHTML = '<span class="pill verified">read</span>'; } refreshGame(false); }
 function coachX() { if (!GM) loadGM(); return coachTab(); }
 
 /* ---------------- DOCUMENTS: PDF, CSV, screenshots, sample data ---------------- */
 const _docs = docs;
 function docsX() {
-  return `<div class="card" style="display:flex;gap:12px;align-items:center"><div style="font-size:30px">📥</div><div style="flex:1"><b>Easiest way: Add a month</b><div class="mut">Any bank's PDF, CSV or screenshot. You review every transaction before it's saved.</div></div><button onclick="AM=null;tab='addmonth';render()">Open</button></div><div class="card"><h3>Try it with sample data</h3><div class="mut">Not ready to add your own statements? Load four months of made-up data (a sample person with a car loan, two cards and rent) and click around. Clear it any time.</div><button class="ghost" onclick="loadSample()">Load sample data</button></div>` +
+  return `<div class="card" style="display:flex;gap:12px;align-items:center"><div style="color:var(--p)">${ICON('inbox', 30)}</div><div style="flex:1"><b>Easiest way: Add a month</b><div class="mut">Any bank's PDF, CSV or screenshot. You review every transaction before it's saved.</div></div><button onclick="AM=null;tab='addmonth';render()">Open</button></div><div class="card"><h3>Try it with sample data</h3><div class="mut">Not ready to add your own statements? Load four months of made-up data (a sample person with a car loan, two cards and rent) and click around. Clear it any time.</div><button class="ghost" onclick="loadSample()">Load sample data</button></div>` +
     _docs().replace('accept=".pdf,.txt,.csv"', 'accept=".pdf,.txt,.csv,image/*"').replace('Bank statements (Chime format), credit-card statements and paystubs are read; anything else is stored encrypted only. PDF or text.', 'Chime statements, any bank\'s CSV export, credit-card statements, paystubs and screenshots of them. PDF, CSV, text or image.').replace('Parsed on the server', LOCAL ? 'Read right here on your device (nothing is uploaded anywhere)' : 'Read on your computer');
 }
 async function fileText(f) {
   if (/\.(csv|txt)$/i.test(f.name) || /^text\//.test(f.type)) return await f.text();
-  if (/^image\//.test(f.type)) { toast('📷 Reading the screenshot… (first time takes ~10s)', 12000); return await ocr(f); }
+  if (/^image\//.test(f.type)) { toast('Reading the screenshot… (first time takes ~10s)', 12000); return await ocr(f); }
   if ((/\.pdf$/i.test(f.name) || f.type === 'application/pdf') && window.VaultPDF) return await window.VaultPDF(f);
   return null;
 }
@@ -283,11 +308,11 @@ function privX() {
   const m = ME_INFO;
   return `<div class="card"><h3>Your profile</h3><div class="mut">Name</div><input id="pn" value="${esc(m.name || '')}" maxlength="40"><label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:6px 0"><input type="checkbox" id="phid" style="width:auto" ${m.hidden ? 'checked' : ''}> Hide me from the "Who's checking in?" screen</label><button class="ghost" onclick="saveMe()">Save</button></div>
   <div class="card"><h3>Backup &amp; move your data</h3><div class="mut">${LOCAL ? '<b>Important:</b> your Vault lives only in this browser. If you clear browser data or lose this phone, it is gone. Download a backup now and then (it is encrypted with a password you choose).' : 'Download an encrypted backup you can restore here, on another computer, or in the browser version.'}</div>
-  <div class="g2"><button onclick="backup()">⬇ Download encrypted backup</button><button class="ghost" onclick="$('#rf').click()">⬆ Restore from backup</button></div><input type="file" id="rf" accept=".vaultbackup,.json" style="display:none" onchange="restore(this.files[0])"><div id="bkmsg" class="note"></div></div>
-  ${LOCAL && !window.VAULT_STANDALONE && location.protocol !== 'file:' ? `<div class="card"><h3>The whole app in one file</h3><div class="mut">Download The Vault as a single HTML file. Double-click it on any computer to open it - no server, no install, works offline (screenshot reading needs internet the first time). It contains the app only, none of your data; each copy keeps its own encrypted data in that browser. Move data with the backup file above.</div><a class="btn" style="display:inline-block;margin-top:8px;text-decoration:none" href="the-vault.html" download="the-vault.html">⬇ Download the-vault.html</a></div>` : ''}
+  <div class="g2"><button onclick="backup()">Download encrypted backup</button><button class="ghost" onclick="$('#rf').click()">Restore from backup</button></div><input type="file" id="rf" accept=".vaultbackup,.json" style="display:none" onchange="restore(this.files[0])"><div id="bkmsg" class="note"></div></div>
+  ${LOCAL && !window.VAULT_STANDALONE && location.protocol !== 'file:' ? `<div class="card"><h3>The whole app in one file</h3><div class="mut">Download The Vault as a single HTML file. Double-click it on any computer to open it - no server, no install, works offline (screenshot reading needs internet the first time). It contains the app only, none of your data; each copy keeps its own encrypted data in that browser. Move data with the backup file above.</div><a class="btn" style="display:inline-block;margin-top:8px;text-decoration:none" href="the-vault.html" download="the-vault.html">Download the-vault.html</a></div>` : ''}
   <div class="card"><h3>AI key (optional)</h3><div class="mut">The coach and AI Advisor can use Claude to explain things in plain language. All numbers still come from the built-in calculators. ${m.aiFromServer ? 'A key is already set on this computer.' : `Paste your own Anthropic API key - it is stored ${LOCAL ? 'encrypted in this browser' : 'in your local Vault file'}, never shown again, and left out of exports.`}</div>${m.aiFromServer ? '' : `<input id="aik" type="password" placeholder="${m.aiKeySet ? 'Key saved ✓ - paste a new one to replace' : 'sk-ant-…'}"><div class="g2"><button class="ghost" onclick="saveKey()">Save key</button>${m.aiKeySet ? '<button class="ghost" onclick="saveKey(true)">Remove key</button>' : ''}</div>`}</div>
   <div class="card"><h3>Your data</h3><p class="mut">No bank connection. ${LOCAL ? 'Everything is encrypted in this browser with a key only your password unlocks.' : 'Documents are encrypted with AES-256-GCM using a key only your password unlocks.'} You can export or erase everything.</p>
-  <div class="g2"><button class="ghost" onclick="exp()">Export (readable JSON)</button><button class="danger" onclick="wipe()">Delete everything</button></div></div><div class="card"><h3>Activity log</h3><div id="aud" class="mut">Loading…</div></div><div class="card g2"><button class="ghost" onclick="logout()">🔄 Switch person</button><button class="ghost" onclick="logout()">Lock &amp; sign out</button></div>`;
+  <div class="g2"><button class="ghost" onclick="exp()">Export (readable JSON)</button><button class="danger" onclick="wipe()">Delete everything</button></div></div><div class="card"><h3>Activity log</h3><div id="aud" class="mut">Loading…</div></div><div class="card g2"><button class="ghost" onclick="logout()">Switch person</button><button class="ghost" onclick="logout()">Lock &amp; sign out</button></div>`;
 }
 async function saveMe() { const r = await _api('/api/me', 'PUT', { name: $('#pn').value, hidden: $('#phid').checked }); if (!r.ok) return toast(esc(r.j.error)); ME_INFO = null; GM = null; toast('Saved.'); render(); }
 async function saveKey(remove) { const r = await _api('/api/me', 'PUT', { aiKey: remove ? '' : $('#aik').value }); if (!r.ok) return toast(esc(r.j.error)); ME_INFO = null; toast(remove ? 'Key removed.' : 'Key saved.'); render(); }
@@ -309,12 +334,12 @@ async function restore(f) {
 }
 
 /* ---------------- navigation ---------------- */
-const TABS2 = [['home', '🏠', 'Home'], ['payday', '🗓️', 'Payday'], ['debt', '⚔️', 'Debt'], ['future', '🔮', 'Future'], ['coach', '✨', 'Coach'], ['me', null, 'Me']];
+const TABS2 = [['home', 'home', 'Home'], ['payday', 'payday', 'Payday'], ['debt', 'debt', 'Debt'], ['future', 'future', 'Future'], ['coach', 'coach', 'Coach'], ['me', null, 'Me']];
 const SUB2 = ['spend', 'plan', 'insights', 'docs', 'council', 'priv', 'studio', 'life', 'addmonth', 'subs', 'cats'];
 render = function () {
   const n = $('#nav'); if (!T) { n.style.display = 'none'; $('#app').innerHTML = auth(); return; }
   if (!S) { $('#app').innerHTML = '<p class="mut" style="text-align:center;margin-top:60px">Unlocking…</p>'; load(); return; }
-  n.style.display = 'flex'; n.innerHTML = TABS2.map(([k, ic, l]) => `<a class="${tab === k || (k === 'me' && SUB2.includes(tab)) ? 'on' : ''}" onclick="tab='${k}';window.scrollTo(0,0);render()"><span class="ic">${ic || (GM ? av(GM.me.avatar, 22, GM.weather.mood, false).replace('class="vav', 'style="display:inline-block;vertical-align:middle" class="vav') : '🙂')}</span>${l}</a>`).join('');
+  n.style.display = 'flex'; n.innerHTML = TABS2.map(([k, ic, l]) => `<a class="${tab === k || (k === 'me' && SUB2.includes(tab)) ? 'on' : ''}" onclick="tab='${k}';window.scrollTo(0,0);render()"><span class="ic">${ic ? ICON(ic, 22) : (GM ? av(GM.me.avatar, 22, GM.weather.mood, false).replace('class="vav', 'style="display:inline-block;vertical-align:middle" class="vav') : ICON('me', 22))}</span>${l}</a>`).join('');
   const screens = { ...(window.SCREENS3 || {}), home: window.homeV3 || homeX, payday, debt: debtX, future: futureX, coach: coachX, me, more: me, insights: insightsX, spend: spendX, plan: planX, docs: docsX, council, priv: privX, studio, life };
   const back = SUB2.includes(tab) ? `<a class="chip" onclick="tab='me';render()">‹ Me</a>` : '';
   $('#app').innerHTML = (['me', 'studio'].includes(tab) ? '' : topbar()) + back + (screens[tab] || homeX)();

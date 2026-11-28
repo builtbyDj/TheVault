@@ -179,12 +179,12 @@ function quests(s) {
 }
 
 // ---- debt bosses ----------------------------------------------------------------------------------
-const BOSS_KIND = [[25, 'Dragon', '🐉'], [20, 'Beast', '👹'], [10, 'Brute', '👾'], [0, 'Minion', '🦠']];
+const BOSS_KIND = [[25, 'Dragon'], [20, 'Beast'], [10, 'Brute'], [0, 'Minion']];
 function bosses({ debtRows, peaks, payoffDates, order, today }) {
   const pk = Object.fromEntries((peaks || []).map(p => [p.debt_id, p]));
   return (debtRows || []).map(d => {
     const peak = Math.max(d.balance || 0, pk[d.id]?.peak || 0); const hp = Math.max(0, d.balance || 0);
-    const apr = d.apr; const kind = apr == null ? ['?', 'Mystery', '❔'] : BOSS_KIND.find(([a]) => apr >= a);
+    const apr = d.apr; const kind = apr == null ? ['?', 'Mystery'] : BOSS_KIND.find(([a]) => apr >= a);
     const attack = apr == null ? null : r2(hp * apr / 1200);
     const rank = (order || []).indexOf(d.name);
     let h = 0; for (const ch of d.name) h = (h * 33 + ch.charCodeAt(0)) >>> 0;
@@ -193,7 +193,7 @@ function bosses({ debtRows, peaks, payoffDates, order, today }) {
     if (apr == null) tips.push('Reveal its weakness: enter the APR from your statement.');
     if (d.card_limit) { const u = Math.round(hp / d.card_limit * 100); tips.push(`Utilization ${u}%.${u > 30 && d.closing_day ? ` Paying before day ${d.closing_day} (statement closing) helps your credit report most.` : ''}`); }
     if (d.promo_ends) tips.push(`Promo rate ends ${d.promo_ends}.`);
-    return { id: d.id, name: d.name, kind: kind[1], icon: kind[2], seed: h, hp: r2(hp), maxHp: r2(peak), hpPct: peak > 0 ? Math.round(hp / peak * 100) : 100, damage: r2(peak - hp), attack, apr,
+    return { id: d.id, name: d.name, kind: kind[1], seed: h, hp: r2(hp), maxHp: r2(peak), hpPct: peak > 0 ? Math.round(hp / peak * 100) : 100, damage: r2(peak - hp), attack, apr,
       defeated, defeatedOn: pk[d.id]?.defeated || (defeated ? today : null), target: rank === 0 && !defeated, rank: rank >= 0 ? rank + 1 : null, payoffDate: (payoffDates || {})[d.name] || null, tips };
   }).sort((a, b) => (a.defeated - b.defeated) || ((a.rank ?? 99) - (b.rank ?? 99)));
 }
@@ -201,7 +201,7 @@ function bosses({ debtRows, peaks, payoffDates, order, today }) {
 // ---- financial weather ----------------------------------------------------------------------------
 // A daily one-glance forecast: how much breathing room until the next paycheck.
 // s: {today, plans, surplus, saved, checking, deadlines(next 14 days)}
-const SKY = { sunny: ['☀️', 'Sunny'], partly: ['🌤️', 'Mostly clear'], cloudy: ['☁️', 'Cloudy'], rain: ['🌧️', 'Rainy'], storm: ['⛈️', 'Storm warning'], fog: ['🌫️', 'Foggy'] };
+const SKY = { sunny: ['sunny', 'Sunny'], partly: ['partly', 'Mostly clear'], cloudy: ['cloudy', 'Cloudy'], rain: ['rain', 'Rainy'], storm: ['storm', 'Storm warning'], fog: ['fog', 'Foggy'] };
 function weather(s) {
   const plans = s.plans || []; const cur = [...plans].reverse().find(p => p.payDate <= s.today) || null; const next = plans.find(p => p.payDate > s.today) || null;
   const fc = plans.filter(p => p.payDate >= (cur ? cur.payDate : s.today)).slice(0, 3).map(p => ({ date: p.payDate, sky: p.status === 'shortfall' ? 'storm' : p.status === 'tight' ? 'cloudy' : 'sunny', label: p.status === 'shortfall' ? 'short' : p.status === 'tight' ? 'tight' : 'covered', icon: SKY[p.status === 'shortfall' ? 'storm' : p.status === 'tight' ? 'cloudy' : 'sunny'][0] }));
@@ -250,14 +250,14 @@ function mri(s) {
 // ---- Life simulator --------------------------------------------------------------------------------
 // "What happens to my money if...". All amounts are editable assumptions shown back to the person.
 const LIFE = {
-  baby: { label: 'Having a baby', icon: '👶', defaults: { monthly: 1100, oneTime: 3000, incomeLossMonths: 2 }, fields: [['monthly', 'Extra monthly costs (childcare, diapers, formula)'], ['oneTime', 'One-time costs (gear, medical)'], ['incomeLossMonths', 'Months of unpaid leave']] },
-  job_loss: { label: 'Losing my job', icon: '💼', defaults: { months: 3, replacement: 0 }, fields: [['months', 'Months without that paycheck'], ['replacement', 'Monthly income meanwhile (unemployment, gigs)']] },
-  move: { label: 'Moving', icon: '🏠', defaults: { rentChange: -200, oneTime: 1500 }, fields: [['rentChange', 'Rent change per month (negative = cheaper)'], ['oneTime', 'Moving costs + deposit']] },
-  car: { label: 'Buying a car', icon: '🚗', defaults: { payment: 450, insurance: 60, down: 1500 }, fields: [['payment', 'Monthly car payment'], ['insurance', 'Extra insurance per month'], ['down', 'Down payment']] },
-  raise: { label: 'Getting a raise', icon: '📈', defaults: { monthly: 300 }, fields: [['monthly', 'Extra take-home per month']] },
-  medical: { label: 'Surprise medical bill', icon: '🏥', defaults: { oneTime: 2500 }, fields: [['oneTime', 'Bill amount']] },
-  side: { label: 'Starting a side hustle', icon: '🛠️', defaults: { monthly: 400, startup: 300 }, fields: [['monthly', 'Expected profit per month (after costs)'], ['startup', 'Startup costs']] },
-  school: { label: 'Going back to school', icon: '🎓', defaults: { monthly: 250, incomeCut: 400 }, fields: [['monthly', 'Tuition/books per month'], ['incomeCut', 'Less income per month (fewer hours)']] }
+  baby: { label: 'Having a baby', defaults: { monthly: 1100, oneTime: 3000, incomeLossMonths: 2 }, fields: [['monthly', 'Extra monthly costs (childcare, diapers, formula)'], ['oneTime', 'One-time costs (gear, medical)'], ['incomeLossMonths', 'Months of unpaid leave']] },
+  job_loss: { label: 'Losing my job', defaults: { months: 3, replacement: 0 }, fields: [['months', 'Months without that paycheck'], ['replacement', 'Monthly income meanwhile (unemployment, gigs)']] },
+  move: { label: 'Moving', defaults: { rentChange: -200, oneTime: 1500 }, fields: [['rentChange', 'Rent change per month (negative = cheaper)'], ['oneTime', 'Moving costs + deposit']] },
+  car: { label: 'Buying a car', defaults: { payment: 450, insurance: 60, down: 1500 }, fields: [['payment', 'Monthly car payment'], ['insurance', 'Extra insurance per month'], ['down', 'Down payment']] },
+  raise: { label: 'Getting a raise', defaults: { monthly: 300 }, fields: [['monthly', 'Extra take-home per month']] },
+  medical: { label: 'Surprise medical bill', defaults: { oneTime: 2500 }, fields: [['oneTime', 'Bill amount']] },
+  side: { label: 'Starting a side hustle', defaults: { monthly: 400, startup: 300 }, fields: [['monthly', 'Expected profit per month (after costs)'], ['startup', 'Startup costs']] },
+  school: { label: 'Going back to school', defaults: { monthly: 250, incomeCut: 400 }, fields: [['monthly', 'Tuition/books per month'], ['incomeCut', 'Less income per month (fewer hours)']] }
 };
 function lifeSim(ev, params, s) {
   const L = LIFE[ev]; if (!L) return { error: 'Unknown life event.' };
@@ -288,7 +288,7 @@ function lifeSim(ev, params, s) {
   if (ev === 'side') steps.push('Set aside about 25% of side profit for taxes and track hours so you know your real hourly rate.');
   if (!steps.length) steps.push('Your plan absorbs this. Keep your buffer intact.');
   const score = clamp(Math.round(50 + (afterSaved >= 0 ? 25 : -25 * Math.min(1, shortBy / Math.max(1, needed))) + (newSurplus >= 0 ? 25 : -25 * Math.min(1, -newSurplus / Math.max(1, inc * 0.2)))));
-  return { event: ev, label: L.label, icon: L.icon, inputs: p, fields: L.fields, before: { surplus: r2(sur), saved: r2(saved), emergencyMonths: ess ? r2(saved / ess) : null }, after: { surplus: newSurplus, saved: afterSaved, emergencyMonths: ess ? r2(Math.max(0, afterSaved) / ess) : null }, cashNeeded: needed, shortBy, runwayMonths: runway, prepMonths, readiness: score, ready, steps,
+  return { event: ev, label: L.label, inputs: p, fields: L.fields, before: { surplus: r2(sur), saved: r2(saved), emergencyMonths: ess ? r2(saved / ess) : null }, after: { surplus: newSurplus, saved: afterSaved, emergencyMonths: ess ? r2(Math.max(0, afterSaved) / ess) : null }, cashNeeded: needed, shortBy, runwayMonths: runway, prepMonths, readiness: score, ready, steps,
     assumptions: ['Uses your current monthly surplus/shortfall, savings and essentials.', temp ? `Temporary change lasts ${temp.months} months.` : null, 'Amounts are your inputs or typical starting points - edit them to match your quotes.', 'An estimate, not a guarantee.'].filter(Boolean) };
 }
 
