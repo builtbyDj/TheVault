@@ -1,0 +1,99 @@
+/* The Vault - black & white theme. Loaded last, so it sets the look of every screen.
+   Near-black background, white type, hairline borders, outlined pill chips that turn solid white when selected,
+   white pill buttons, dark segmented tracks, grayscale charts. The pigs are the only color in the app. */
+:root, :root:not([data-theme]) {
+  --bg: #0b0b0b; --card: #141414; --soft: #1d1c1b; --track: #2a2826; --line: #262626; --line2: #333;
+  --ink: #f4f3f0; --mut: #8b8a87; --dim: #5d5c5a;
+  --p: #f4f3f0; --p2: #f4f3f0; --g1: #f4f3f0; --g2: #f4f3f0;
+  --ok: #f4f3f0; --warn: #bdbcb8; --bad: #ff6b6b;
+  color-scheme: dark;
+}
+html, body { background: var(--bg) !important; color: var(--ink) !important; }
+body { font: 15px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Helvetica Neue", Arial, sans-serif !important; -webkit-font-smoothing: antialiased; letter-spacing: -.005em; }
+h1, h2, h3, .big, .stat b, .tile .amt, .wrap b, .dmg { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Helvetica Neue", Arial, sans-serif !important; font-weight: 600 !important; letter-spacing: -.02em; }
+h2 { font-size: 22px; } h3 { font-size: 17px; }
+.big { font-weight: 500 !important; letter-spacing: -.035em; }
+.mut, .note, .lock-note { color: var(--mut) !important; }
+a { color: var(--ink); }
+
+/* surfaces */
+.card, .bosscard, .speech, .overlay .box, .pcard, .item, .mini-sel a { background: var(--card) !important; border: 1px solid var(--line); box-shadow: none !important; border-radius: 24px; }
+.card { padding: 20px; }
+.hero, .glow, .hero2 { background: var(--card) !important; border: 1px solid var(--line2) !important; color: var(--ink) !important; box-shadow: none !important; }
+.glow:after { display: none; }
+.hero .mut, .glow .mut, .hero2 .mut { color: var(--mut) !important; }
+.stat, .wrap div { background: var(--soft) !important; border: 1px solid var(--line); }
+.row, .quest, table.t td, table.t th, .more a { border-color: var(--line) !important; }
+.q, .fc span, .badge, .trophy, .capsule, .capsule.ready, .heat i { background: var(--soft) !important; color: var(--ink); border: 1px solid var(--line); }
+.move { border-left: 2px solid var(--ink) !important; }
+.speech:before { border-right-color: var(--card) !important; }
+
+/* buttons: white pill = main action, outlined pill = secondary */
+button, .btn { background: var(--ink) !important; color: #0b0b0b !important; border: 1px solid var(--ink) !important; border-radius: 999px !important; padding: 12px 20px; font-weight: 600; letter-spacing: -.01em; transition: transform .12s, opacity .12s; }
+button:active, .btn:active { transform: scale(.97); }
+button.ghost { background: transparent !important; color: var(--ink) !important; border: 1px solid var(--line2) !important; }
+button.danger { background: transparent !important; color: var(--bad) !important; border: 1px solid #4a2222 !important; }
+button[disabled] { opacity: .35 !important; }
+.tile button, .hero2 button, .glow button { background: transparent !important; color: var(--ink) !important; border: 1px solid var(--line2) !important; }
+
+/* chips: outlined, white when selected (like the filter screen) */
+.chip, .slots a, .lifechips a { background: transparent !important; color: var(--ink) !important; border: 1px solid var(--line2); border-radius: 999px !important; padding: 9px 16px; font-weight: 500; }
+.slots a.on, .lifechips a.on, .chip.on { background: var(--ink) !important; color: #0b0b0b !important; border-color: var(--ink); }
+
+/* inputs */
+input, select, textarea { background: #101010 !important; color: var(--ink) !important; border: 1px solid var(--line2) !important; border-radius: 16px !important; padding: 12px 14px; }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--ink) !important; }
+::placeholder { color: var(--dim); }
+input[type=range] { accent-color: var(--ink); background: transparent !important; border: 0 !important; }
+/* checkboxes become toggles */
+input[type=checkbox] { -webkit-appearance: none; appearance: none; width: 46px !important; height: 28px; padding: 0 !important; margin: 0 8px 0 0; border-radius: 999px !important; background: var(--track) !important; border: 0 !important; position: relative; cursor: pointer; vertical-align: middle; flex: none; transition: background .2s; }
+input[type=checkbox]::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #6d6b68; transition: transform .2s, background .2s; }
+input[type=checkbox]:checked { background: var(--ink) !important; }
+input[type=checkbox]:checked::after { transform: translateX(18px); background: #0b0b0b; }
+
+/* bottom bar */
+nav { background: rgba(11, 11, 11, .9) !important; border-top: 1px solid var(--line) !important; backdrop-filter: blur(18px); }
+nav a { color: var(--dim) !important; background: transparent !important; font-weight: 500 !important; }
+nav a.on { color: var(--ink) !important; }
+nav a .ic { height: 24px; display: flex !important; justify-content: center; align-items: center; }
+
+/* status pills: no color, just weight of the outline */
+.pill { background: transparent !important; border: 1px solid var(--line2); color: var(--mut) !important; font-weight: 500; }
+.pill.verified { border-color: var(--ink); color: var(--ink) !important; }
+.pill.estimated { border-color: var(--line2); color: var(--mut) !important; }
+.pill.missing { border-style: dashed; color: var(--mut) !important; }
+.neg { color: var(--bad) !important; } .pos { color: var(--ink) !important; }
+.rew { color: var(--ink) !important; }
+
+/* bars and progress */
+.bar, .xpline, .tile .mini, .bosscard .hp { background: var(--track) !important; }
+.bar i, .xpline i, .tile .mini i, .bosscard .hp i { background: var(--ink) !important; }
+.gauge { background: linear-gradient(90deg, #3a3836, #f4f3f0) !important; }
+.gauge i { background: var(--ink); box-shadow: 0 0 0 2px var(--bg); }
+.ring-bg { stroke: var(--track) !important; }
+.quest .ck { border-color: var(--line2) !important; }
+.quest.done .ck { background: var(--ink) !important; border-color: var(--ink) !important; color: #0b0b0b !important; }
+.bosscard.tgt { box-shadow: 0 0 0 1px var(--ink) !important; }
+.dmg { color: var(--ink) !important; }
+
+/* savings tiles, orb, chat */
+.t0, .t1, .t2, .t3, .t4 { background: var(--card) !important; border: 1px solid var(--line2); box-shadow: none !important; color: var(--ink) !important; }
+.tile .mut { color: var(--mut) !important; opacity: 1 !important; }
+.orb { background: radial-gradient(circle at 32% 30%, #fff, #bdbcb8 40%, #3a3836 80%) !important; box-shadow: 0 0 40px rgba(255, 255, 255, .12) !important; }
+.bubble.me, .me.bubble { background: var(--ink) !important; color: #0b0b0b !important; }
+.bubble.ai, .ai.bubble { background: var(--soft) !important; color: var(--ink); border: 1px solid var(--line); }
+
+/* profile picker, studio, overlays, toast */
+.pcard.sel, .item.on, .mini-sel a.on { box-shadow: 0 0 0 2px var(--ink) !important; }
+.pcard.add { border: 1px dashed var(--line2) !important; background: transparent !important; color: var(--ink) !important; }
+.stats span { background: transparent !important; border: 1px solid var(--line2); color: var(--ink) !important; box-shadow: none !important; font-weight: 500 !important; }
+.hero2 .stats span { background: transparent !important; }
+.overlay { background: rgba(0, 0, 0, .78) !important; }
+.toast { background: var(--ink) !important; color: #0b0b0b !important; border-radius: 999px !important; box-shadow: 0 10px 30px rgba(0, 0, 0, .6) !important; }
+.piggrid .pigtile { border-color: var(--line) !important; border-radius: 20px !important; }
+.piggrid .pigtile.on { box-shadow: 0 0 0 2px var(--ink) !important; border-color: var(--ink) !important; }
+.radar text { fill: var(--mut) !important; }
+.chart text { fill: var(--mut); }
+.legend i { border: 1px solid var(--line2); }
+.wx .sky { color: var(--ink); }
+.ico { color: inherit; }

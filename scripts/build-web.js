@@ -38,6 +38,7 @@ self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.me
   const b64 = f => fs.readFileSync(f).toString('base64'); const js = f => fs.readFileSync(path.join(dist, f), 'utf8').replace(/<\/script/gi, '<\\/script');
   let one = fs.readFileSync(path.join(dist, 'index.html'), 'utf8')
     .replace('<link rel="stylesheet" href="vault.css">', () => `<style>${fs.readFileSync(path.join(dist, 'vault.css'), 'utf8')}</style>`)
+    .replace('<link rel="stylesheet" href="noir.css">', () => `<style>${fs.readFileSync(path.join(dist, 'noir.css'), 'utf8')}</style>`)
     .replace('<link rel="manifest" href="manifest.webmanifest">', '').replace('<link rel="apple-touch-icon" href="icon-180.png">', '')
     .replace('<link rel="icon" href="icon.svg" type="image/svg+xml">', () => `<link rel="icon" href="data:image/svg+xml;base64,${b64(path.join(dist, 'icon.svg'))}">`)
     .replace('<script>window.VAULT_OCR="ocr/"</script>', () => `<script>window.VAULT_STANDALONE=true;window.VAULT_WASM="${b64(path.join(dist, 'sql-wasm-browser.wasm'))}";window.VAULT_PDFJS="${b64(path.join(dist, 'vendor', 'pdf.min.mjs'))}";window.VAULT_PDFWORKER="${b64(path.join(dist, 'vendor', 'pdf.worker.min.mjs'))}"</script>`);

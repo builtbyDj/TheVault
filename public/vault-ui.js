@@ -22,7 +22,7 @@ window.ICON = (function () {
   };
   return (name, size = 22) => `<svg class="ico" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:middle">${P[name] || ''}</svg>`;
 })();
-const DOT = c => `<i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${c === 'over' ? '#e5484d' : '#f5b400'};margin-right:6px;vertical-align:middle"></i>`;
+const DOT = c => `<i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${c === 'over' ? '#f4f3f0' : 'transparent'};border:1.5px solid #f4f3f0;box-sizing:border-box;margin-right:6px;vertical-align:middle"></i>`;
 /* The Vault - game layer UI, profile picker, avatar studio and the screens added in v2.
    Loaded after the main inline script; shares its globals ($, esc, $$, api, S, XD, tab, render helpers). */
 'use strict';
@@ -39,7 +39,7 @@ const av = (cfg, size, mood, anim) => A.avatarSVG(cfg, { size, mood, anim });
 function toast(html, ms = 3200) { let t = $('#toast'); if (!t) { t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; document.body.appendChild(t); } t.innerHTML = html; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), ms); }
 function confetti(ms = 2600) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; const c = document.createElement('canvas'); c.className = 'confetti'; c.width = innerWidth; c.height = innerHeight; document.body.appendChild(c); const x = c.getContext('2d');
-  const cols = ['#8B6CFF', '#ff6b9a', '#2fd0b0', '#ffb44d', '#4aa3ff', '#f5c542']; const P = Array.from({ length: 140 }, () => ({ x: Math.random() * c.width, y: -20 - Math.random() * c.height * .5, r: 4 + Math.random() * 6, c: cols[Math.floor(Math.random() * cols.length)], vx: -2 + Math.random() * 4, vy: 2 + Math.random() * 4, a: Math.random() * 6, va: -.2 + Math.random() * .4 }));
+  const cols = ['#ffffff', '#e4e3df', '#bdbcb8', '#8b8a87', '#f4f3f0', '#5d5c5a']; const P = Array.from({ length: 140 }, () => ({ x: Math.random() * c.width, y: -20 - Math.random() * c.height * .5, r: 4 + Math.random() * 6, c: cols[Math.floor(Math.random() * cols.length)], vx: -2 + Math.random() * 4, vy: 2 + Math.random() * 4, a: Math.random() * 6, va: -.2 + Math.random() * .4 }));
   const t0 = performance.now(); (function f(t) { x.clearRect(0, 0, c.width, c.height); for (const p of P) { p.x += p.vx; p.y += p.vy; p.vy += .05; p.a += p.va; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); x.restore(); } if (t - t0 < ms) requestAnimationFrame(f); else c.remove(); })(t0);
 }
 function overlay(html) { closeOverlay(); const o = document.createElement('div'); o.className = 'overlay'; o.id = 'ovl'; o.innerHTML = `<div class="box">${html}</div>`; o.addEventListener('click', e => { if (e.target === o) closeOverlay(); }); document.body.appendChild(o); }
@@ -125,7 +125,7 @@ function homeX() {
 function me() {
   if (!GM) { loadGM(); return '<p class="mut">Loading…</p>'; }
   const g = GM; let h = `<div class="hero2">${av(g.me.avatar, 140, g.weather.mood)}<h2 style="margin-top:8px">${esc(g.me.name)}</h2><div class="mut">Level ${g.level.level} · ${esc(g.level.title)} · ${g.level.intoLevel}/${g.level.levelSize} XP to level ${g.level.level + 1}</div><div class="xpline" style="margin:8px auto 0;max-width:280px"><i style="width:${g.level.pct}%"></i></div>
-  <div class="stats"><span>${plural(g.keys.balance, 'key')}</span><span>${plural(g.streak.current, 'week')} streak</span><span>${plural(g.streak.shields, 'shield')}</span></div><div class="g2" style="margin-top:12px"><button style="background:#fff;color:var(--p2)" onclick="tab='studio';STU=null;render()">Avatar Studio</button><button style="background:rgba(255,255,255,.2)" onclick="tab='life';render()">Life simulator</button></div></div>`;
+  <div class="stats"><span>${plural(g.keys.balance, 'key')}</span><span>${plural(g.streak.current, 'week')} streak</span><span>${plural(g.streak.shields, 'shield')}</span></div><div class="g2" style="margin-top:12px"><button class="ghost" onclick="tab='studio';STU=null;render()">Avatar Studio</button><button style="background:rgba(255,255,255,.2)" onclick="tab='life';render()">Life simulator</button></div></div>`;
   h += `<div class="card"><h3>Weekly quests</h3><div class="mut">Picked from your real situation. Finish them any time this week - they check themselves off.</div>${questList(g.quests)}</div>`;
   h += `<div class="card" id="checkin"><h3>Weekly check-in</h3><div class="mut">${esc(g.streak.message)} Missing a week never costs you anything${g.streak.shields ? ` - and you have ${plural(g.streak.shields, 'shield')} that protect your streak automatically` : ''}.</div>
   ${g.recent.some(e => e.key === 'checkin:' + g.week) ? '<div class="q">✓ Checked in this week.</div>' : `<div class="lifechips" style="margin:8px 0">${['Calm', 'Okay', 'Tight', 'Stressed', 'Proud'].map((m, i) => `<a onclick="this.parentNode.querySelectorAll('a').forEach(x=>x.classList.remove('on'));this.classList.add('on');window._mood='${m}'">${m}</a>`).join('')}</div><textarea id="ckn" rows="2" placeholder="One thing that went well with money this week (optional)"></textarea><button onclick="checkIn()">Check in · +40 XP</button>`}</div>`;
@@ -208,7 +208,7 @@ function radar(scores) {
   const W = 260, cx = 130, cy = 120, R = 86; const n = scores.length; const pt = (i, v) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [cx + Math.cos(a) * R * v, cy + Math.sin(a) * R * v]; };
   let g = ''; for (const lv of [.25, .5, .75, 1]) g += `<polygon points="${scores.map((_, i) => pt(i, lv).join(',')).join(' ')}" fill="none" stroke="#d9d3f5"/>`;
   const poly = scores.map((s, i) => pt(i, (s.score ?? 0) / 100).join(',')).join(' ');
-  return `<svg class="radar" viewBox="0 0 ${W} 250" style="width:100%;max-width:340px;display:block;margin:auto">${g}<polygon points="${poly}" fill="rgba(139,108,255,.3)" stroke="#8B6CFF" stroke-width="2.5"/>${scores.map((s, i) => { const [x, y] = pt(i, 1.2); return `<text x="${x}" y="${y}" text-anchor="middle">${esc(s.label)}${s.score == null ? ' ?' : ' ' + s.score}</text>`; }).join('')}</svg>`;
+  return `<svg class="radar" viewBox="0 0 ${W} 250" style="width:100%;max-width:340px;display:block;margin:auto">${g}<polygon points="${poly}" fill="rgba(244,243,240,.12)" stroke="#f4f3f0" stroke-width="2.5"/>${scores.map((s, i) => { const [x, y] = pt(i, 1.2); return `<text x="${x}" y="${y}" text-anchor="middle">${esc(s.label)}${s.score == null ? ' ?' : ' ' + s.score}</text>`; }).join('')}</svg>`;
 }
 function mriCard() {
   if (!GM) return ''; const m = GM.mri;
