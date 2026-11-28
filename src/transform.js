@@ -9,7 +9,7 @@ const HORIZONS = [1, 3, 6, 9, 12, 24, 60, 120];
 // ---- baseline ---------------------------------------------------------------
 function makeBaseline(c) {
   return { ts: c.today, totalDebt: r2(sum(c.debts.map(d => d.balance || 0))), debtCount: c.debts.filter(d => d.balance > 0).length, highAprDebt: r2(sum(c.debts.filter(d => (d.apr ?? 0) >= 15).map(d => d.balance || 0))),
-    monthlyInterest: r2(sum(c.debts.filter(d => d.apr != null).map(d => d.balance * d.apr / 1200))), savings: r2(c.saved + sum(c.goals.map(g => g.saved || 0))), income: c.incomeMonthly, essentials: c.essentials, surplus: c.surplus,
+    monthlyInterest: r2(sum(c.debts.filter(d => d.apr != null).map(d => d.balance * d.apr / 1200))), savings: r2(c.saved), income: c.incomeMonthly, essentials: c.essentials, surplus: c.surplus,
     emergencyMonths: c.essentials ? r2(c.saved / c.essentials) : null, utilization: c.util ? c.util.overall : null, retirementPct: c.retirement?.contribPct ?? null, incomeSources: 1 + (c.streamCount || 0), convenienceMonthly: c.convenienceMonthly ?? null };
 }
 // ---- projection --------------------------------------------------------------
@@ -74,9 +74,10 @@ const SAVINGS_NOTE = 'I cannot look up live rates. Enter offers from the bank\'s
 // ---- achievements ------------------------------------------------------------
 const ACH = [['save100', 'First $100 saved'], ['save500', 'First $500 saved'], ['save1000', 'First $1,000 saved'], ['first_debt', 'First debt eliminated'], ['within_budget', 'First month within budget'], ['track30', '30 days of tracking'], ['full_match', 'Full employer match'], ['side_profit', 'First profitable side-income month'], ['save3mo', 'Three months of growing savings']];
 function achievements(c) {
-  const earned = {}; const tot = c.saved + sum(c.goals.map(g => g.saved || 0));
+  // savings = what you have saved (buckets are labels on that same money, never counted twice)
+  const earned = {}; const tot = c.saved;
   if (tot >= 100) earned.save100 = 1; if (tot >= 500) earned.save500 = 1; if (tot >= 1000) earned.save1000 = 1;
-  if (c.debts.some(d => d.balance === 0) || (c.baseline && c.baseline.debtCount > c.debts.filter(d => d.balance > 0).length)) earned.first_debt = 1;
+  if (c.debts.some(d => d.balance === 0)) earned.first_debt = 1; // a balance actually reaching zero - deleting a debt earns nothing
   if ((c.monthlyNets || []).some(n => n >= 0)) earned.within_budget = 1; if (c.trackedDays >= 30) earned.track30 = 1;
   if (c.retirement && c.retirement.matchCapturedPct >= 100 && c.retirement.matchCapPct > 0) earned.full_match = 1; if (c.streams && c.streams.some(s => s.netProfit > 0)) earned.side_profit = 1;
   const m = c.monthlySavings || []; for (let i = 2; i < m.length; i++) if (m[i] > m[i - 1] && m[i - 1] > m[i - 2]) { earned.save3mo = 1; break; }

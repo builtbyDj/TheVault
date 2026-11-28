@@ -116,7 +116,9 @@ function promoAlerts(debts, today, opts = {}) {
   return out;
 }
 // Is a balance transfer worth it? Compares total cost over the same payoff window.
-function balanceTransfer({ balance, currentApr, monthlyPayment, feePct = 3, promoApr = 0, promoMonths = 12, apr = 25 }) {
+function balanceTransfer({ balance, currentApr, monthlyPayment, feePct = 3, promoApr = 0, promoMonths = 12, apr }) {
+  // the APR after the promotion is never assumed: without it there is no honest comparison
+  if (apr == null || !Number.isFinite(Number(apr))) return { worthIt: null, needs: 'apr', note: 'I need the APR that applies after the promotion ends (it is in the offer\'s terms) to compare.' };
   const run = (aprFn, startBal) => { let b = startBal, i = 0, m = 0; while (b > 0.005 && m < 600) { m++; const x = b * aprFn(m) / 1200; i += x; b += x; b -= Math.min(b, monthlyPayment); } return { months: m, interest: r2(i), stalled: b > 0.005 }; };
   const stay = run(() => currentApr, balance); const fee = r2(balance * feePct / 100);
   const move = run(m => m <= promoMonths ? promoApr : apr, balance + fee);

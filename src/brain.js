@@ -28,7 +28,10 @@ function subscriptions(db, uid, txs, bills, months) {
 function compute(db, uid, asOf = new Date().toISOString().slice(0, 10)) {
   const prof = {}; for (const r of db.prepare('SELECT * FROM profile WHERE user_id=?').all(uid)) if (!/_secret$/.test(r.key)) prof[r.key] = { value: r.value, provenance: r.provenance, source: r.source };
   const num = k => prof[k] && prof[k].value != null && prof[k].value !== '' ? Number(prof[k].value) : null;
-  const txs = db.prepare("SELECT date,description,type,amount,category FROM transactions WHERE user_id=? AND coalesce(xfer,'') NOT IN ('auto','yes','mark') ORDER BY date").all(uid);
+  const txs = db.prepare("SELECT date,description,type,amount,category,debt_id FROM transactions WHERE user_id=? AND coalesce(xfer,'') NOT IN ('auto','yes','mark','maybe') ORDER BY date").all(uid);
+  // waiting for your answer ("is this you moving your own money?"): shown separately, never counted as spending or income
+  const unresolvedRows = db.prepare("SELECT amount FROM transactions WHERE user_id=? AND xfer='maybe'").all(uid);
+  const unresolved = { count: unresolvedRows.length, out: E.r2(-unresolvedRows.filter(t => t.amount < 0).reduce((s, t) => s + t.amount, 0)), in: E.r2(unresolvedRows.filter(t => t.amount > 0).reduce((s, t) => s + t.amount, 0)) };
   const debts = db.prepare('SELECT * FROM debts WHERE user_id=?').all(uid);
   const bills = db.prepare('SELECT * FROM bills WHERE user_id=?').all(uid);
   const goals = db.prepare('SELECT * FROM goals WHERE user_id=?').all(uid);
@@ -39,30 +42,35 @@ function compute(db, uid, asOf = new Date().toISOString().slice(0, 10)) {
   const mc = {}; txs.forEach(t => { const k = t.date.slice(0, 7); mc[k] = (mc[k] || 0) + 1; });
   const months = Object.keys(mc).filter(k => mc[k] >= 10).sort(); // stray carry-over days don't count as a month
   const monthsN = Math.max(1, months.length);
-  const cats = E.categoryTotals(txs); const catAvg = Object.fromEntries(Object.entries(cats).map(([k, v]) => [k, E.r2(v / monthsN)]));
+  // card/loan payments linked to a debt are not spending
+  const cats = E.categoryTotals(txs.filter(t => !t.debt_id)); const catAvg = Object.fromEntries(Object.entries(cats).map(([k, v]) => [k, E.r2(v / monthsN)]));
   const debtMin = E.r2(debts.reduce((s, d) => s + (d.min_payment || 0), 0));
   // Subscription review: anything marked "cancel" stops counting in the forward plan (bills and flexible spending).
   const subs = subscriptions(db, uid, txs, bills, months);
   const cancelled = new Set(subs.items.filter(s => s.decision === 'cancel').map(s => s.key));
   for (const b of bills) b.cancelled = cancelled.has(subKey(b.name)) || subs.items.some(s => s.decision === 'cancel' && s.billId === b.id);
   const billsActive = bills.filter(b => !b.cancelled);
-  const billTotal = E.r2(billsActive.reduce((s, b) => s + b.amount, 0));
+  // a yearly bill is 1/12 of its amount per month, a weekly bill 52/12 of it, and so on
+  const PER_YEAR = { weekly: 52, biweekly: 26, monthly: 12, quarterly: 4, yearly: 1 }; const monthlyOf = b => b.amount * (PER_YEAR[b.frequency || 'monthly'] || 12) / 12;
+  const billTotal = E.r2(billsActive.reduce((s, b) => s + monthlyOf(b), 0));
   // A bill you entered is already counted once as a fixed cost. Payments that match it (same name word, or the same
   // amount within 2%) are left out of "flexible" spending so rent paid from checking is not counted twice.
   const billWords = bills.map(b => ({ amt: b.amount, words: String(b.name || '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length >= 4 && !['bill', 'payment', 'monthly'].includes(w)) }));
   const isBillPayment = t => t.amount < 0 && billWords.some(b => b.words.some(w => t.description.toLowerCase().includes(w)) || (b.amt > 20 && Math.abs(-t.amount - b.amt) <= b.amt * 0.02));
   // Flexible = every outflow category except fixed obligations (so categories you create count too).
   const fixedCats = ['Housing', 'Utilities', 'Phone/Internet', 'Insurance', 'Debt payment', 'Car loan', 'Savings transfer', 'Refund', 'Income', 'Other deposit'];
-  const flexTx = txs.filter(t => t.amount < 0 && !fixedCats.includes(t.category) && months.includes(t.date.slice(0, 7)) && !isBillPayment(t) && !cancelled.has(subKey(t.description)));
+  const flexTx = txs.filter(t => t.amount < 0 && !t.debt_id && !fixedCats.includes(t.category) && months.includes(t.date.slice(0, 7)) && !isBillPayment(t) && !cancelled.has(subKey(t.description)));
   const flexAvg = E.r2(flexTx.reduce((s, t) => s - t.amount, 0) / monthsN);
   const outAvg = E.r2(txs.filter(t => t.amount < 0 && t.category !== 'Savings transfer' && months.includes(t.date.slice(0, 7))).reduce((a, t) => a - t.amount, 0) / monthsN);
   const observed = months.length ? { incomeAvg: income.avg, outflowAvg: outAvg, netAvg: E.r2(income.avg - outAvg), months: months.length } : null;
-  const flow = incomeMonthly == null || !bills.length ? null : E.monthlyCashFlow({ incomeMonthly, bills: billsActive, debtMinimums: debtMin, flexibleSpend: flexAvg });
+  const flow = incomeMonthly == null || !bills.length ? null : E.monthlyCashFlow({ incomeMonthly, bills: billsActive.map(b => ({ ...b, amount: monthlyOf(b) })), debtMinimums: debtMin, flexibleSpend: flexAvg });
   const debtsReady = debts.filter(d => d.apr != null && d.balance != null && d.min_payment != null);
   const debtsNeedApr = debts.filter(d => d.apr == null).map(d => d.name);
   const budget = num('debt_budget');
   const payoff = debtsReady.length && budget != null ? E.compareStrategies(debtsReady.map(d => ({ name: d.name, balance: d.balance, apr: d.apr, minPayment: d.min_payment })), budget) : null;
   const saved = num('emergency_saved');
+  // savings buckets are labels on money you already have: they must not add up to more than your savings
+  const bucketsTotal = E.r2(goals.reduce((s, g) => s + (g.saved || 0), 0)); const bucketsOver = bucketsTotal > (saved ?? 0) + 0.005 ? E.r2(bucketsTotal - (saved ?? 0)) : 0;
   const essentials = E.r2(billTotal + debtMin + (catAvg.Groceries || 0) + (catAvg.Gas || 0) + (catAvg.Insurance || 0));
   const ef = saved != null ? E.emergencyFund({ saved, monthlyEssentials: essentials || 1 }) : null;
   const cards = debts.filter(d => d.card_limit != null);
@@ -80,11 +88,12 @@ function compute(db, uid, asOf = new Date().toISOString().slice(0, 10)) {
     ...(catAvg.Shopping > 60 ? [{ title: 'Cap shopping', monthlyImpact: E.r2(catAvg.Shopping / 2), effort: 1, needs: 'behavior' }] : [])
   ]);
   const missingPrompts = [];
-  if (statedIncome == null) missingPrompts.push('Confirm your monthly take-home income (I estimated it from deposits).');
+  if (statedIncome == null) missingPrompts.push(income.months ? 'Confirm your monthly take-home income (I estimated it from deposits).' : 'What is your monthly take-home income? (No paychecks uploaded yet.)');
   if (!prof.pay_schedule) missingPrompts.push('When do you get paid (weekly / biweekly / semi-monthly)? Needed to split bills by payday.');
   if (saved == null) missingPrompts.push('How much do you have in savings / emergency fund right now?');
   if (debtsNeedApr.length) missingPrompts.push('Add the APR for: ' + debtsNeedApr.join(', ') + ' (find it on each statement). Payoff optimization stays off until then.');
   if ((catAvg['Cash App (unclassified)'] || 0) > 100) missingPrompts.push(`About $${Math.round(catAvg['Cash App (unclassified)'])}/month leaves through Cash App under your own name - your biggest outflow. What is it (rent, bills, sending to family, savings)? I won't guess, and it changes your whole budget.`);
+  if (bucketsOver > 0) missingPrompts.push(`Your savings buckets add up to $${bucketsOver.toFixed(2)} more than the savings you told me you have. Lower a bucket or update your savings.`);
   if (!bills.length) missingPrompts.push('Add your bills (rent, utilities, phone, insurance) with due days so I can plan around them.');
   const onboarding = [
     { key: 'statements', label: 'Upload a bank statement', done: txs.length > 0, tab: 'docs' },
@@ -94,6 +103,6 @@ function compute(db, uid, asOf = new Date().toISOString().slice(0, 10)) {
     { key: 'about', label: 'Tell me about you (what you will never cut, how stable your income is)', done: !!prof.disc_stability, tab: 'insights' },
     { key: 'savings', label: 'Enter your current savings', done: prof.emergency_saved != null, tab: 'plan' }
   ];
-  return { asOf, onboarding, profile: prof, completeness, income: { ...income, monthly: incomeMonthly, provenance: incomeProv }, monthsOfData: months, subscriptions: subs, transactionCount: txs.length, categoryMonthlyAvg: catAvg, flow, observed, flexAvg, essentials, debts, bills, goals, payoff, debtsNeedApr, emergency: ef, roadmap, week, recurring, util, opportunities: opps, missingPrompts };
+  return { asOf, unresolved, bucketsTotal, bucketsOver, onboarding, profile: prof, completeness, income: { ...income, monthly: incomeMonthly, provenance: incomeProv }, monthsOfData: months, subscriptions: subs, transactionCount: txs.length + unresolved.count, categoryMonthlyAvg: catAvg, flow, observed, flexAvg, essentials, debts, bills, goals, payoff, debtsNeedApr, emergency: ef, roadmap, week, recurring, util, opportunities: opps, missingPrompts };
 }
 module.exports = { compute, REQUIRED, subKey };

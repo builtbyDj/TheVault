@@ -203,7 +203,9 @@ function bosses({ debtRows, peaks, payoffDates, order, today }) {
 // s: {today, plans, surplus, saved, checking, deadlines(next 14 days)}
 const SKY = { sunny: ['sunny', 'Sunny'], partly: ['partly', 'Mostly clear'], cloudy: ['cloudy', 'Cloudy'], rain: ['rain', 'Rainy'], storm: ['storm', 'Storm warning'], fog: ['fog', 'Foggy'] };
 function weather(s) {
-  const plans = s.plans || []; const cur = [...plans].reverse().find(p => p.payDate <= s.today) || null; const next = plans.find(p => p.payDate > s.today) || null;
+  // the next paycheck's plan also counts money already in the accounts (cashCounted): use that picture when it exists
+  const eff = p => !(p.cashCounted && p.byAccount) ? p.status : p.byAccount.shortfall > 0.005 ? 'shortfall' : p.status === 'shortfall' ? 'tight' : p.status;
+  const plans = (s.plans || []).map(p => ({ ...p, status: eff(p), unfunded: p.cashCounted && p.byAccount ? (p.byAccount.shortfall > 0.005 ? [{ name: 'all accounts', short: p.byAccount.shortfall }] : []) : p.unfunded })); const cur = [...plans].reverse().find(p => p.payDate <= s.today) || null; const next = plans.find(p => p.payDate > s.today) || null;
   const fc = plans.filter(p => p.payDate >= (cur ? cur.payDate : s.today)).slice(0, 3).map(p => ({ date: p.payDate, sky: p.status === 'shortfall' ? 'storm' : p.status === 'tight' ? 'cloudy' : 'sunny', label: p.status === 'shortfall' ? 'short' : p.status === 'tight' ? 'tight' : 'covered', icon: SKY[p.status === 'shortfall' ? 'storm' : p.status === 'tight' ? 'cloudy' : 'sunny'][0] }));
   if (!plans.length) {
     const sky = s.surplus == null ? 'fog' : s.surplus < 0 ? 'rain' : s.surplus < 100 ? 'cloudy' : 'partly';

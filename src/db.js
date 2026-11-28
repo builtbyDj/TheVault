@@ -58,7 +58,8 @@ function schema(db) {
   CREATE TABLE IF NOT EXISTS xfer_rules(user_id INTEGER NOT NULL, pattern TEXT NOT NULL, answer TEXT NOT NULL, created TEXT, PRIMARY KEY(user_id,pattern));
   CREATE TABLE IF NOT EXISTS cat_alias(user_id INTEGER NOT NULL, from_cat TEXT NOT NULL, to_cat TEXT NOT NULL, PRIMARY KEY(user_id,from_cat));
   `);
-  for (const c of ['promo_apr REAL', 'promo_ends TEXT', 'annual_fee REAL', 'closing_day INTEGER']) { try { db.exec('ALTER TABLE debts ADD COLUMN ' + c); } catch {} }
+  for (const c of ['promo_apr REAL', 'promo_ends TEXT', 'annual_fee REAL', 'closing_day INTEGER', 'balance_date TEXT']) { try { db.exec('ALTER TABLE debts ADD COLUMN ' + c); } catch {} }
+  for (const c of ["frequency TEXT DEFAULT 'monthly'", 'due_month INTEGER']) { try { db.exec('ALTER TABLE bills ADD COLUMN ' + c); } catch {} }
   for (const c of ['target_date TEXT', 'priority INTEGER DEFAULT 5']) { try { db.exec('ALTER TABLE goals ADD COLUMN ' + c); } catch {} }
   for (const c of ['display_name TEXT', 'avatar TEXT', 'hidden INTEGER DEFAULT 0']) { try { db.exec('ALTER TABLE users ADD COLUMN ' + c); } catch {} }
   for (const [t, c] of [['bills', 'paid_from_account_id INTEGER'], ['debts', 'paid_from_account_id INTEGER'], ['sub_reviews', 'paid_from_account_id INTEGER']]) { try { db.exec(`ALTER TABLE ${t} ADD COLUMN ${c}`); } catch {} }

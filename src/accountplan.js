@@ -5,29 +5,43 @@
 // The Vault never moves money - these are instructions the person carries out in their own banking app.
 const r2 = n => Math.round(n * 100) / 100;
 /**
- * plan: a payday plan {payDate, income, lines[{key, kind, name, amount, due?, debt?}]}
+ * plan: a payday plan {payDate, income, lines[{key, kind, name, amount, needed?, due?, debt?}]}
  * accounts: [{id, name, balance, balanceProv, balanceDate}] (cash accounts only)
  * lineAccount(line) -> account id or null ; deposit: account id the paycheck lands in
  * splits: [{to, amount}] moves the person always makes after payday ; useStart: count today's balances (first upcoming paycheck only)
+ * Bills, essentials and minimums count at the FULL amount due, so money already sitting in an account can cover what the
+ * paycheck alone can't. An overdrawn balance stays negative (it has to be refilled first). A balance dated on or after
+ * payday already contains that paycheck, so the paycheck is not added again.
  */
+const MUST = ['bill', 'min', 'essential'];
 function perAccount(plan, { accounts, lineAccount, deposit, splits = [], useStart = true }) {
   const dep = accounts.find(a => a.id === deposit) ? deposit : (accounts[0] || {}).id;
-  const rows = accounts.map(a => ({ id: a.id, name: a.name, start: useStart && a.balance != null ? r2(Math.max(0, a.balance)) : 0, startProv: useStart ? (a.balance != null ? a.balanceProv : 'missing') : 'not counted', startDate: useStart ? a.balanceDate : null, income: a.id === dep ? plan.income : 0, lines: [], obligations: 0, moveIn: 0, moveOut: 0 }));
+  const rows = accounts.map(a => {
+    const counted = useStart && a.balance != null; const inBalance = !!(counted && a.id === dep && a.balanceDate && a.balanceDate >= plan.payDate);
+    return { id: a.id, name: a.name, start: counted ? r2(a.balance) : 0, startProv: useStart ? (a.balance != null ? a.balanceProv : 'missing') : 'not counted', startDate: useStart ? a.balanceDate : null, overdrawn: counted && a.balance < 0,
+      income: a.id === dep && !inBalance ? plan.income : 0, incomeInBalance: inBalance, lines: [], obligations: 0, moveIn: 0, moveOut: 0 };
+  });
   const by = id => rows.find(r => r.id === id); const unassigned = [];
-  for (const l of plan.lines) { if (!(l.amount > 0)) continue; const id = lineAccount(l); const row = by(id) || by(dep); row.lines.push({ name: l.name, amount: l.amount, due: l.due || null, kind: l.kind, assumed: !by(id) }); if (!by(id)) unassigned.push(l.name); row.obligations = r2(row.obligations + l.amount); }
-  const src = by(dep); const moves = []; let shortfall = 0;
-  let spare = r2(src.start + src.income - src.obligations); // what the deposit account can give without failing its own lines
-  const wants = rows.filter(r => r.id !== dep).map(r => { const need = r2(Math.max(0, r.obligations - r.start)); const sp = splits.filter(s => s.to === r.id).reduce((s, x) => s + (Number(x.amount) || 0), 0); const due = r.lines.filter(l => l.due).map(l => l.due).sort()[0] || plan.payDate; return { r, need, amount: r2(Math.max(need, sp)), due, habit: sp > need }; }).sort((a, b) => a.due.localeCompare(b.due));
-  for (const w of wants) {
-    if (!(w.amount > 0)) continue; const give = r2(Math.max(0, Math.min(w.amount, spare))); const lack = r2(w.need - give);
-    if (give > 0) { spare = r2(spare - give); w.r.moveIn = r2(w.r.moveIn + give); src.moveOut = r2(src.moveOut + give); moves.push({ from: dep, fromName: src.name, to: w.r.id, toName: w.r.name, amount: give, by: w.due, for: w.r.lines.filter(l => l.kind === 'bill' || l.kind === 'min').map(l => l.name).slice(0, 4), partial: lack > 0.005, habit: w.habit }); }
-    if (lack > 0.005) shortfall = r2(shortfall + lack);
+  for (const l of plan.lines) { const amt = MUST.includes(l.kind) ? r2(Math.max(l.amount || 0, l.needed ?? 0)) : l.amount; if (!(amt > 0)) continue; const id = lineAccount(l); const row = by(id) || by(dep); row.lines.push({ name: l.name, amount: amt, fromPaycheck: l.amount, due: l.due || null, kind: l.kind, assumed: !by(id) }); if (!by(id)) unassigned.push(l.name); row.obligations = r2(row.obligations + amt); }
+  for (const r of rows) r.spare = r2(r.start + r.income - r.obligations);
+  const moves = []; let shortfall = 0; const due = r => r.lines.filter(l => l.due).map(l => l.due).sort()[0] || plan.payDate;
+  const move = (from, to, amount, partial, habit) => { from.spare = r2(from.spare - amount); to.spare = r2(to.spare + amount); from.moveOut = r2(from.moveOut + amount); to.moveIn = r2(to.moveIn + amount); moves.push({ from: from.id, fromName: from.name, to: to.id, toName: to.name, amount, by: due(to), for: to.lines.filter(l => l.kind === 'bill' || l.kind === 'min').map(l => l.name).slice(0, 4), partial, habit }); };
+  // 1) cover every account that can't pay its own lines: from the paycheck account first, then any account with money to spare
+  for (const w of rows.filter(r => r.spare < -0.005).sort((x, y) => due(x).localeCompare(due(y)))) {
+    const donors = [by(dep), ...rows.filter(r => r.id !== dep).sort((x, y) => y.spare - x.spare)].filter(d => d && d.id !== w.id);
+    for (const d of donors) { if (w.spare >= -0.005) break; if (d.spare <= 0.005) continue; const give = r2(Math.min(d.spare, -w.spare)); move(d, w, give, false, false); }
+    if (w.spare < -0.005) { shortfall = r2(shortfall - w.spare); const last = moves.filter(m => m.to === w.id).pop(); if (last) last.partial = true; }
   }
-  if (spare < -0.005) shortfall = r2(shortfall - spare); // the deposit account can't cover its own lines
-  for (const r of rows) r.end = r2(r.start + r.income + r.moveIn - r.moveOut - r.obligations);
+  // 2) the amounts you always move after payday, only from what the paycheck account can spare
+  const src = by(dep);
+  for (const r of rows.filter(x => x.id !== dep)) { const sp = splits.filter(s => s.to === r.id).reduce((s, x) => s + (Number(x.amount) || 0), 0); const already = r.moveIn; const extra = r2(Math.min(Math.max(0, sp - already), Math.max(0, src.spare))); if (extra > 0.005) move(src, r, extra, false, true); }
+  for (const r of rows) { r.end = r2(r.start + r.income + r.moveIn - r.moveOut - r.obligations); delete r.spare; }
   const sum = k => r2(rows.reduce((s, r) => s + r[k], 0));
   const combined = { start: sum('start'), income: sum('income'), obligations: sum('obligations'), end: sum('end') };
-  const text = moves.map(m => `Move ${money(m.amount)} from ${m.fromName} to ${m.toName} by ${m.by}${m.for.length ? ` so ${m.for.join(', ')} can clear` : ''}.${m.partial ? ' (This is all that can move without leaving ' + m.fromName + ' short.)' : ''}`);
+  const text = [];
+  for (const r of rows.filter(x => x.overdrawn)) text.push(`${r.name} is overdrawn by ${money(-r.start)}. Refill it first - overdraft fees cost more than anything else here.`);
+  for (const r of rows.filter(x => x.incomeInBalance)) text.push(`Your ${r.name} balance from ${r.startDate} already includes this paycheck, so I did not add it again.`);
+  for (const m of moves) text.push(`Move ${money(m.amount)} from ${m.fromName} to ${m.toName} by ${m.by}${m.for.length ? ` so ${m.for.join(', ')} can clear` : ''}.${m.partial ? ' (This is all that can move without leaving another account short.)' : ''}`);
   if (shortfall > 0.005) text.push(`Across all your accounts you are ${money(shortfall)} short for this paycheck. I won't plan a move that leaves another account unable to pay its own bills.`);
   return { accounts: rows, moves, shortfall, combined, unassigned, deposit: dep, text };
 }

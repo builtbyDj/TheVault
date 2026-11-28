@@ -31,8 +31,9 @@ test('scenario simulator: more extra never costs more or takes longer', () => {
 test('cash flow released is reported as debts clear', () => { const r = D.simulate(three, 400, 'snowball', S); assert.equal(r.released.length, 3); assert.equal(r.released[0].debt, 'C'); });
 test('custom order respected', () => { const r = D.simulate(three, 400, 'custom', { ...S, custom: ['B', 'A', 'C'] }); assert.equal(r.order[0], 'B'); });
 test('balance transfer: worth it vs not', () => {
-  assert.equal(D.balanceTransfer({ balance: 3000, currentApr: 27, monthlyPayment: 200, feePct: 3, promoApr: 0, promoMonths: 15 }).worthIt, true);
-  assert.equal(D.balanceTransfer({ balance: 300, currentApr: 8, monthlyPayment: 100, feePct: 5, promoApr: 0, promoMonths: 3 }).worthIt, false);
+  assert.equal(D.balanceTransfer({ balance: 3000, currentApr: 27, monthlyPayment: 200, feePct: 3, promoApr: 0, promoMonths: 15, apr: 25 }).worthIt, true);
+  assert.equal(D.balanceTransfer({ balance: 300, currentApr: 8, monthlyPayment: 100, feePct: 5, promoApr: 0, promoMonths: 3, apr: 25 }).worthIt, false);
+  assert.equal(D.balanceTransfer({ balance: 3000, currentApr: 27, monthlyPayment: 200 }).needs, 'apr', 'the after-promo APR is never assumed');
 });
 test('utilization: dollars to reach 30%, no score promise', () => { const u = D.utilizationOpportunities([{ name: 'K', balance: 662, cardLimit: 700 }]); assert.equal(u.cards[0].toReach30, 452); assert.ok(/no specific score/.test(u.note)); });
 test('payday impact moves the debt-free date', () => { const i = D.paydayImpact(three, 'avalanche', 300, 50, 26, S); assert.ok(i.monthsSaved >= 1 && i.interestSaved > 0 && i.targetDebt === 'A'); });

@@ -3,7 +3,7 @@
    white pill buttons, dark segmented tracks, grayscale charts. The pigs are the only color in the app. */
 :root, :root:not([data-theme]) {
   --bg: #0b0b0b; --card: #141414; --soft: #1d1c1b; --track: #2a2826; --line: #262626; --line2: #333;
-  --ink: #f4f3f0; --mut: #8b8a87; --dim: #5d5c5a;
+  --ink: #f4f3f0; --mut: #8b8a87; --dim: #7f7e7b; /* 4.5:1 or better on every dark surface (WCAG AA) */
   --p: #f4f3f0; --p2: #f4f3f0; --g1: #f4f3f0; --g2: #f4f3f0;
   --ok: #f4f3f0; --warn: #bdbcb8; --bad: #ff6b6b;
   color-scheme: dark;

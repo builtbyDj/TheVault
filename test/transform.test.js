@@ -26,7 +26,9 @@ test('savings comparison: fees, minimums, insurance flagged; sorted by earnings'
   const r = T.compareSavings([{ name: 'A', apy: 4, minBalance: 5000 }, { name: 'B', apy: 3.5, monthlyFee: 5, insured: true }, { name: 'C', apy: 1, insured: false }], 1000, 12); assert.ok(r[0].earnings >= r[1].earnings); assert.ok(r.find(x => x.name === 'A').issues[0].includes('minimum')); assert.ok(r.find(x => x.name === 'C').insured.includes('NOT'));
 });
 test('achievements reward saving/progress only; challenges measure real change', () => {
-  const a = T.achievements({ saved: 600, goals: [{ saved: 450 }], debts: [{ balance: 0 }], monthlyNets: [-5, 20], trackedDays: 35, retirement: null, streams: [], monthlySavings: [0, 100, 200] }); const e = k => a.find(x => x.key === k).earned; assert.ok(e('save100') && e('save500') && e('save1000') && e('first_debt') && e('within_budget') && e('track30') && e('save3mo')); assert.equal(e('full_match'), false);
+  const a0 = T.achievements({ saved: 600, goals: [{ saved: 450 }], debts: [{ balance: 50 }], baseline: { debtCount: 2 }, monthlyNets: [], trackedDays: 0, retirement: null, streams: [], monthlySavings: [] }); const e0 = k => a0.find(x => x.key === k).earned;
+  assert.ok(e0('save500') && !e0('save1000'), 'buckets are labels on the same savings - never counted twice'); assert.ok(!e0('first_debt'), 'a debt that disappeared (deleted) is not a debt paid off');
+  const a = T.achievements({ saved: 1050, goals: [{ saved: 450 }], debts: [{ balance: 0 }], monthlyNets: [-5, 20], trackedDays: 35, retirement: null, streams: [], monthlySavings: [0, 100, 200] }); const e = k => a.find(x => x.key === k).earned; assert.ok(e('save100') && e('save500') && e('save1000') && e('first_debt') && e('within_budget') && e('track30') && e('save3mo')); assert.equal(e('full_match'), false);
   assert.equal(T.challengeProgress({ key: 'emergency100', data: JSON.stringify({ startSavings: 50 }) }, { saved: 120, goals: [], debts: [], txDates: [] }).pct, 70);
 });
 test('success metrics compare baseline to now', () => {

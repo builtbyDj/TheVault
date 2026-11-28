@@ -71,7 +71,7 @@ test('export -> import round trip into a fresh account keeps money data and game
   const r = await call('/api/import', 'POST', { data: ex }, T3); assert.equal(r.status, 200);
   await call('/api/game'); await call('/api/game', 'GET', null, T3); const a = (await call('/api/game')).json, b = (await call('/api/game', 'GET', null, T3)).json;
   if (b.level.xp !== a.level.xp) console.log(a.recent.map(e => e.key).filter(k => !b.recent.some(x => x.key === k)), b.recent.map(e => e.key).filter(k => !a.recent.some(x => x.key === k)));
-  assert.equal(b.level.xp, a.level.xp); assert.equal(b.me.name, 'Jordan'); assert.equal((await call('/api/transactions', 'GET', null, T3)).json.length, (await call('/api/transactions')).json.length);
+  assert.equal(b.level.xp, a.level.xp); assert.equal(b.me.name, 'Restore', '"Jordan" is taken on this device, so the restored profile keeps its own name'); assert.deepEqual(b.me.avatar, a.me.avatar); assert.equal((await call('/api/transactions', 'GET', null, T3)).json.length, (await call('/api/transactions')).json.length);
   assert.equal(b.bosses.find(x => x.name === 'Store Card').defeated, true); assert.equal((await call('/api/import', 'POST', { data: { nope: 1 } }, T3)).status, 400);
 });
 test('isolation: the other person sees none of it, and delete wipes game tables', async () => {

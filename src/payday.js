@@ -8,6 +8,10 @@ const addDays = (s, n) => d2s(new Date(s2d(s).getTime() + n * DAY));
 const clampDay = (y, m, day) => { const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(); return d2s(new Date(Date.UTC(y, m, Math.min(day, last)))); };
 const PPY = { weekly: 52, biweekly: 26, 'semi-monthly': 24, monthly: 12 };
 const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+// How many times a year a bill comes due. Anything not monthly is saved up a little from every paycheck (a sinking fund).
+const PER_YEAR = { weekly: 52, biweekly: 26, monthly: 12, quarterly: 4, yearly: 1 };
+const monthlyOf = b => b.amount * (PER_YEAR[b.frequency || 'monthly'] || 12) / 12;
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 function generatePaydates({ frequency, anchor, count = 8, payDays = [1, 15], irregularDates = [] }) {
   if (frequency === 'irregular') return [...irregularDates].sort().slice(0, count);
@@ -52,7 +56,8 @@ function generatePlans(inp) {
   const horizonEnd = ends[ends.length - 1];
   const debts = (inp.debts || []).filter(d => d.minPayment > 0);
   const bills = dedupeObligations(inp.bills || [], inp.debts || []);
-  const items = [...bills.map(b => ({ name: b.name, amount: b.amount, dueDay: b.dueDay, kind: 'bill' })), ...debts.map(d => ({ name: d.name, amount: d.minPayment, dueDay: d.dueDay, kind: 'min' }))];
+  const monthlyBills = bills.filter(b => !b.frequency || b.frequency === 'monthly'), sinking = bills.filter(b => b.frequency && b.frequency !== 'monthly');
+  const items = [...monthlyBills.map(b => ({ name: b.name, amount: b.amount, dueDay: b.dueDay, kind: 'bill' })), ...debts.map(d => ({ name: d.name, amount: d.minPayment, dueDay: d.dueDay, kind: 'min' }))];
   const occ = occurrences(items, dates[0], horizonEnd);
   const avgCheck = dates.reduce((s, d) => s + expAt(d), 0) / dates.length || 1;
   const reserves = dates.map(() => []); const warnings = [];
@@ -79,6 +84,7 @@ function generatePlans(inp) {
     // 1 housing/bills by earliest due, 2 essentials, 3 debt minimums
     for (const r of reserves[i].filter(x => x.kind === 'bill').sort((a, b) => a.due.localeCompare(b.due))) take(r.key, 'bill', r.name + (r.part ? ` (${r.part})` : ''), r.amount, { due: r.due, reserve: r.reserve });
     for (const b of noDay.filter(x => x.kind === 'bill')) take(`bill:${norm(b.name)}|spread|${d}`, 'bill', b.name, r2(perCheck(b.amount)), { note: 'no due day - spread across paychecks' });
+    for (const b of sinking) { const when = b.frequency === 'yearly' && b.dueMonth ? ` (${b.frequency}, due ${MONTHS[b.dueMonth - 1]}${b.dueDay ? ' ' + b.dueDay : ''})` : ` (${b.frequency})`; take(`bill:${norm(b.name)}|sink|${d}`, 'bill', 'Set aside for ' + b.name + when, r2(perCheck(monthlyOf(b))), { note: `${b.frequency} bill of $${Number(b.amount).toFixed(2)} - saved a little from every paycheck`, reserve: true }); }
     for (const e of inp.essentials || []) take(`ess:${norm(e.name)}`, 'essential', e.name, r2(perCheck(e.monthly)));
     for (const r of reserves[i].filter(x => x.kind === 'min').sort((a, b) => a.due.localeCompare(b.due))) take(r.key, 'min', r.name + ' minimum' + (r.part ? ` (${r.part})` : ''), r.amount, { due: r.due, reserve: r.reserve, debt: r.name });
     for (const m of noDay.filter(x => x.kind === 'min')) take(`min:${norm(m.name)}|spread|${d}`, 'min', m.name + ' minimum', r2(perCheck(m.amount)), { note: 'no due day - spread across paychecks', debt: m.name });
@@ -151,4 +157,4 @@ function actionList(plan) {
   }
   return acts;
 }
-module.exports = { generatePaydates, generatePlans, applyOverrides, comparePlanActual, learnEstimate, actionList, dedupeObligations, occurrences, addDays };
+module.exports = { monthlyOf, PER_YEAR, generatePaydates, generatePlans, applyOverrides, comparePlanActual, learnEstimate, actionList, dedupeObligations, occurrences, addDays };
