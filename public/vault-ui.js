@@ -6,8 +6,8 @@ let GM = null, gmTimer = null, AU = { profiles: null, sel: null, mode: 'pick', s
 const today = () => new Date().toISOString().slice(0, 10);
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const SLOT_LABEL = { species: 'Character', color: 'Color', eyes: 'Eyes', mouth: 'Mouth', hat: 'Hat', glasses: 'Glasses', acc: 'Accessory', pet: 'Pet', bg: 'Background', aura: 'Aura' };
-const FREE = { species: ['blob', 'cat', 'bot', 'bear'], color: ['violet', 'teal', 'coral', 'amber', 'sky', 'mint', 'cocoa', 'ink'], eyes: ['round', 'happy', 'sleepy'], mouth: ['smile', 'grin', 'o'] };
-const randomAvatar = () => { const r = a => a[Math.floor(Math.random() * a.length)]; return { species: r(FREE.species), color: r(FREE.color), eyes: r(FREE.eyes), mouth: r(FREE.mouth), hat: 'none', glasses: 'none', acc: 'none', pet: 'none', bg: 'lavender', aura: 'none' }; };
+const FREE = { species: ['blob', 'cat', 'bot', 'bear', 'pebble', 'puff', 'bean', 'bud'], color: ['terracotta', 'cream', 'cobalt', 'amber', 'sage', 'celery', 'blush', 'lavender', 'sky', 'mint', 'butter', 'coral', 'teal', 'violet', 'plum', 'cocoa', 'ink'], eyes: ['round', 'happy', 'sleepy'], mouth: ['none', 'smile', 'grin', 'o'] };
+const randomAvatar = () => { const r = a => a[Math.floor(Math.random() * a.length)]; return { species: r(FREE.species), color: r(FREE.color), eyes: r(FREE.eyes), mouth: Math.random() < .6 ? 'none' : r(FREE.mouth), hat: 'none', glasses: 'none', acc: 'none', pet: 'none', bg: 'studio', aura: 'none' }; };
 const av = (cfg, size, mood, anim) => A.avatarSVG(cfg, { size, mood, anim });
 
 /* ---------------- toast, confetti, celebrations ---------------- */

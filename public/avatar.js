@@ -1,112 +1,143 @@
-/* The Vault - animated SVG avatars and debt-boss monsters. No images, no network: everything is drawn here. */
+/* The Vault - soft clay avatars and debt-boss monsters. Original characters, drawn as SVG with lighting filters
+   (each body part is shaded as its own soft lump). No images, no network. */
 (function () {
   'use strict';
-  const COLORS = { violet: '#8B6CFF', teal: '#2fd0b0', coral: '#ff6b9a', amber: '#ffb44d', sky: '#4aa3ff', mint: '#7ee0a1', cocoa: '#a8775a', ink: '#3b3f6b', gold: '#f5c542' };
-  const BGS = { lavender: ['#efeaff', '#d9ceff'], sunset: ['#ffd3a5', '#fd6585'], ocean: ['#a1e3ff', '#3a7bd5'], forest: ['#c6f1c0', '#2f8f6b'], galaxy: ['#3b1d78', '#0b0b2b'], vault: ['#fff2b8', '#d99a1e'] };
+  const COLORS = { violet: '#8F7BE0', teal: '#7FC7B4', coral: '#E8826F', amber: '#F4B36B', sky: '#86B6E3', mint: '#A9D8B8', cocoa: '#9A6A50', ink: '#3E4157', gold: '#E2B23C',
+    terracotta: '#C8714E', cream: '#ECE6DC', cobalt: '#2443C9', sage: '#A9BC97', celery: '#C4CF8E', blush: '#E9A9A4', lavender: '#BBA9DD', butter: '#F1D27C', plum: '#8C5A86' };
+  const BGS = { studio: ['#fbfaf8', '#e7e5e1'], lavender: ['#f6f3ff', '#e2dafb'], sunset: ['#fff1e3', '#f7c7b4'], ocean: ['#eef7ff', '#c4def5'], forest: ['#f1f7ec', '#cfe2c3'], galaxy: ['#433076', '#15122e'], vault: ['#fff7d9', '#ecc66a'] };
   let uid = 0;
   const shade = (hex, f) => { const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = (n >> 8) & 255, b = n & 255; const t = f < 0 ? 0 : 255, p = Math.abs(f); r = Math.round((t - r) * p + r); g = Math.round((t - g) * p + g); b = Math.round((t - b) * p + b); return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1); };
+  const lum = hex => { const n = parseInt(hex.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
 
-  function body(sp, c, d, id) {
-    const belly = shade(c, 0.45);
-    switch (sp) {
-      case 'cat': return `<path d="M27 40 L31 17 L45 31 Z" fill="${c}"/><path d="M73 40 L69 17 L55 31 Z" fill="${c}"/><path d="M31 33 L33 23 L40 30Z" fill="${shade(c, 0.5)}"/><path d="M69 33 L67 23 L60 30Z" fill="${shade(c, 0.5)}"/><ellipse cx="50" cy="55" rx="27" ry="25" fill="url(#bd${id})"/><path d="M26 60 h-9 M26 64 h-8 M74 60 h9 M74 64 h8" stroke="${d}" stroke-width="1.4" stroke-linecap="round"/>`;
-      case 'bot': return `<line x1="50" y1="26" x2="50" y2="15" stroke="${d}" stroke-width="2.5"/><circle class="av-led" cx="50" cy="13" r="3.5" fill="#ff5d7a"/><rect x="23" y="27" width="54" height="50" rx="14" fill="url(#bd${id})"/><rect x="18" y="45" width="6" height="14" rx="3" fill="${d}"/><rect x="76" y="45" width="6" height="14" rx="3" fill="${d}"/><rect x="31" y="35" width="38" height="30" rx="9" fill="${shade(c, -0.55)}" opacity=".85"/>`;
-      case 'bear': return `<circle cx="29" cy="32" r="9" fill="${c}"/><circle cx="71" cy="32" r="9" fill="${c}"/><circle cx="29" cy="32" r="4.5" fill="${belly}"/><circle cx="71" cy="32" r="4.5" fill="${belly}"/><circle cx="50" cy="54" r="27" fill="url(#bd${id})"/><ellipse cx="50" cy="65" rx="12" ry="8.5" fill="${belly}"/><ellipse cx="50" cy="61" rx="3.5" ry="2.4" fill="${d}"/>`;
-      case 'owl': return `<path d="M27 32 L30 18 L41 28 Z" fill="${d}"/><path d="M73 32 L70 18 L59 28 Z" fill="${d}"/><ellipse cx="50" cy="54" rx="26" ry="27" fill="url(#bd${id})"/><ellipse cx="50" cy="67" rx="15" ry="12" fill="${belly}"/><path d="M42 68 q2 2 4 0 M50 70 q2 2 4 0 M46 74 q2 2 4 0" stroke="${shade(c, 0.1)}" fill="none" stroke-width="1.2"/><path d="M47 58 L50 63 L53 58 Z" fill="#ffb44d"/>`;
-      case 'fox': return `<path d="M25 44 L28 15 L46 33 Z" fill="${c}"/><path d="M75 44 L72 15 L54 33 Z" fill="${c}"/><path d="M29 36 L30 22 L40 31Z" fill="#fff" opacity=".7"/><path d="M71 36 L70 22 L60 31Z" fill="#fff" opacity=".7"/><path d="M50 80 C30 80 22 62 24 48 C26 36 38 30 50 30 C62 30 74 36 76 48 C78 62 70 80 50 80 Z" fill="url(#bd${id})"/><path d="M50 80 C40 80 32 71 33 63 C39 66 45 64 50 70 C55 64 61 66 67 63 C68 71 60 80 50 80Z" fill="#fff"/><ellipse cx="50" cy="68" rx="3.2" ry="2.3" fill="${d}"/>`;
-      case 'ghost': return `<path d="M24 54 C24 36 36 26 50 26 C64 26 76 36 76 54 L76 80 Q70 74 64 80 Q57 74 50 80 Q43 74 36 80 Q30 74 24 80 Z" fill="url(#bd${id})" opacity=".96"/>`;
-      case 'dragon': return `<path d="M20 52 C8 40 10 30 14 24 C18 34 24 38 30 42Z" fill="${shade(c, -0.2)}"/><path d="M80 52 C92 40 90 30 86 24 C82 34 76 38 70 42Z" fill="${shade(c, -0.2)}"/><path d="M35 33 L31 14 L44 29Z" fill="#ffe08a"/><path d="M65 33 L69 14 L56 29Z" fill="#ffe08a"/><ellipse cx="50" cy="55" rx="27" ry="25" fill="url(#bd${id})"/><ellipse cx="50" cy="68" rx="14" ry="9" fill="${belly}"/><circle cx="45" cy="66" r="1.5" fill="${d}"/><circle cx="55" cy="66" r="1.5" fill="${d}"/><path d="M44 30 L47 25 L50 30 L53 25 L56 30" fill="none" stroke="${shade(c, -0.25)}" stroke-width="2"/>`;
-      default: return `<path class="av-wob" d="M50 26 C69 26 78 40 78 55 C78 71 67 80 50 80 C33 80 22 71 22 55 C22 40 31 26 50 26Z" fill="url(#bd${id})"/>`;
-    }
+  // Clay material: a blurred silhouette becomes a height map, lit from the top-left; optional fine grain on big renders.
+  const clayFilter = (id, blur, scale, grain) => `<filter id="${id}" x="-25%" y="-25%" width="150%" height="150%" color-interpolation-filters="sRGB">
+<feGaussianBlur in="SourceAlpha" stdDeviation="${blur}" result="b"/>${grain ? `<feTurbulence type="fractalNoise" baseFrequency="2.4" numOctaves="1" seed="7" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .012 0" result="na"/><feComposite in="b" in2="na" operator="arithmetic" k2="1" k3="1" result="h"/>` : ''}
+<feDiffuseLighting in="${grain ? 'h' : 'b'}" surfaceScale="${scale}" diffuseConstant="1" lighting-color="#fff" result="l"><feDistantLight azimuth="235" elevation="48"/></feDiffuseLighting>
+<feComposite in="SourceGraphic" in2="l" operator="arithmetic" k1=".7" k2=".46" result="c"/><feComposite in="c" in2="SourceAlpha" operator="in"/></filter>`;
+
+  // ---- characters: parts use fill tokens B (body), L (lighter), D (darker), A (accent); filter 'b' big or 's' small ----
+  // anchors: cx, top (where a hat sits), ey (eye height), ed (half eye distance), my (mouth), ny (neck for accessories), w (head width for hats)
+  const FEET = (y = 88, dx = 10, rx = 8) => [['s', `<ellipse cx="${50 - dx}" cy="${y}" rx="${rx}" ry="5.5" fill="B"/>`], ['s', `<ellipse cx="${50 + dx}" cy="${y}" rx="${rx}" ry="5.5" fill="B"/>`]];
+  const ARMS = (y = 62, dx = 27, ang = 18) => [['s', `<ellipse cx="${50 - dx}" cy="${y}" rx="6" ry="11" transform="rotate(${ang} ${50 - dx} ${y})" fill="B"/>`], ['s', `<ellipse cx="${50 + dx}" cy="${y}" rx="6" ry="11" transform="rotate(${-ang} ${50 + dx} ${y})" fill="B"/>`]];
+  const SPECIES = {
+    blob: { a: { cx: 50, top: 25, ey: 50, ed: 7, my: 57, ny: 70, w: 1 }, parts: () => [...FEET(), ...ARMS(), ['b', '<path d="M50 22 C70 22 78 42 78 60 C78 78 66 87 50 87 C34 87 22 78 22 60 C22 42 30 22 50 22Z" fill="B"/>']] },
+    cat: { a: { cx: 50, top: 31, ey: 53, ed: 8, my: 59, ny: 72, w: 1 }, parts: () => [['s', '<path d="M74 82 C90 80 92 64 84 60 C82 70 78 74 70 76Z" fill="B"/>'], ...FEET(89, 11), ['s', '<path d="M28 46 C24 34 26 24 30 20 C36 21 42 28 46 36Z" fill="B"/>'], ['s', '<path d="M72 46 C76 34 74 24 70 20 C64 21 58 28 54 36Z" fill="B"/>'], ['b', '<path d="M50 30 C71 30 78 46 78 62 C78 80 66 88 50 88 C34 88 22 80 22 62 C22 46 29 30 50 30Z" fill="B"/>'], ['s', '<ellipse cx="50" cy="71" rx="14" ry="12" fill="L"/>'], ['n', '<path d="M48.6 56.6 h2.8 l-1.4 1.8z" fill="D"/>']] },
+    bot: { a: { cx: 50, top: 31, ey: 54, ed: 9, my: 62, ny: 79, w: 1.05 }, parts: () => [['s', '<rect x="48.6" y="18" width="2.8" height="14" rx="1.4" fill="D"/>'], ['s', '<circle cx="50" cy="17" r="4.6" fill="A"/>'], ...FEET(89, 11, 9), ...ARMS(62, 29, 10), ['b', '<rect x="22" y="31" width="56" height="54" rx="18" fill="B"/>'], ['s', '<rect x="32" y="43" width="36" height="24" rx="11" fill="L"/>']] },
+    bear: { a: { cx: 50, top: 22, ey: 39, ed: 8, my: 49, ny: 60, w: 1 }, parts: () => [...FEET(90, 10), ...ARMS(68, 21, 25), ['b', '<ellipse cx="50" cy="74" rx="19" ry="16" fill="B"/>'], ['s', '<circle cx="32" cy="23" r="7.5" fill="B"/>'], ['s', '<circle cx="68" cy="23" r="7.5" fill="B"/>'], ['b', '<circle cx="50" cy="41" r="21" fill="B"/>'], ['s', '<ellipse cx="50" cy="48" rx="8" ry="5.6" fill="L"/>'], ['n', '<ellipse cx="50" cy="46" rx="2.4" ry="1.6" fill="D"/>']] },
+    owl: { a: { cx: 50, top: 28, ey: 45, ed: 9, my: 999, ny: 70, w: 1 }, parts: () => [...FEET(91, 7, 5), ['s', '<path d="M28 38 L26 20 L40 30Z" fill="D"/>'], ['s', '<path d="M72 38 L74 20 L60 30Z" fill="D"/>'], ['s', '<ellipse cx="25" cy="60" rx="6" ry="14" transform="rotate(12 25 60)" fill="D"/>'], ['s', '<ellipse cx="75" cy="60" rx="6" ry="14" transform="rotate(-12 75 60)" fill="D"/>'], ['b', '<ellipse cx="50" cy="58" rx="25" ry="30" fill="B"/>'], ['s', '<ellipse cx="50" cy="70" rx="15" ry="15" fill="L"/>'], ['s', '<path d="M47 50 L53 50 L50 55Z" fill="A2"/>']] },
+    fox: { a: { cx: 50, top: 30, ey: 52, ed: 8, my: 60, ny: 72, w: 1 }, parts: () => [['s', '<path d="M70 84 C92 86 94 62 82 56 C84 70 76 76 66 78Z" fill="B"/>'], ['s', '<path d="M82 56 C88 58 90 64 88 68 C85 64 84 60 82 56Z" fill="L"/>'], ...FEET(89, 10), ['s', '<path d="M27 48 C22 36 24 24 28 18 C36 21 44 28 47 34Z" fill="B"/>'], ['s', '<path d="M73 48 C78 36 76 24 72 18 C64 21 56 28 53 34Z" fill="B"/>'], ['b', '<path d="M50 30 C70 30 78 48 78 64 C78 80 66 88 50 88 C34 88 22 80 22 64 C22 48 30 30 50 30Z" fill="B"/>'], ['s', '<path d="M50 88 C38 88 31 80 32 70 C40 72 45 68 50 62 C55 68 60 72 68 70 C69 80 62 88 50 88Z" fill="L"/>'], ['n', '<ellipse cx="50" cy="59" rx="2.2" ry="1.5" fill="D"/>']] },
+    ghost: { a: { cx: 50, top: 25, ey: 47, ed: 8, my: 55, ny: 66, w: 1 }, float: true, parts: () => [['s', '<ellipse cx="25" cy="56" rx="5" ry="8" transform="rotate(30 25 56)" fill="B"/>'], ['s', '<ellipse cx="75" cy="56" rx="5" ry="8" transform="rotate(-30 75 56)" fill="B"/>'], ['b', '<path d="M24 52 C24 34 36 23 50 23 C64 23 76 34 76 52 L76 82 Q70 76 63 82 Q57 76 50 82 Q43 76 37 82 Q30 76 24 82 Z" fill="B"/>']] },
+    dragon: { a: { cx: 50, top: 30, ey: 50, ed: 8, my: 58, ny: 70, w: 1 }, parts: () => [['s', '<path d="M22 52 C6 40 8 28 14 22 C18 34 26 38 32 44Z" fill="D"/>'], ['s', '<path d="M78 52 C94 40 92 28 86 22 C82 34 74 38 68 44Z" fill="D"/>'], ['s', '<path d="M72 82 C90 84 94 72 92 64 C86 72 80 74 70 74Z" fill="B"/>'], ...FEET(89, 10), ['s', '<path d="M36 35 C33 28 32 22 33 16 C38 20 42 26 44 31Z" fill="L"/>'], ['s', '<path d="M64 35 C67 28 68 22 67 16 C62 20 58 26 56 31Z" fill="L"/>'], ['b', '<ellipse cx="50" cy="58" rx="27" ry="28" fill="B"/>'], ['s', '<ellipse cx="50" cy="70" rx="15" ry="13" fill="L"/>']] },
+    pebble: { a: { cx: 50, top: 51, ey: 64, ed: 9, my: 70, ny: 80, w: 1.1 }, parts: () => [...FEET(89, 13, 7), ['b', '<ellipse cx="50" cy="70" rx="33" ry="20" fill="B"/>']] },
+    puff: { a: { cx: 50, top: 30, ey: 58, ed: 8, my: 65, ny: 76, w: 1.05 }, parts: () => [...FEET(90, 12), ['b', '<ellipse cx="50" cy="70" rx="29" ry="19" fill="B"/>'], ['b', '<circle cx="34" cy="55" r="14" fill="B"/>'], ['b', '<circle cx="66" cy="55" r="14" fill="B"/>'], ['b', '<circle cx="50" cy="46" r="17" fill="B"/>']] },
+    bean: { a: { cx: 48, top: 22, ey: 46, ed: 7, my: 53, ny: 66, w: 0.95 }, parts: () => [...FEET(90, 9, 7), ['s', '<ellipse cx="28" cy="62" rx="5.5" ry="10" transform="rotate(20 28 62)" fill="B"/>'], ['s', '<ellipse cx="72" cy="60" rx="5.5" ry="10" transform="rotate(-24 72 60)" fill="B"/>'], ['b', '<path d="M46 20 C64 18 72 34 72 52 C72 74 66 88 50 88 C34 88 28 76 30 60 C31 50 26 40 30 30 C33 23 38 21 46 20Z" fill="B"/>']] },
+    bud: { a: { cx: 50, top: 39, ey: 60, ed: 8, my: 67, ny: 79, w: 1 }, parts: () => [['s', '<path d="M50 40 C49 30 52 22 60 18" stroke="A" stroke-width="3.4" fill="none" stroke-linecap="round"/>'], ['s', '<path d="M60 18 C64 8 78 8 80 14 C76 22 66 24 60 18Z" fill="A"/>'], ...FEET(90, 10), ...ARMS(66, 25, 20), ['b', '<circle cx="50" cy="63" r="25" fill="B"/>']] },
+    acorn: { a: { cx: 50, top: 28, ey: 58, ed: 8, my: 65, ny: 78, w: 1 }, parts: () => [...FEET(90, 10), ...ARMS(66, 25, 18), ['b', '<ellipse cx="50" cy="63" rx="24" ry="25" fill="B"/>'], ['s', '<path d="M24 50 C24 34 36 28 50 28 C64 28 76 34 76 50 C66 46 34 46 24 50Z" fill="A3"/>'], ['s', '<rect x="48" y="20" width="4" height="10" rx="2" fill="A3"/>']] },
+    drop: { a: { cx: 50, top: 33, ey: 58, ed: 8, my: 65, ny: 77, w: 0.9 }, parts: () => [...FEET(90, 10), ...ARMS(66, 26, 18), ['b', '<path d="M50 16 C58 32 77 46 77 64 C77 80 65 88 50 88 C35 88 23 80 23 64 C23 46 42 32 50 16Z" fill="B"/>']] },
+    hopper: { a: { cx: 50, top: 37, ey: 45, ed: 12, my: 66, ny: 80, w: 1.25 }, parts: () => [['s', '<ellipse cx="34" cy="88" rx="12" ry="5" fill="B"/>'], ['s', '<ellipse cx="66" cy="88" rx="12" ry="5" fill="B"/>'], ['b', '<ellipse cx="50" cy="68" rx="29" ry="21" fill="B"/>'], ['b', '<circle cx="38" cy="47" r="10" fill="B"/>'], ['b', '<circle cx="62" cy="47" r="10" fill="B"/>'], ['s', '<ellipse cx="50" cy="76" rx="16" ry="10" fill="L"/>']] },
+    lop: { a: { cx: 50, top: 31, ey: 52, ed: 8, my: 59, ny: 74, w: 1 }, parts: () => [...FEET(90, 10), ['b', '<ellipse cx="50" cy="60" rx="25" ry="28" fill="B"/>'], ['s', '<ellipse cx="25" cy="54" rx="7" ry="20" transform="rotate(16 25 54)" fill="B"/>'], ['s', '<ellipse cx="75" cy="54" rx="7" ry="20" transform="rotate(-16 75 54)" fill="B"/>'], ['s', '<ellipse cx="50" cy="73" rx="14" ry="12" fill="L"/>'], ['n', '<path d="M48.7 56.4 h2.6 l-1.3 1.6z" fill="D"/>']] },
+    dumpling: { a: { cx: 50, top: 40, ey: 63, ed: 9, my: 70, ny: 82, w: 1.05 }, parts: () => [['b', '<path d="M20 80 C18 58 32 42 50 40 C68 42 82 58 80 80 C72 89 28 89 20 80Z" fill="B"/>'], ['s', '<path d="M42 42 C44 34 48 31 50 30 C52 31 56 34 58 42 C54 40 46 40 42 42Z" fill="B"/>'], ['n', '<path d="M38 50 Q44 46 46 41 M62 50 Q56 46 54 41 M50 46 V40" stroke="D" stroke-width="1" fill="none" opacity=".35" stroke-linecap="round"/>']] },
+    peak: { a: { cx: 50, top: 24, ey: 58, ed: 8, my: 65, ny: 78, w: 0.8 }, parts: () => [...FEET(90, 11), ['b', '<path d="M50 20 C58 20 80 66 79 80 C78 88 22 88 21 80 C20 66 42 20 50 20Z" fill="B"/>'], ['s', '<path d="M50 20 C54 20 61 32 64 40 C60 38 57 42 54 39 C51 43 47 40 45 42 C42 38 38 41 36 40 C39 32 46 20 50 20Z" fill="L"/>']] }
+  };
+
+  function eyesSVG(e, mood, a) {
+    const L = a.cx - a.ed, R = a.cx + a.ed, y = a.ey, ink = '#1b1a1f';
+    const arc = (x, up) => `<path d="M${x - 3} ${y + (up ? 1 : -1)} q3 ${up ? -4 : 3.5} 6 0" stroke="${ink}" stroke-width="1.9" fill="none" stroke-linecap="round"/>`;
+    if (e === 'happy' || mood === 'party') return arc(L, true) + arc(R, true);
+    if (e === 'sleepy') return `<g class="av-blink">${arc(L, false)}${arc(R, false)}</g>`;
+    const bead = (x, r = 2.7) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${ink}"/><circle cx="${x + 0.9}" cy="${y - 0.9}" r="${r * 0.32}" fill="#fff"/>`;
+    if (e === 'wink') return `<g class="av-blink">${bead(L)}</g>${arc(R, true)}`;
+    if (e === 'sparkle') return `<g class="av-blink">${bead(L, 3.2)}${bead(R, 3.2)}<circle cx="${L - 1}" cy="${y + 1}" r=".6" fill="#fff"/><circle cx="${R - 1}" cy="${y + 1}" r=".6" fill="#fff"/></g>`;
+    return `<g class="av-blink">${bead(L)}${bead(R)}</g>`;
   }
-  function eyes(e, mood, sp) {
-    const y = sp === 'bot' ? 48 : sp === 'owl' ? 46 : 51, L = 41, R = 59, ink = sp === 'bot' ? '#7ef0ff' : '#1c1b2e';
-    if (sp === 'owl') { const ring = `<circle cx="${L - 1}" cy="${y}" r="8.5" fill="#fff"/><circle cx="${R + 1}" cy="${y}" r="8.5" fill="#fff"/>`; return ring + `<g class="av-blink">${e === 'sleepy' ? `<path d="M${L - 6} ${y} h11 M${R - 4} ${y} h11" stroke="${ink}" stroke-width="2.5" stroke-linecap="round"/>` : `<circle cx="${L - 1}" cy="${y}" r="4" fill="${ink}"/><circle cx="${R + 1}" cy="${y}" r="4" fill="${ink}"/><circle cx="${L}" cy="${y - 1.5}" r="1.3" fill="#fff"/><circle cx="${R + 2}" cy="${y - 1.5}" r="1.3" fill="#fff"/>`}</g>`; }
-    if (e === 'happy' || (mood === 'party' && e === 'round')) return `<path d="M${L - 5} ${y + 1} q5 -7 10 0 M${R - 5} ${y + 1} q5 -7 10 0" stroke="${ink}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
-    if (e === 'sleepy') return `<g class="av-blink"><path d="M${L - 5} ${y} q5 4 10 0 M${R - 5} ${y} q5 4 10 0" stroke="${ink}" stroke-width="2.4" fill="none" stroke-linecap="round"/></g>`;
-    if (e === 'wink') return `<g class="av-blink"><circle cx="${L}" cy="${y}" r="3.6" fill="${ink}"/><circle cx="${L + 1.2}" cy="${y - 1.3}" r="1.2" fill="#fff"/></g><path d="M${R - 5} ${y} q5 -5 10 0" stroke="${ink}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
-    const sparkle = e === 'sparkle' ? `<path d="M${L + 1.5} ${y - 3.5} l.8 1.6 1.6 .8 -1.6 .8 -.8 1.6 -.8 -1.6 -1.6 -.8 1.6 -.8z M${R + 1.5} ${y - 3.5} l.8 1.6 1.6 .8 -1.6 .8 -.8 1.6 -.8 -1.6 -1.6 -.8 1.6 -.8z" fill="#fff"/>` : `<circle cx="${L + 1.3}" cy="${y - 1.4}" r="1.3" fill="#fff"/><circle cx="${R + 1.3}" cy="${y - 1.4}" r="1.3" fill="#fff"/>`;
-    const r = e === 'sparkle' ? 4.6 : 3.8;
-    return `<g class="av-blink"><circle cx="${L}" cy="${y}" r="${r}" fill="${ink}"/><circle cx="${R}" cy="${y}" r="${r}" fill="${ink}"/>${sparkle}</g>`;
+  function mouthSVG(m, mood, a) {
+    if (a.my > 100) return ''; const x = a.cx, y = a.my, ink = '#1b1a1f';
+    if (mood === 'worried') return `<path d="M${x - 3} ${y + 1.5} q3 -2.6 6 0" stroke="${ink}" stroke-width="1.4" fill="none" stroke-linecap="round"/>`;
+    if (m === 'grin' || mood === 'party') return `<path d="M${x - 3.6} ${y - 0.6} q3.6 5.4 7.2 0z" fill="${ink}"/>`;
+    if (m === 'o') return `<ellipse cx="${x}" cy="${y + 0.5}" rx="1.7" ry="2" fill="${ink}"/>`;
+    if (m === 'cat') return `<path d="M${x - 3.4} ${y} q1.7 2 3.4 0 q1.7 2 3.4 0" stroke="${ink}" stroke-width="1.2" fill="none" stroke-linecap="round"/>`;
+    if (m === 'smile') return `<path d="M${x - 2.8} ${y} q2.8 2.8 5.6 0" stroke="${ink}" stroke-width="1.3" fill="none" stroke-linecap="round"/>`;
+    return ''; // 'none' - most clay friends have no mouth
   }
-  function mouth(m, mood, sp) {
-    const y = sp === 'bot' ? 59 : sp === 'owl' ? 999 : sp === 'bear' || sp === 'fox' ? 72 : 62; if (y > 100) return '';
-    const ink = sp === 'bot' ? '#7ef0ff' : '#1c1b2e';
-    if (mood === 'worried') return `<path d="M44 ${y + 3} q6 -5 12 0" stroke="${ink}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
-    if (m === 'grin' || mood === 'party') return `<path d="M42 ${y - 1} q8 10 16 0 z" fill="${ink}"/><path d="M45 ${y + 2.5} q5 3 10 0" fill="#ff8fa8"/>`;
-    if (m === 'o') return `<ellipse cx="50" cy="${y + 1}" rx="3.2" ry="3.8" fill="${ink}"/>`;
-    if (m === 'cat') return `<path d="M43 ${y} q3.5 4 7 0 q3.5 4 7 0" stroke="${ink}" stroke-width="2" fill="none" stroke-linecap="round"/>`;
-    return `<path d="M43 ${y} q7 7 14 0" stroke="${ink}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
-  }
-  function hat(h, c) {
+  // Hats are drawn with their brim at (0,0) and placed on each character's head.
+  function hatSVG(h) {
     switch (h) {
-      case 'cap': return `<path d="M27 35 C28 20 72 20 73 35 Z" fill="#4aa3ff"/><path d="M50 35 L86 35 Q84 40 70 39 L50 38Z" fill="#2653d4"/><circle cx="50" cy="22" r="2.5" fill="#2653d4"/>`;
-      case 'beanie': return `<path d="M26 38 C26 16 74 16 74 38 Z" fill="#ff6b9a"/><rect x="24" y="34" width="52" height="8" rx="4" fill="#d9406f"/><circle cx="50" cy="15" r="5" fill="#fff"/>`;
-      case 'party': return `<path d="M38 32 L50 4 L62 32 Z" fill="#ffb44d"/><circle cx="46" cy="22" r="2" fill="#ff6b9a"/><circle cx="54" cy="16" r="2" fill="#2fd0b0"/><circle cx="51" cy="27" r="2" fill="#8B6CFF"/><circle class="av-twinkle" cx="50" cy="4" r="3.5" fill="#ff6b9a"/>`;
-      case 'top': return `<rect x="34" y="8" width="32" height="24" rx="3" fill="#2b2850"/><rect x="34" y="24" width="32" height="5" fill="#d9406f"/><ellipse cx="50" cy="32" rx="26" ry="5" fill="#2b2850"/>`;
-      case 'wizard': return `<path d="M30 34 L54 0 L70 34 Z" fill="#4B2FD6"/><ellipse cx="50" cy="34" rx="25" ry="5" fill="#3b22b8"/><path class="av-twinkle" d="M52 16 l1.5 3 3 1.5 -3 1.5 -1.5 3 -1.5 -3 -3 -1.5 3 -1.5z" fill="#ffe08a"/>`;
-      case 'crown': return `<path d="M30 33 L32 14 L41 24 L50 10 L59 24 L68 14 L70 33 Z" fill="#f5c542" stroke="#d99a1e" stroke-width="1.5"/><circle cx="50" cy="26" r="3" fill="#ff5d7a"/><circle cx="38" cy="28" r="2" fill="#4aa3ff"/><circle cx="62" cy="28" r="2" fill="#2fd0b0"/>`;
-      case 'halo': return `<ellipse class="av-halo" cx="50" cy="16" rx="18" ry="5" fill="none" stroke="#ffe08a" stroke-width="3.5"/>`;
+      case 'cap': return `<path filter="url(#S)" d="M-17 0 C-16 -16 16 -16 17 0Z" fill="#86B6E3"/><path filter="url(#S)" d="M0 0 L24 0 Q22 5 10 4 L0 3Z" fill="#5E90C7"/>`;
+      case 'beanie': return `<path filter="url(#S)" d="M-18 2 C-18 -20 18 -20 18 2 Z" fill="#E9A9A4"/><rect filter="url(#S)" x="-19" y="-3" width="38" height="8" rx="4" fill="#D98C86"/><circle filter="url(#S)" cx="0" cy="-19" r="5" fill="#F7F2EC"/>`;
+      case 'party': return `<path filter="url(#S)" d="M-11 2 L0 -28 L11 2 Z" fill="#F1D27C"/><circle cx="-4" cy="-8" r="2" fill="#E8826F"/><circle cx="3" cy="-15" r="1.8" fill="#7FC7B4"/><circle filter="url(#S)" class="av-twinkle" cx="0" cy="-29" r="3.6" fill="#E8826F"/>`;
+      case 'top': return `<rect filter="url(#S)" x="-13" y="-24" width="26" height="24" rx="3" fill="#3E4157"/><rect x="-13" y="-8" width="26" height="4" fill="#C8714E"/><ellipse filter="url(#S)" cx="0" cy="0" rx="21" ry="4.5" fill="#3E4157"/>`;
+      case 'wizard': return `<path filter="url(#S)" d="M-18 2 L4 -34 L18 2 Z" fill="#8F7BE0"/><ellipse filter="url(#S)" cx="0" cy="2" rx="22" ry="4.5" fill="#7663C9"/><path class="av-twinkle" d="M2 -16 l1.4 3 3 1.4 -3 1.4 -1.4 3 -1.4 -3 -3 -1.4 3 -1.4z" fill="#F1D27C"/>`;
+      case 'crown': return `<path filter="url(#S)" d="M-17 2 L-15 -16 L-7 -7 L0 -20 L7 -7 L15 -16 L17 2 Z" fill="#E2B23C"/><circle cx="0" cy="-5" r="2.4" fill="#E8826F"/><circle cx="-9" cy="-3" r="1.6" fill="#86B6E3"/><circle cx="9" cy="-3" r="1.6" fill="#7FC7B4"/>`;
+      case 'halo': return `<ellipse class="av-halo" cx="0" cy="-12" rx="16" ry="4.5" fill="none" stroke="#F1D27C" stroke-width="3.4"/>`;
       default: return '';
     }
   }
-  function glasses(g, sp) {
-    const y = sp === 'bot' ? 48 : sp === 'owl' ? 46 : 51;
-    if (g === 'round') return `<g fill="none" stroke="#2b2850" stroke-width="2"><circle cx="41" cy="${y}" r="7"/><circle cx="59" cy="${y}" r="7"/><path d="M48 ${y} h4"/></g>`;
-    if (g === 'shades') return `<path d="M31 ${y - 5} h16 q1 10 -8 10 q-8 0 -8 -10z M53 ${y - 5} h16 q0 10 -8 10 q-9 0 -8 -10z" fill="#1c1b2e"/><path d="M47 ${y - 4} h6" stroke="#1c1b2e" stroke-width="2"/><path d="M35 ${y - 3} l4 0" stroke="#fff" stroke-width="1.4" opacity=".7"/>`;
-    if (g === 'star') { const st = (x) => `<path d="M${x} ${y - 9} l2.6 5.4 5.9 .9 -4.3 4.1 1 5.9 -5.2 -2.8 -5.2 2.8 1 -5.9 -4.3 -4.1 5.9 -.9z" fill="#ff6b9a" stroke="#d9406f" stroke-width="1"/>`; return st(41) + st(59) + `<path d="M47 ${y - 2} h6" stroke="#d9406f" stroke-width="2"/>`; }
-    if (g === 'monocle') return `<circle cx="59" cy="${y}" r="7.5" fill="rgba(255,255,255,.25)" stroke="#d99a1e" stroke-width="2"/><path d="M66 ${y + 2} q4 10 -2 22" stroke="#d99a1e" fill="none" stroke-width="1.2"/>`;
+  function glassesSVG(g, a) {
+    const L = a.cx - a.ed, R = a.cx + a.ed, y = a.ey, r = Math.max(5.2, a.ed * 0.72);
+    if (g === 'round') return `<g fill="rgba(255,255,255,.18)" stroke="#3E4157" stroke-width="1.6"><circle cx="${L}" cy="${y}" r="${r}"/><circle cx="${R}" cy="${y}" r="${r}"/><path d="M${L + r} ${y} H${R - r}" fill="none"/></g>`;
+    if (g === 'shades') return `<g fill="#26242c"><rect x="${L - r - 1}" y="${y - r * 0.7}" width="${2 * r + 2}" height="${r * 1.45}" rx="${r * 0.6}"/><rect x="${R - r - 1}" y="${y - r * 0.7}" width="${2 * r + 2}" height="${r * 1.45}" rx="${r * 0.6}"/><rect x="${L}" y="${y - 1}" width="${R - L}" height="2"/></g><path d="M${L - r * 0.4} ${y - r * 0.3} h3" stroke="#fff" stroke-width="1" opacity=".6"/>`;
+    if (g === 'star') { const st = x => `<path d="M${x} ${y - r - 2} l${r * 0.42} ${r * 0.9} ${r * 0.98} ${r * 0.14} -${r * 0.72} ${r * 0.68} ${r * 0.18} ${r * 0.98} -${r * 0.86} -${r * 0.46} -${r * 0.86} ${r * 0.46} ${r * 0.18} -${r * 0.98} -${r * 0.72} -${r * 0.68} ${r * 0.98} -${r * 0.14}z" fill="#E9A9A4" stroke="#C8714E" stroke-width=".8"/>`; return st(L) + st(R) + `<path d="M${L + r * 0.6} ${y} H${R - r * 0.6}" stroke="#C8714E" stroke-width="1.4"/>`; }
+    if (g === 'monocle') return `<circle cx="${R}" cy="${y}" r="${r + 0.6}" fill="rgba(255,255,255,.2)" stroke="#C99A2E" stroke-width="1.6"/><path d="M${R + r} ${y + 2} q4 10 -1 20" stroke="#C99A2E" fill="none" stroke-width="1"/>`;
     return '';
   }
-  function acc(a) {
-    if (a === 'bowtie') return `<path d="M50 80 L40 74 L40 86 Z M50 80 L60 74 L60 86 Z" fill="#d9406f"/><circle cx="50" cy="80" r="2.5" fill="#a62a52"/>`;
-    if (a === 'scarf') return `<path d="M27 74 Q50 86 73 74 L73 81 Q50 92 27 81 Z" fill="#2fd0b0"/><path d="M60 82 L66 96 L58 96 L55 84Z" fill="#1b8f9e"/>`;
-    if (a === 'chain') return `<path d="M33 76 Q50 92 67 76" fill="none" stroke="#f5c542" stroke-width="2.5" stroke-dasharray="3 1.5"/><circle cx="50" cy="86" r="4.5" fill="#f5c542" stroke="#d99a1e"/><text x="50" y="88.5" font-size="6" text-anchor="middle" fill="#8a5a00" font-weight="700">$</text>`;
+  function accSVG(ac, a) {
+    const x = a.cx, y = a.ny;
+    if (ac === 'bowtie') return `<g filter="url(#S)" fill="#E8826F"><path d="M${x} ${y} l-9 -5.5 v11z"/><path d="M${x} ${y} l9 -5.5 v11z"/></g><circle cx="${x}" cy="${y}" r="2.4" fill="#C8714E"/>`;
+    if (ac === 'scarf') return `<path filter="url(#S)" d="M${x - 19} ${y - 3} Q${x} ${y + 7} ${x + 19} ${y - 3} L${x + 19} ${y + 3} Q${x} ${y + 13} ${x - 19} ${y + 3} Z" fill="#7FC7B4"/><path filter="url(#S)" d="M${x + 8} ${y + 5} l5 13 h-7 l-3 -12z" fill="#62AE9A"/>`;
+    if (ac === 'chain') return `<path d="M${x - 15} ${y - 4} Q${x} ${y + 9} ${x + 15} ${y - 4}" fill="none" stroke="#E2B23C" stroke-width="2.2" stroke-dasharray="2.6 1.4"/><circle filter="url(#S)" cx="${x}" cy="${y + 5}" r="4.4" fill="#E2B23C"/><text x="${x}" y="${y + 7.4}" font-size="6" text-anchor="middle" fill="#7a5200" font-weight="800">$</text>`;
     return '';
   }
-  function cape(a) { return a === 'cape' ? `<path class="av-cape" d="M28 60 Q14 86 22 98 L78 98 Q86 86 72 60 Z" fill="#d9406f"/>` : ''; }
-  function pet(p) {
-    if (p === 'coin') return `<g class="av-pet"><circle cx="86" cy="80" r="9" fill="#f5c542" stroke="#d99a1e" stroke-width="2"/><text x="86" y="84" font-size="10" text-anchor="middle" fill="#8a5a00" font-weight="800">$</text><circle cx="83" cy="77" r="1" fill="#1c1b2e"/><circle cx="89" cy="77" r="1" fill="#1c1b2e"/></g>`;
-    if (p === 'piggy') return `<g class="av-pet"><ellipse cx="85" cy="84" rx="11" ry="8.5" fill="#ff9fbf"/><path d="M79 77 l2 -5 3 4z M88 76 l3 -4 1 5z" fill="#ff7fa8"/><ellipse cx="94" cy="85" rx="3.3" ry="2.6" fill="#ff7fa8"/><circle cx="83" cy="82" r="1.1" fill="#1c1b2e"/><rect x="82" y="76" width="7" height="1.6" rx=".8" fill="#a62a52"/></g>`;
-    if (p === 'babydragon') return `<g class="av-pet"><path d="M77 82 q-6 -8 -2 -12 q2 6 6 7z" fill="#2fd0b0"/><ellipse cx="86" cy="84" rx="9" ry="8" fill="#7ee0a1"/><path d="M82 77 l1 -5 3 4z M89 76 l2 -5 1 5z" fill="#ffe08a"/><circle cx="84" cy="82" r="1.2" fill="#1c1b2e"/><circle cx="89" cy="82" r="1.2" fill="#1c1b2e"/><path d="M95 84 q4 1 4 -3" stroke="#ff8a5b" stroke-width="1.6" fill="none" class="av-twinkle"/></g>`;
+  const capeSVG = (ac, a) => ac === 'cape' ? `<path class="av-cape" filter="url(#S)" d="M${a.cx - 16} ${a.ny - 6} C${a.cx - 30} ${a.ny + 6} ${a.cx - 30} 80 ${a.cx - 24} 86 Q${a.cx} 90 ${a.cx + 24} 86 C${a.cx + 30} 80 ${a.cx + 30} ${a.ny + 6} ${a.cx + 16} ${a.ny - 6} Z" fill="#C8714E"/>` : '';
+  function petSVG(p) {
+    if (p === 'coin') return `<g class="av-pet"><circle filter="url(#S)" cx="82" cy="83" r="7.5" fill="#E2B23C"/><text x="82" y="86.2" font-size="9" text-anchor="middle" fill="#8a5a00" font-weight="800">$</text></g>`;
+    if (p === 'piggy') return `<g class="av-pet"><ellipse filter="url(#S)" cx="80" cy="85" rx="9" ry="7" fill="#E9A9A4"/><ellipse filter="url(#S)" cx="88" cy="85" rx="2.6" ry="2.3" fill="#D98C86"/><circle cx="77.5" cy="83" r="1" fill="#1b1a1f"/><circle cx="82.5" cy="83" r="1" fill="#1b1a1f"/></g>`;
+    if (p === 'babydragon') return `<g class="av-pet"><ellipse filter="url(#S)" cx="81" cy="85" rx="8" ry="7" fill="#A9D8B8"/><path filter="url(#S)" d="M76.5 79 c0 -3 1 -5 2 -5 c1 2 1.5 3 1.4 4.6z M83 78.6 c0 -2 1 -4 2.4 -4.6 c.6 2 .4 3.6 -.2 4.8z" fill="#F1D27C"/><circle cx="78.5" cy="84" r="1" fill="#1b1a1f"/><circle cx="83.5" cy="84" r="1" fill="#1b1a1f"/></g>`;
     return '';
   }
-  function aura(a, id) {
-    if (a === 'sparkle') return `<g class="av-sparkles">${[[16, 22], [84, 28], [12, 70], [88, 64], [50, 6]].map(([x, y], i) => `<path style="animation-delay:${i * .35}s" class="av-twinkle" d="M${x} ${y - 4} l1.2 2.8 2.8 1.2 -2.8 1.2 -1.2 2.8 -1.2 -2.8 -2.8 -1.2 2.8 -1.2z" fill="#fff"/>`).join('')}</g>`;
-    if (a === 'flame') return `<ellipse class="av-flame" cx="50" cy="56" rx="38" ry="40" fill="url(#fl${id})"/>`;
-    if (a === 'rainbow') return `<circle class="av-spin" cx="50" cy="54" r="41" fill="none" stroke="url(#rb${id})" stroke-width="5" stroke-dasharray="14 6"/>`;
+  function auraSVG(au, id) {
+    if (au === 'sparkle') return `<g>${[[16, 22], [84, 26], [12, 66], [88, 60], [50, 7]].map(([x, y], i) => `<path style="animation-delay:${i * .35}s" class="av-twinkle" d="M${x} ${y - 4} l1.2 2.8 2.8 1.2 -2.8 1.2 -1.2 2.8 -1.2 -2.8 -2.8 -1.2 2.8 -1.2z" fill="#fff"/>`).join('')}</g>`;
+    if (au === 'flame') return `<ellipse class="av-flame" cx="50" cy="58" rx="40" ry="40" fill="url(#fl${id})"/>`;
+    if (au === 'rainbow') return `<circle class="av-spin" cx="50" cy="56" r="41" fill="none" stroke="url(#rb${id})" stroke-width="4" stroke-dasharray="14 6" opacity=".8"/>`;
     return '';
   }
   // cfg: avatar config; opts: {size, mood: happy|calm|worried|party, anim}
   function avatarSVG(cfg, opts = {}) {
-    const a = Object.assign({ species: 'blob', color: 'violet', eyes: 'round', mouth: 'smile', hat: 'none', glasses: 'none', acc: 'none', pet: 'none', bg: 'lavender', aura: 'none' }, cfg || {});
-    const size = opts.size || 64, mood = opts.mood || 'happy', id = ++uid; const c = COLORS[a.color] || COLORS.violet, d = shade(c, -0.45); const bg = BGS[a.bg] || BGS.lavender;
-    const stars = a.bg === 'galaxy' ? [[18, 20], [80, 16], [70, 84], [26, 78], [88, 50], [12, 48]].map(([x, y], i) => `<circle class="av-twinkle" style="animation-delay:${i * .4}s" cx="${x}" cy="${y}" r="${i % 2 ? .9 : 1.4}" fill="#fff"/>`).join('') : a.bg === 'vault' ? `<circle cx="50" cy="50" r="40" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-dasharray="4 4"/>` : '';
-    const cheeks = mood === 'worried' ? '' : `<ellipse cx="34" cy="${a.species === 'bot' ? 58 : 60}" rx="4.5" ry="2.6" fill="#ff7fa8" opacity=".45"/><ellipse cx="66" cy="${a.species === 'bot' ? 58 : 60}" rx="4.5" ry="2.6" fill="#ff7fa8" opacity=".45"/>`;
-    const sweat = mood === 'worried' ? `<path class="av-drop" d="M74 36 q4 6 0 9 q-4 -3 0 -9z" fill="#8ec5ff"/><path d="M35 41 l9 3 M65 41 l-9 3" stroke="#1c1b2e" stroke-width="2" stroke-linecap="round"/>` : '';
-    const cls = ['vav', opts.anim === false ? 'still' : '', 'mood-' + mood, 'sp-' + a.species].join(' ');
+    const a0 = Object.assign({ species: 'blob', color: 'violet', eyes: 'round', mouth: 'none', hat: 'none', glasses: 'none', acc: 'none', pet: 'none', bg: 'studio', aura: 'none' }, cfg || {});
+    const size = opts.size || 64, mood = opts.mood || 'happy', id = ++uid; const sp = SPECIES[a0.species] || SPECIES.blob; const a = sp.a;
+    const c = COLORS[a0.color] || COLORS.violet, light = lum(c) > 0.8 ? shade(c, 0.5) : shade(c, 0.55), dark = shade(c, -0.35);
+    const tok = { B: c, L: light, D: dark, A: lum(c) > 0.55 ? '#8FAE6B' : shade(c, 0.35), A2: '#E9A23B', A3: shade('#9A6A50', lum(c) < 0.35 ? 0.2 : 0) };
+    const paint = s => s.replace(/(fill|stroke)="(B|L|D|A|A2|A3)"/g, (m, k, t) => `${k}="${tok[t]}"`);
+    const grain = size >= 100; const bg = BGS[a0.bg] || BGS.studio;
+    const parts = sp.parts().map(([f, el]) => f === 'n' ? paint(el) : paint(el).replace(/^<(\w+)/, `<$1 filter="url(#${f === 'b' ? 'B' : 'S'}${id})"`)).join('');
+    const scale = 1; const hatT = hatSVG(a0.hat) ? `<g transform="translate(${a.cx} ${a.top}) scale(${(a.w || 1) * scale})">${hatSVG(a0.hat).replace(/url\(#S\)/g, `url(#S${id})`)}</g>` : '';
+    const blush = mood === 'worried' ? '' : `<ellipse cx="${a.cx - a.ed - 4}" cy="${a.ey + 5}" rx="3.6" ry="2" fill="#E9867F" opacity=".32"/><ellipse cx="${a.cx + a.ed + 4}" cy="${a.ey + 5}" rx="3.6" ry="2" fill="#E9867F" opacity=".32"/>`;
+    const worried = mood === 'worried' ? `<path class="av-drop" d="M${a.cx + a.ed + 12} ${a.ey - 12} q3.4 5 0 8 q-3.4 -3 0 -8z" fill="#9CC8F0"/><path d="M${a.cx - a.ed - 4} ${a.ey - 7} l6 2 M${a.cx + a.ed + 4} ${a.ey - 7} l-6 2" stroke="#1b1a1f" stroke-width="1.4" stroke-linecap="round"/>` : '';
+    const fix = s => s.replace(/url\(#S\)/g, `url(#S${id})`);
+    const cls = ['vav', opts.anim === false ? 'still' : '', size < 90 ? 'small' : '', 'mood-' + mood, 'sp-' + a0.species, sp.float ? 'floaty' : ''].join(' ');
+    const stars = a0.bg === 'galaxy' ? [[18, 20], [80, 16], [70, 84], [26, 78], [88, 50], [12, 48]].map(([x, y], i) => `<circle class="av-twinkle" style="animation-delay:${i * .4}s" cx="${x}" cy="${y}" r="${i % 2 ? .9 : 1.4}" fill="#fff"/>`).join('') : '';
     return `<svg class="${cls}" width="${size}" height="${size}" viewBox="0 0 100 100" role="img" aria-label="avatar"><defs>
-<radialGradient id="bg${id}" cx="30%" cy="25%" r="85%"><stop offset="0" stop-color="${bg[0]}"/><stop offset="1" stop-color="${bg[1]}"/></radialGradient>
-<radialGradient id="bd${id}" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="${shade(c, 0.35)}"/><stop offset=".7" stop-color="${c}"/><stop offset="1" stop-color="${shade(c, -0.15)}"/></radialGradient>
-<radialGradient id="fl${id}"><stop offset=".55" stop-color="#ffb44d" stop-opacity="0"/><stop offset=".85" stop-color="#ff8a5b" stop-opacity=".55"/><stop offset="1" stop-color="#ff4d6d" stop-opacity="0"/></radialGradient>
-<linearGradient id="rb${id}"><stop offset="0" stop-color="#ff6b9a"/><stop offset=".25" stop-color="#ffb44d"/><stop offset=".5" stop-color="#7ee0a1"/><stop offset=".75" stop-color="#4aa3ff"/><stop offset="1" stop-color="#8B6CFF"/></linearGradient>
+<radialGradient id="bg${id}" cx="40%" cy="30%" r="85%"><stop offset="0" stop-color="${bg[0]}"/><stop offset="1" stop-color="${bg[1]}"/></radialGradient>
+${clayFilter('B' + id, 11, 11, grain)}${clayFilter('S' + id, 4.2, 6, grain)}<filter id="sh${id}" x="-30%" y="-100%" width="160%" height="300%"><feGaussianBlur stdDeviation="1.8"/></filter>
+<radialGradient id="fl${id}"><stop offset=".55" stop-color="#F4B36B" stop-opacity="0"/><stop offset=".85" stop-color="#E8826F" stop-opacity=".5"/><stop offset="1" stop-color="#E8826F" stop-opacity="0"/></radialGradient>
+<linearGradient id="rb${id}"><stop offset="0" stop-color="#E9A9A4"/><stop offset=".25" stop-color="#F1D27C"/><stop offset=".5" stop-color="#A9D8B8"/><stop offset=".75" stop-color="#86B6E3"/><stop offset="1" stop-color="#BBA9DD"/></linearGradient>
 <clipPath id="cl${id}"><circle cx="50" cy="50" r="50"/></clipPath></defs>
-<g clip-path="url(#cl${id})"><rect width="100" height="100" fill="url(#bg${id})"/>${stars}${aura(a.aura, id)}
-<g class="av-body">${cape(a.acc)}${body(a.species, c, d, id)}${cheeks}${eyes(a.eyes, mood, a.species)}${mouth(a.mouth, mood, a.species)}${sweat}${glasses(a.glasses, a.species)}${acc(a.acc)}${hat(a.hat, c)}</g>${pet(a.pet)}</g></svg>`;
+<g clip-path="url(#cl${id})"><rect width="100" height="100" fill="url(#bg${id})"/>${stars}${auraSVG(a0.aura, id)}
+<ellipse class="av-shadow" cx="50" cy="93.5" rx="${sp.float ? 16 : 24}" ry="3" fill="#000" opacity="${sp.float ? .1 : .17}" filter="url(#sh${id})"/>
+<g class="av-body">${fix(capeSVG(a0.acc, a))}${parts}${blush}${eyesSVG(a0.eyes, mood, a)}${mouthSVG(a0.mouth, mood, a)}${worried}${glassesSVG(a0.glasses, a)}${fix(accSVG(a0.acc, a))}${hatT}</g>${fix(petSVG(a0.pet))}</g></svg>`;
   }
 
-  // ---- debt boss monsters: generated from the debt's name so each one looks different ----
+  // ---- debt-boss monsters (clay too): generated from the debt's name so each one looks different ----
   function bossSVG(b, size = 92) {
-    const s = b.seed || 7, id = ++uid; const hue = s % 360; const c = b.defeated ? '#9a97b0' : `hsl(${hue},70%,58%)`, dk = b.defeated ? '#6f6c85' : `hsl(${hue},65%,34%)`;
+    const s = b.seed || 7, id = ++uid; const hue = s % 360; const c = b.defeated ? '#a8a5b6' : `hsl(${hue},45%,58%)`, dk = b.defeated ? '#7d7a8d' : `hsl(${hue},40%,38%)`;
     const horns = 2 + (s % 3), eyesN = 1 + (s >> 3) % 3, spikes = (s >> 5) % 2;
-    let hornSvg = ''; for (let i = 0; i < horns; i++) { const x = 28 + i * (44 / Math.max(1, horns - 1)); hornSvg += `<path d="M${x - 5} 34 L${x} ${16 + (i % 2) * 5} L${x + 5} 34Z" fill="${dk}"/>`; }
-    let eyeSvg = ''; const ex = eyesN === 1 ? [50] : eyesN === 2 ? [40, 60] : [36, 50, 64];
-    for (const x of ex) eyeSvg += b.defeated ? `<path d="M${x - 4} 48 l8 8 M${x + 4} 48 l-8 8" stroke="#2b2850" stroke-width="2.4"/>` : `<g class="bs-eye"><circle cx="${x}" cy="52" r="6" fill="#fff"/><circle cx="${x + 1}" cy="53" r="3" fill="#1c1b2e"/></g>`;
-    const angry = b.defeated ? '' : `<path d="M${ex[0] - 8} 42 l12 4 M${ex[ex.length - 1] + 8} 42 l-12 4" stroke="#1c1b2e" stroke-width="2.4" stroke-linecap="round"/>`;
-    const teeth = b.defeated ? `<path d="M38 70 q12 -6 24 0" stroke="#2b2850" stroke-width="2.4" fill="none"/>` : `<path d="M36 66 Q50 80 64 66 Z" fill="#2b2850"/><path d="M40 67 l3 5 3 -5 M54 67 l3 5 3 -5" fill="#fff"/>`;
-    const spk = spikes ? `<path d="M18 60 l-8 -4 8 -4z M82 60 l8 -4 -8 -4z" fill="${dk}"/>` : '';
-    return `<svg class="boss ${b.defeated ? 'down' : ''} ${b.target ? 'target' : ''}" width="${size}" height="${size}" viewBox="0 0 100 100"><defs><radialGradient id="bb${id}" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".35" stop-color="${c}"/><stop offset="1" stop-color="${dk}"/></radialGradient></defs>
-<ellipse cx="50" cy="92" rx="26" ry="4" fill="#000" opacity=".12"/><g class="bs-body">${hornSvg}${spk}<path d="M20 58 C20 36 34 28 50 28 C66 28 80 36 80 58 C80 78 68 88 50 88 C32 88 20 78 20 58Z" fill="url(#bb${id})"/>${eyeSvg}${angry}${teeth}</g>${b.defeated ? '<text x="50" y="56" text-anchor="middle" font-size="15" font-weight="900" fill="#d9406f" transform="rotate(-14 50 56)" opacity=".9">DEFEATED</text>' : ''}</svg>`;
+    let hornSvg = ''; for (let i = 0; i < horns; i++) { const x = 30 + i * (40 / Math.max(1, horns - 1)); hornSvg += `<path filter="url(#bs${id})" d="M${x - 5} 36 L${x} ${17 + (i % 2) * 5} L${x + 5} 36Z" fill="${dk}"/>`; }
+    let eyeSvg = ''; const ex = eyesN === 1 ? [50] : eyesN === 2 ? [41, 59] : [37, 50, 63];
+    for (const x of ex) eyeSvg += b.defeated ? `<path d="M${x - 3.5} 50 l7 7 M${x + 3.5} 50 l-7 7" stroke="#2b2850" stroke-width="2.2"/>` : `<g class="bs-eye"><circle cx="${x}" cy="53" r="5" fill="#fff"/><circle cx="${x + 1}" cy="54" r="2.6" fill="#1b1a1f"/></g>`;
+    const angry = b.defeated ? '' : `<path d="M${ex[0] - 7} 44 l10 3.5 M${ex[ex.length - 1] + 7} 44 l-10 3.5" stroke="#1b1a1f" stroke-width="2.2" stroke-linecap="round"/>`;
+    const teeth = b.defeated ? `<path d="M40 70 q10 -5 20 0" stroke="#2b2850" stroke-width="2.2" fill="none"/>` : `<path d="M38 66 Q50 78 62 66 Z" fill="#2b2850"/><path d="M42 67 l2.6 4.4 2.6 -4.4 M53.4 67 l2.6 4.4 2.6 -4.4" fill="#fff"/>`;
+    const spk = spikes ? `<path filter="url(#bs${id})" d="M20 60 l-8 -4 8 -4z M80 60 l8 -4 -8 -4z" fill="${dk}"/>` : '';
+    return `<svg class="boss ${b.defeated ? 'down' : ''} ${b.target ? 'target' : ''}" width="${size}" height="${size}" viewBox="0 0 100 100"><defs>${clayFilter('bb' + id, 10, 12, false)}${clayFilter('bs' + id, 3.5, 5, false)}<filter id="sh${id}" x="-30%" y="-100%" width="160%" height="300%"><feGaussianBlur stdDeviation="1.8"/></filter></defs>
+<ellipse cx="50" cy="92" rx="26" ry="3.4" fill="#000" opacity=".15" filter="url(#sh${id})"/><g class="bs-body">${hornSvg}${spk}<path filter="url(#bb${id})" d="M20 58 C20 36 34 28 50 28 C66 28 80 36 80 58 C80 78 68 88 50 88 C32 88 20 78 20 58Z" fill="${c}"/>${eyeSvg}${angry}${teeth}</g>${b.defeated ? '<text x="50" y="56" text-anchor="middle" font-size="15" font-weight="900" fill="#d9406f" transform="rotate(-14 50 56)" opacity=".9">DEFEATED</text>' : ''}</svg>`;
   }
-  window.VaultArt = { avatarSVG, bossSVG, COLORS };
+  window.VaultArt = { avatarSVG, bossSVG, COLORS, SPECIES: Object.keys(SPECIES) };
 })();

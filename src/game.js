@@ -54,18 +54,22 @@ function streak(activeDates, today) {
 // ---- avatar catalog -------------------------------------------------------------------------------
 // slot -> items. cost = Vault Keys. req = milestone that must be reached first (checked against unlocks).
 const CATALOG = {
-  species: [
-    { id: 'blob', name: 'Blobby', cost: 0 }, { id: 'cat', name: 'Coin Cat', cost: 0 }, { id: 'bot', name: 'Budget Bot', cost: 0 }, { id: 'bear', name: 'Bear', cost: 0 },
-    { id: 'owl', name: 'Wise Owl', cost: 2 }, { id: 'fox', name: 'Fox', cost: 2 }, { id: 'ghost', name: 'Friendly Ghost', cost: 3 },
+  species: [ // soft clay friends - original characters
+    { id: 'blob', name: 'Mochi', cost: 0 }, { id: 'cat', name: 'Whisker', cost: 0 }, { id: 'bot', name: 'Boxy', cost: 0 }, { id: 'bear', name: 'Bruno', cost: 0 },
+    { id: 'pebble', name: 'Pebble', cost: 0 }, { id: 'puff', name: 'Puff', cost: 0 }, { id: 'bean', name: 'Jelly Bean', cost: 0 }, { id: 'bud', name: 'Sprig', cost: 0 },
+    { id: 'owl', name: 'Hoot', cost: 2 }, { id: 'fox', name: 'Ember', cost: 2 }, { id: 'drop', name: 'Droplet', cost: 2 }, { id: 'dumpling', name: 'Bao', cost: 2 },
+    { id: 'ghost', name: 'Wisp', cost: 3 }, { id: 'hopper', name: 'Hopper', cost: 3 }, { id: 'lop', name: 'Lop', cost: 3 }, { id: 'acorn', name: 'Nutmeg', cost: 3 }, { id: 'peak', name: 'Peaky', cost: 3 },
     { id: 'dragon', name: 'Vault Dragon', cost: 5, req: 'level10', reqLabel: 'Reach level 10' }
   ],
   color: [
-    { id: 'violet', name: 'Violet', cost: 0, hex: '#8B6CFF' }, { id: 'teal', name: 'Teal', cost: 0, hex: '#2fd0b0' }, { id: 'coral', name: 'Coral', cost: 0, hex: '#ff6b9a' }, { id: 'amber', name: 'Amber', cost: 0, hex: '#ffb44d' },
-    { id: 'sky', name: 'Sky', cost: 0, hex: '#4aa3ff' }, { id: 'mint', name: 'Mint', cost: 0, hex: '#7ee0a1' }, { id: 'cocoa', name: 'Cocoa', cost: 0, hex: '#a8775a' }, { id: 'ink', name: 'Midnight', cost: 0, hex: '#3b3f6b' },
-    { id: 'gold', name: 'Solid Gold', cost: 4, hex: '#f5c542', req: 'starter_fund', reqLabel: 'Save a $1,000 starter fund' }
+    { id: 'terracotta', name: 'Terracotta', cost: 0, hex: '#C8714E' }, { id: 'cream', name: 'Cream', cost: 0, hex: '#ECE6DC' }, { id: 'cobalt', name: 'Cobalt', cost: 0, hex: '#2443C9' }, { id: 'amber', name: 'Apricot', cost: 0, hex: '#F4B36B' },
+    { id: 'sage', name: 'Sage', cost: 0, hex: '#A9BC97' }, { id: 'celery', name: 'Celery', cost: 0, hex: '#C4CF8E' }, { id: 'blush', name: 'Blush', cost: 0, hex: '#E9A9A4' }, { id: 'lavender', name: 'Lavender', cost: 0, hex: '#BBA9DD' },
+    { id: 'sky', name: 'Sky', cost: 0, hex: '#86B6E3' }, { id: 'mint', name: 'Mint', cost: 0, hex: '#A9D8B8' }, { id: 'butter', name: 'Butter', cost: 0, hex: '#F1D27C' }, { id: 'coral', name: 'Coral', cost: 0, hex: '#E8826F' },
+    { id: 'teal', name: 'Teal', cost: 0, hex: '#7FC7B4' }, { id: 'violet', name: 'Violet', cost: 0, hex: '#8F7BE0' }, { id: 'plum', name: 'Plum', cost: 0, hex: '#8C5A86' }, { id: 'cocoa', name: 'Cocoa', cost: 0, hex: '#9A6A50' }, { id: 'ink', name: 'Midnight', cost: 0, hex: '#3E4157' },
+    { id: 'gold', name: 'Solid Gold', cost: 4, hex: '#E2B23C', req: 'starter_fund', reqLabel: 'Save a $1,000 starter fund' }
   ],
   eyes: [{ id: 'round', name: 'Round', cost: 0 }, { id: 'happy', name: 'Happy', cost: 0 }, { id: 'sleepy', name: 'Sleepy', cost: 0 }, { id: 'sparkle', name: 'Sparkle', cost: 1 }, { id: 'wink', name: 'Wink', cost: 1 }],
-  mouth: [{ id: 'smile', name: 'Smile', cost: 0 }, { id: 'grin', name: 'Grin', cost: 0 }, { id: 'o', name: 'Oh!', cost: 0 }, { id: 'cat', name: 'Kitty', cost: 1 }],
+  mouth: [{ id: 'none', name: 'No mouth', cost: 0 }, { id: 'smile', name: 'Smile', cost: 0 }, { id: 'grin', name: 'Grin', cost: 0 }, { id: 'o', name: 'Oh!', cost: 0 }, { id: 'cat', name: 'Kitty', cost: 1 }],
   hat: [
     { id: 'none', name: 'No hat', cost: 0 }, { id: 'cap', name: 'Cap', cost: 1 }, { id: 'beanie', name: 'Beanie', cost: 1 }, { id: 'party', name: 'Party hat', cost: 1 },
     { id: 'top', name: 'Top hat', cost: 3 }, { id: 'wizard', name: 'Wizard hat', cost: 3, req: 'quiz', reqLabel: 'Take the knowledge check' },
@@ -76,7 +80,7 @@ const CATALOG = {
   acc: [{ id: 'none', name: 'None', cost: 0 }, { id: 'bowtie', name: 'Bow tie', cost: 1 }, { id: 'scarf', name: 'Scarf', cost: 2 }, { id: 'chain', name: 'Gold chain', cost: 4, req: 'level7', reqLabel: 'Reach level 7' }, { id: 'cape', name: 'Hero cape', cost: 3, req: 'boss', reqLabel: 'Defeat a debt boss' }],
   pet: [{ id: 'none', name: 'None', cost: 0 }, { id: 'coin', name: 'Coin sprite', cost: 2 }, { id: 'piggy', name: 'Piggy bank', cost: 3, req: 'save500', reqLabel: 'Save $500' }, { id: 'babydragon', name: 'Baby dragon', cost: 5, req: 'level15', reqLabel: 'Reach level 15' }],
   bg: [
-    { id: 'lavender', name: 'Lavender', cost: 0 }, { id: 'sunset', name: 'Sunset', cost: 1 }, { id: 'ocean', name: 'Ocean', cost: 1 }, { id: 'forest', name: 'Forest', cost: 2 },
+    { id: 'studio', name: 'Studio', cost: 0 }, { id: 'lavender', name: 'Lavender', cost: 0 }, { id: 'sunset', name: 'Sunset', cost: 1 }, { id: 'ocean', name: 'Ocean', cost: 1 }, { id: 'forest', name: 'Forest', cost: 2 },
     { id: 'galaxy', name: 'Galaxy', cost: 3, req: 'level10', reqLabel: 'Reach level 10' }, { id: 'vault', name: 'Golden vault', cost: 4, req: 'three_months', reqLabel: 'Cover 3 months of essentials' }
   ],
   aura: [{ id: 'none', name: 'None', cost: 0 }, { id: 'sparkle', name: 'Sparkles', cost: 2 }, { id: 'flame', name: 'Focus flame', cost: 3, req: 'streak4', reqLabel: 'Keep a 4-week streak' }, { id: 'rainbow', name: 'Rainbow', cost: 5, req: 'level20', reqLabel: 'Reach level 20' }]
@@ -88,13 +92,13 @@ function defaultAvatar(seedText = 'vault') {
   let h = 0; for (const ch of String(seedText)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   const free = s => CATALOG[s].filter(i => !i.cost && !i.req);
   const p = (s, k) => { const f = free(s); return f[(h >>> k) % f.length].id; };
-  return { species: p('species', 0), color: p('color', 3), eyes: p('eyes', 6), mouth: p('mouth', 9), hat: 'none', glasses: 'none', acc: 'none', pet: 'none', bg: 'lavender', aura: 'none' };
+  return { species: p('species', 0), color: p('color', 3), eyes: p('eyes', 6), mouth: p('mouth', 9), hat: 'none', glasses: 'none', acc: 'none', pet: 'none', bg: 'studio', aura: 'none' };
 }
 // Returns {ok, avatar} or {ok:false, error}. Free items are always allowed; others must be owned.
 function validateAvatar(cfg, owned, unlocks) {
   const out = {}; const own = new Set(owned || []);
   for (const s of SLOTS) {
-    const id = cfg && cfg[s] != null ? String(cfg[s]) : (s === 'bg' ? 'lavender' : CATALOG[s][0].id); const it = itemOf(s, id);
+    const id = cfg && cfg[s] != null ? String(cfg[s]) : (s === 'bg' ? 'studio' : s === 'mouth' ? 'none' : CATALOG[s][0].id); const it = itemOf(s, id);
     if (!it) return { ok: false, error: `Unknown ${s}.` };
     const freeNow = !it.cost && (!it.req || unlocks[it.req]);
     if (!freeNow && !own.has(itemKey(s, id))) return { ok: false, error: `${it.name} is not unlocked yet.` };

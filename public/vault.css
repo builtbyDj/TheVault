@@ -71,3 +71,8 @@
 .toast{pointer-events:none}
 main{padding-bottom:calc(130px + env(safe-area-inset-bottom))!important}
 nav{padding-bottom:calc(12px + env(safe-area-inset-bottom))!important;z-index:50}
+/* clay avatars: small ones stay still (cheaper on phones); blinking stays */
+.vav.small .av-body,.vav.small.mood-party .av-body,.vav.small.mood-worried .av-body{animation:none}
+.vav.sp-ghost .av-shadow{animation:av-shadow 3s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes av-shadow{50%{transform:scale(.85);opacity:.07}}
+.pcard,.item,.mini-sel a{background:var(--card)}
