@@ -75,7 +75,8 @@ addmonth = function () {
 };
 function am4Block(f, k) {
   if (f.error) return `<div class="card"><b>${esc(f.name)}</b><div class="neg">${esc(f.error)}</div></div>`;
-  const p = f.p; if (p.kind !== 'transactions') return `<div class="card"><b>${esc(f.name)}</b><div class="mut">${p.kind === 'extraction' ? 'This is a card statement or paystub - review its numbers under Me → Add statements.' : 'No transactions found in this file.'}</div></div>`;
+  const p = f.p; const dt = p.docType && p.docType.type !== 'unknown' ? `<span class="pill">${esc(p.docType.label)}</span>` : '';
+  if (p.kind !== 'transactions') return `<div class="card"><b>${esc(f.name)}</b> ${dt}<div class="mut">${p.kind === 'extraction' ? 'This is a card statement or paystub - review its numbers under Me → Add statements.' : p.kind === 'stored' ? `Recognized as a ${esc(p.docType.label.toLowerCase())}. Reading this kind of document arrives in Phase ${p.readerPhase}; until then type its key numbers on Plan. Nothing was guessed.` : 'I could not tell what this is and found no transactions. Nothing was guessed.'}</div></div>`;
   const ac = p.account; const recon = p.reconciles === true ? `<span class="pill verified">✓ matches the statement's balances to the penny</span>` : p.reconciles === false ? `<span class="pill missing">doesn't match the statement's balances (off by ${$$((p.ending || 0) - (p.computedEnding || 0))})</span>` : `<span class="pill estimated">no balances to check against</span>`;
   const inc = f.rows.filter(r => r.include); const cats = [...new Set([...(p.categories || []), ...f.rows.map(r => r.category)])].sort();
   const sel = f.acct; const needs = !sel || (sel === 'new' && !(f.newName || '').trim());

@@ -56,9 +56,9 @@ function coverage({ today, accounts, statements, txs, debts, profile }) {
     { key: 'score', label: 'Current credit score', status: 'optional', detail: 'Screenshot reading arrives in Phase 2 - you can type it on Plan meanwhile' },
     { key: 'savings', label: 'Savings and retirement statements', status: cash.some(a => a.type === 'savings') && per.some(p => p.months && cash.find(a => a.id === p.id).type === 'savings') ? 'received' : 'optional', detail: 'Optional' },
   ];
-  const done = checklist.filter(c => c.status === 'received').length, needed = checklist.filter(c => ['received', 'partial', 'needed'].includes(c.status)).length;
+  const done = checklist.filter(c => c.status === 'received').length + 0.5 * checklist.filter(c => c.status === 'partial').length, needed = checklist.filter(c => ['received', 'partial', 'needed'].includes(c.status)).length;
   return { level, monthsCovered: allMonths.size, perAccount: per.map(({ monthList, ...p }) => p), freshnessDays: freshness, checklist, completeness: needed ? Math.round((done / needed) * 100) : 0,
-    completenessFormula: 'received ÷ (received + partial + needed) of the recommended documents; optional items are not counted',
+    completenessFormula: '(received + half of partly received) ÷ (received + partly received + still needed) recommended documents; optional items are not counted',
     note: level === 'high' ? 'Three months or more for every account, and current.' : level === 'none' ? 'Add a statement to start your assessment.' : `This assessment is ${level} confidence - ${minMonths < 3 ? 'three months per account makes it more reliable' : 'add your latest month to make it current'}. You can still use everything.` };
 }
 
@@ -85,7 +85,7 @@ function analyses({ today, txs, accounts, statements, bills, debts, incomeMonthl
     const freq = g == null ? null : g <= 8 ? 'weekly' : g <= 16 ? (g >= 13 ? 'every 2 weeks' : 'twice a month') : g <= 35 ? 'monthly' : 'irregular'; const stab = nM >= 3 ? cv(Object.values(inc)) : null;
     add('income', 'Income', nM >= 1 && income.length > 0, '1 month with a paycheck', { monthlyAverage: avg, frequency: freq, variationPct: stab }, `Deposits labelled income average ${money(avg)} a month${freq ? `, usually ${freq}` : ''}.${stab != null ? ` Month-to-month they vary about ${stab}%${stab <= 10 ? ' (stable)' : stab <= 25 ? ' (somewhat variable)' : ' (variable)'}.` : ' Stability needs 3 months.'}`, `${income.length} income deposits over ${nM} month(s)`); }
   // 2 spending frequency
-  add('frequency', 'Spending frequency', spanDays >= 21, 'about 3 weeks of transactions', { perWeek: r2(spend.length / weeks) }, `About ${Math.round(spend.length / weeks)} purchases a week.`, `${spend.length} purchases over ${spanDays} days`);
+  add('frequency', 'Spending frequency', spanDays >= 21, 'about 3 weeks of transactions', { perWeek: r2(spend.length / weeks) }, `About ${spend.length / weeks < 3 ? (Math.round((spend.length / weeks) * 10) / 10) : Math.round(spend.length / weeks)} purchases a week.`, `${spend.length} purchases over ${spanDays} days`);
   // 3 merchants
   { const by = {}; for (const t of spend) { const k = merchantKey(t.description) || 'other'; by[k] = by[k] || { name: t.description.slice(0, 28), n: 0, total: 0 }; by[k].n++; by[k].total = r2(by[k].total - t.amount); }
     const top = Object.values(by).sort((a, b) => b.n - a.n || b.total - a.total).slice(0, 5); add('merchants', 'Where you spend most often', spanDays >= 21 && top.length > 0, 'about 3 weeks of transactions', top, top.length ? `Most frequent: ${top.slice(0, 3).map(m => `${m.name} (${m.n}x, ${money(m.total)})`).join(', ')}.` : '', `${Object.keys(by).length} places`); }

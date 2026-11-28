@@ -15,8 +15,8 @@ The generator fails if any requirement points at a build item, rule or decision 
 | Phase | Scope | Status |
 |---|---|---|
 | 0 | Repair the audit defects | Done; conditionally approved; final verification in `phase0/PHASE-0-FINAL-VERIFICATION.md` |
-| 1 | Shared ledger, document intake, dated forecast, safe-to-spend, recovery, affordability, 90-day foundation | In progress |
-| 2 | Loans, credit, Living Financial Profile, auto-fill, Financial DNA, discovery | Not started |
+| 1 | Shared ledger, document intake, dated forecast, safe-to-spend, recovery, affordability, 90-day foundation | **Done** (`phase1/PHASE-1-REPORT.md`) |
+| 2 | Loans, credit, Living Financial Profile, auto-fill, Financial DNA, discovery | In progress |
 | 3 | Life Simulator, Goal Architect, 15 concepts, Financial Inbox | Not started |
 | 4 | Pivot Engine, Life Calendar, reminders | Not started |
 | 5 | Coach 2.0, Financial Memory | Not started |
@@ -32,4 +32,4 @@ The generator fails if any requirement points at a build item, rule or decision 
 | R-04 | Coach and Council are two coach systems | P5-01 |
 | R-05 | Scenario horizons lack 36 months; scenarios do not share the payday/debt forecast | P3-01 |
 | R-06 | Goals are independent; one surplus can appear to fund several goals | P3-12 |
-| R-07 | A card payment with no known card or debt counts as a "Debt payment" spending category (found in the Phase 0 downgrade test) | P1-03 |
+| R-07 | A card payment with no known card or debt counts as a "Debt payment" spending category (found in the Phase 0 downgrade test) | P1-03 (fixed) |

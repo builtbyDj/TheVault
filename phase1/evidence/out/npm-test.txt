@@ -1,0 +1,1344 @@
+
+> vault@2.0.0 test
+> node --test test/*.test.js
+
+TAP version 13
+# (node:19088) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: detection reads only the header; matching explains itself and asks when unsure
+ok 1 - detection reads only the header; matching explains itself and asks when unsure
+  ---
+  duration_ms: 67.684581
+  type: 'test'
+  ...
+# Subtest: transfer engine: exact + signal auto-pairs; near-misses and silent matches are questions; card payments are debt payments
+ok 2 - transfer engine: exact + signal auto-pairs; near-misses and silent matches are questions; card payments are debt payments
+  ---
+  duration_ms: 1.959069
+  type: 'test'
+  ...
+# Subtest: per-account payday: totals add up, moves never overdraw the source, shortfalls are stated
+ok 3 - per-account payday: totals add up, moves never overdraw the source, shortfalls are stated
+  ---
+  duration_ms: 1.411136
+  type: 'test'
+  ...
+# Subtest: question engine: evidence attached, answered never re-asked, dismissed returns only on new evidence
+ok 4 - question engine: evidence attached, answered never re-asked, dismissed returns only on new evidence
+  ---
+  duration_ms: 1.662871
+  type: 'test'
+  ...
+# Subtest: 1+3: two statements, same month: the second is a new account -> import blocks until you choose; both reconcile on their own
+ok 5 - 1+3: two statements, same month: the second is a new account -> import blocks until you choose; both reconcile on their own
+  ---
+  duration_ms: 59.857279
+  type: 'test'
+  ...
+# Subtest: 2: re-adding the same month for the same account adds nothing (both paths)
+ok 6 - 2: re-adding the same month for the same account adds nothing (both paths)
+  ---
+  duration_ms: 16.897043
+  type: 'test'
+  ...
+# Subtest: 4: transfers leave income, spending, categories, budgets, subscriptions and essentials; stay visible and summarized
+ok 7 - 4: transfers leave income, spending, categories, budgets, subscriptions and essentials; stay visible and summarized
+  ---
+  duration_ms: 23.747366
+  type: 'test'
+  ...
+# Subtest: 5: near-miss pairs are not auto-paired and become questions; answering yes pairs them and is remembered
+ok 8 - 5: near-miss pairs are not auto-paired and become questions; answering yes pairs them and is remembered
+  ---
+  duration_ms: 26.398947
+  type: 'test'
+  ...
+# Subtest: 6: a debit payment to your card is a debt payment; the balance only changes when you confirm
+ok 9 - 6: a debit payment to your card is a debt payment; the balance only changes when you confirm
+  ---
+  duration_ms: 24.922508
+  type: 'test'
+  ...
+# Subtest: 8 + 9: bill paying account is only a suggestion until confirmed; questions fire with evidence and are not re-asked
+ok 10 - 8 + 9: bill paying account is only a suggestion until confirmed; questions fire with evidence and are not re-asked
+  ---
+  duration_ms: 73.820439
+  type: 'test'
+  ...
+# Subtest: 7: payday plan per account - B gets a move before rent; per-account totals equal the combined totals
+ok 11 - 7: payday plan per account - B gets a move before rent; per-account totals equal the combined totals
+  ---
+  duration_ms: 26.931717
+  type: 'test'
+  ...
+# Subtest: 10: backup/restore keeps accounts, pairs, answers and per-account totals
+ok 12 - 10: backup/restore keeps accounts, pairs, answers and per-account totals
+  ---
+  duration_ms: 96.855686
+  type: 'test'
+  ...
+# Subtest: accounts screen: rename, set balance, merge (duplicates removed), archive
+ok 13 - accounts screen: rename, set balance, merge (duplicates removed), archive
+  ---
+  duration_ms: 27.792269
+  type: 'test'
+  ...
+# Subtest: 11: migration - an old single-pool profile upgrades without losing data
+ok 14 - 11: migration - an old single-pool profile upgrades without losing data
+  ---
+  duration_ms: 10.412751
+  type: 'test'
+  ...
+# Subtest: saving a statement into an account whose last 4 digits disagree is refused
+ok 15 - saving a statement into an account whose last 4 digits disagree is refused
+  ---
+  duration_ms: 57.615466
+  type: 'test'
+  ...
+# (node:19089) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: auth required, weak password rejected
+ok 16 - auth required, weak password rejected
+  ---
+  duration_ms: 44.572203
+  type: 'test'
+  ...
+# Subtest: signup, paste statements, state computed with provenance
+ok 17 - signup, paste statements, state computed with provenance
+  ---
+  duration_ms: 193.371828
+  type: 'test'
+  ...
+# Subtest: re-importing the same statement does not double count
+ok 18 - re-importing the same statement does not double count
+  ---
+  duration_ms: 28.43411
+  type: 'test'
+  ...
+# Subtest: user isolation: B sees nothing of A
+ok 19 - user isolation: B sees nothing of A
+  ---
+  duration_ms: 6.198471
+  type: 'test'
+  ...
+# Subtest: isolation: B cannot edit or delete A debt by id
+ok 20 - isolation: B cannot edit or delete A debt by id
+  ---
+  duration_ms: 15.219271
+  type: 'test'
+  ...
+# Subtest: documents are encrypted at rest (no plaintext in db)
+ok 21 - documents are encrypted at rest (no plaintext in db)
+  ---
+  duration_ms: 0.505488
+  type: 'test'
+  ...
+# Subtest: missing APR keeps payoff optimizer off; adding APR+budget turns it on
+ok 22 - missing APR keeps payoff optimizer off; adding APR+budget turns it on
+  ---
+  duration_ms: 20.352906
+  type: 'test'
+  ...
+# Subtest: wrong password rejected; lockout after 5 failures
+ok 23 - wrong password rejected; lockout after 5 failures
+  ---
+  duration_ms: 216.835606
+  type: 'test'
+  ...
+# Subtest: export then delete wipes everything
+ok 24 - export then delete wipes everything
+  ---
+  duration_ms: 11.530116
+  type: 'test'
+  ...
+# Subtest: closed form: $1000 @12% paying $100 -> 11 months; paid = principal + interest
+ok 25 - closed form: $1000 @12% paying $100 -> 11 months; paid = principal + interest
+  ---
+  duration_ms: 2.642544
+  type: 'test'
+  ...
+# Subtest: avalanche is cheapest; snowball clears C first; user example
+ok 26 - avalanche is cheapest; snowball clears C first; user example
+  ---
+  duration_ms: 15.896206
+  type: 'test'
+  ...
+# Subtest: hybrid is between and clears a quick win first
+ok 27 - hybrid is between and clears a quick win first
+  ---
+  duration_ms: 0.689181
+  type: 'test'
+  ...
+# Subtest: NEVER pays below a minimum while a debt is open
+ok 28 - NEVER pays below a minimum while a debt is open
+  ---
+  duration_ms: 0.440483
+  type: 'test'
+  ...
+# Subtest: budget below minimums => infeasible, no strategy
+ok 29 - budget below minimums => infeasible, no strategy
+  ---
+  duration_ms: 0.139289
+  type: 'test'
+  ...
+# Subtest: missing APR is asked about, not invented; minimum still reserved
+ok 30 - missing APR is asked about, not invented; minimum still reserved
+  ---
+  duration_ms: 0.228618
+  type: 'test'
+  ...
+# Subtest: contradictory minimum below monthly interest is flagged
+ok 31 - contradictory minimum below monthly interest is flagged
+  ---
+  duration_ms: 0.224838
+  type: 'test'
+  ...
+# Subtest: promo APR lowers interest versus regular APR
+ok 32 - promo APR lowers interest versus regular APR
+  ---
+  duration_ms: 1.176454
+  type: 'test'
+  ...
+# Subtest: annual fee counts toward total repayment
+ok 33 - annual fee counts toward total repayment
+  ---
+  duration_ms: 0.474703
+  type: 'test'
+  ...
+# Subtest: scenario simulator: more extra never costs more or takes longer
+ok 34 - scenario simulator: more extra never costs more or takes longer
+  ---
+  duration_ms: 1.515156
+  type: 'test'
+  ...
+# Subtest: cash flow released is reported as debts clear
+ok 35 - cash flow released is reported as debts clear
+  ---
+  duration_ms: 0.241503
+  type: 'test'
+  ...
+# Subtest: custom order respected
+ok 36 - custom order respected
+  ---
+  duration_ms: 0.226707
+  type: 'test'
+  ...
+# Subtest: balance transfer: worth it vs not
+ok 37 - balance transfer: worth it vs not
+  ---
+  duration_ms: 0.540267
+  type: 'test'
+  ...
+# Subtest: utilization: dollars to reach 30%, no score promise
+ok 38 - utilization: dollars to reach 30%, no score promise
+  ---
+  duration_ms: 0.251664
+  type: 'test'
+  ...
+# Subtest: payday impact moves the debt-free date
+ok 39 - payday impact moves the debt-free date
+  ---
+  duration_ms: 0.410544
+  type: 'test'
+  ...
+# Subtest: statements reconcile to the penny
+ok 40 - statements reconcile to the penny
+  ---
+  duration_ms: 3.694118
+  type: 'test'
+  ...
+# Subtest: avalanche never costs more interest than snowball
+ok 41 - avalanche never costs more interest than snowball
+  ---
+  duration_ms: 0.618577
+  type: 'test'
+  ...
+# Subtest: payoff infeasible when budget below minimums
+ok 42 - payoff infeasible when budget below minimums
+  ---
+  duration_ms: 1.1103
+  type: 'test'
+  ...
+# Subtest: single debt interest matches closed form roughly
+ok 43 - single debt interest matches closed form roughly
+  ---
+  duration_ms: 0.209035
+  type: 'test'
+  ...
+# Subtest: minimums-only on interest-exceeding payment stalls (never pretends)
+ok 44 - minimums-only on interest-exceeding payment stalls (never pretends)
+  ---
+  duration_ms: 0.467716
+  type: 'test'
+  ...
+# Subtest: pivot: $2,000 income vs $2,500 obligations
+ok 45 - pivot: $2,000 income vs $2,500 obligations
+  ---
+  duration_ms: 0.152773
+  type: 'test'
+  ...
+# Subtest: cash flow shortfall
+ok 46 - cash flow shortfall
+  ---
+  duration_ms: 0.188592
+  type: 'test'
+  ...
+# Subtest: paycheck allocation never exceeds the check and flags unfunded bills
+ok 47 - paycheck allocation never exceeds the check and flags unfunded bills
+  ---
+  duration_ms: 6.177965
+  type: 'test'
+  ...
+# Subtest: emergency fund milestones
+ok 48 - emergency fund milestones
+  ---
+  duration_ms: 0.367289
+  type: 'test'
+  ...
+# Subtest: utilization maxed band
+ok 49 - utilization maxed band
+  ---
+  duration_ms: 0.296739
+  type: 'test'
+  ...
+# Subtest: roadmap: overdrawn => stabilize
+ok 50 - roadmap: overdrawn => stabilize
+  ---
+  duration_ms: 0.139725
+  type: 'test'
+  ...
+# Subtest: profile completeness counts provenance
+ok 51 - profile completeness counts provenance
+  ---
+  duration_ms: 0.177216
+  type: 'test'
+  ...
+# Subtest: income profile & recurring detection on real data
+ok 52 - income profile & recurring detection on real data
+  ---
+  duration_ms: 4.619855
+  type: 'test'
+  ...
+# Subtest: side income effective hourly
+ok 53 - side income effective hourly
+  ---
+  duration_ms: 0.135973
+  type: 'test'
+  ...
+# Subtest: card statement fields extracted with evidence
+ok 54 - card statement fields extracted with evidence
+  ---
+  duration_ms: 2.82855
+  type: 'test'
+  ...
+# Subtest: missing fields are reported, never invented
+ok 55 - missing fields are reported, never invented
+  ---
+  duration_ms: 0.739587
+  type: 'test'
+  ...
+# Subtest: paystub net pay, date and frequency guess
+ok 56 - paystub net pay, date and frequency guess
+  ---
+  duration_ms: 0.961253
+  type: 'test'
+  ...
+# Subtest: LLM output is dropped if the number is not in the document (anti-hallucination)
+ok 57 - LLM output is dropped if the number is not in the document (anti-hallucination)
+  ---
+  duration_ms: 1.682033
+  type: 'test'
+  ...
+# Subtest: unknown document is not guessed
+ok 58 - unknown document is not guessed
+  ---
+  duration_ms: 0.644312
+  type: 'test'
+  ...
+# (node:19123) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: signup with just a name + avatar; profile picker lists people (no emails, no money)
+ok 59 - signup with just a name + avatar; profile picker lists people (no emails, no money)
+  ---
+  duration_ms: 239.66846
+  type: 'test'
+  ...
+# Subtest: real actions earn XP once; quests and weather come back
+ok 60 - real actions earn XP once; quests and weather come back
+  ---
+  duration_ms: 76.017334
+  type: 'test'
+  ...
+# Subtest: debt boss: paying a debt off defeats it, grants keys and unlocks the crown
+ok 61 - debt boss: paying a debt off defeats it, grants keys and unlocks the crown
+  ---
+  duration_ms: 75.992764
+  type: 'test'
+  ...
+# Subtest: shop spends keys and never goes negative
+ok 62 - shop spends keys and never goes negative
+  ---
+  duration_ms: 81.481855
+  type: 'test'
+  ...
+# Subtest: life sim, capsules, budgets, CSV import
+ok 63 - life sim, capsules, budgets, CSV import
+  ---
+  duration_ms: 57.328152
+  type: 'test'
+  ...
+# Subtest: payroll keywords re-categorize deposits; AI key is never echoed back or exported
+ok 64 - payroll keywords re-categorize deposits; AI key is never echoed back or exported
+  ---
+  duration_ms: 21.025325
+  type: 'test'
+  ...
+# Subtest: export -> import round trip into a fresh account keeps money data and game progress
+ok 65 - export -> import round trip into a fresh account keeps money data and game progress
+  ---
+  duration_ms: 93.163143
+  type: 'test'
+  ...
+# Subtest: isolation: the other person sees none of it, and delete wipes game tables
+ok 66 - isolation: the other person sees none of it, and delete wipes game tables
+  ---
+  duration_ms: 3.905781
+  type: 'test'
+  ...
+# Subtest: sample data loads into an empty profile, refuses a full one, and clears
+ok 67 - sample data loads into an empty profile, refuses a full one, and clears
+  ---
+  duration_ms: 110.1754
+  type: 'test'
+  ...
+# Subtest: clearing sample data takes back the XP the sample earned (setup, bosses...) but keeps personal XP
+ok 68 - clearing sample data takes back the XP the sample earned (setup, bosses...) but keeps personal XP
+  ---
+  duration_ms: 101.349126
+  type: 'test'
+  ...
+# Subtest: levels: XP curve and titles
+ok 69 - levels: XP curve and titles
+  ---
+  duration_ms: 2.233134
+  type: 'test'
+  ...
+# Subtest: iso weeks
+ok 70 - iso weeks
+  ---
+  duration_ms: 0.40842
+  type: 'test'
+  ...
+# Subtest: streak: shields protect one missed week, current week never breaks it
+ok 71 - streak: shields protect one missed week, current week never breaks it
+  ---
+  duration_ms: 0.302961
+  type: 'test'
+  ...
+# Subtest: avatar: free items allowed, locked/unowned rejected, default is valid
+ok 72 - avatar: free items allowed, locked/unowned rejected, default is valid
+  ---
+  duration_ms: 0.397474
+  type: 'test'
+  ...
+# Subtest: shop: cannot buy locked, owned, free, or unaffordable items
+ok 73 - shop: cannot buy locked, owned, free, or unaffordable items
+  ---
+  duration_ms: 0.145359
+  type: 'test'
+  ...
+# Subtest: derived awards never reward borrowing; paydown awards are per $100
+ok 74 - derived awards never reward borrowing; paydown awards are per $100
+  ---
+  duration_ms: 0.306559
+  type: 'test'
+  ...
+# Subtest: bosses: HP from peak balance, attack = monthly interest, defeat at zero
+ok 75 - bosses: HP from peak balance, attack = monthly interest, defeat at zero
+  ---
+  duration_ms: 0.520317
+  type: 'test'
+  ...
+# Subtest: weather: shortfall -> storm, covered -> sunny with daily allowance, no plan -> fog
+ok 76 - weather: shortfall -> storm, covered -> sunny with daily allowance, no plan -> fog
+  ---
+  duration_ms: 17.187021
+  type: 'test'
+  ...
+# Subtest: MRI: null when unknown (never guessed), scores bounded, weakest area is the focus
+ok 77 - MRI: null when unknown (never guessed), scores bounded, weakest area is the focus
+  ---
+  duration_ms: 0.984294
+  type: 'test'
+  ...
+# Subtest: life simulator: job loss runway, baby shortfall and prep months, raise frees money
+ok 78 - life simulator: job loss runway, baby shortfall and prep months, raise frees money
+  ---
+  duration_ms: 1.314557
+  type: 'test'
+  ...
+# Subtest: quests reflect real gaps and complete from events
+ok 79 - quests reflect real gaps and complete from events
+  ---
+  duration_ms: 0.679648
+  type: 'test'
+  ...
+# Subtest: capsules open on their condition only
+ok 80 - capsules open on their condition only
+  ---
+  duration_ms: 0.266152
+  type: 'test'
+  ...
+# Subtest: CSV import: single amount, debit/credit columns, quoted commas, bad rows skipped
+ok 81 - CSV import: single amount, debit/credit columns, quoted commas, bad rows skipped
+  ---
+  duration_ms: 3.15471
+  type: 'test'
+  ...
+# Subtest: weather before the first planned paycheck warns about a short one
+ok 82 - weather before the first planned paycheck warns about a short one
+  ---
+  duration_ms: 0.350063
+  type: 'test'
+  ...
+# (node:19136) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: intelligence overview works on real statements and respects discovery answers
+ok 83 - intelligence overview works on real statements and respects discovery answers
+  ---
+  duration_ms: 206.703021
+  type: 'test'
+  ...
+# Subtest: descriptions are redacted, scenarios and letters work, new data is isolated and deleted
+ok 84 - descriptions are redacted, scenarios and letters work, new data is isolated and deleted
+  ---
+  duration_ms: 104.944998
+  type: 'test'
+  ...
+# Subtest: redaction masks long digit runs, keeps last 4
+ok 85 - redaction masks long digit runs, keeps last 4
+  ---
+  duration_ms: 1.008852
+  type: 'test'
+  ...
+# Subtest: emergency targets scale with stability and starter-first ordering
+ok 86 - emergency targets scale with stability and starter-first ordering
+  ---
+  duration_ms: 1.549657
+  type: 'test'
+  ...
+# Subtest: goals: nearest deadline funded first, never over-allocates
+ok 87 - goals: nearest deadline funded first, never over-allocates
+  ---
+  duration_ms: 7.584731
+  type: 'test'
+  ...
+# Subtest: scenarios: raise and extra debt reduce interest; infeasible handled; unknown type errors
+ok 88 - scenarios: raise and extra debt reduce interest; infeasible handled; unknown type errors
+  ---
+  duration_ms: 3.656708
+  type: 'test'
+  ...
+# Subtest: income streams: losing stream flagged, tax set-aside, overdue invoices
+ok 89 - income streams: losing stream flagged, tax set-aside, overdue invoices
+  ---
+  duration_ms: 0.575272
+  type: 'test'
+  ...
+# Subtest: pivot: cutting cannot close the gap
+ok 90 - pivot: cutting cannot close the gap
+  ---
+  duration_ms: 0.258556
+  type: 'test'
+  ...
+# Subtest: deadlines include bills, promos, and flag entrepreneurs taxes
+ok 91 - deadlines include bills, promos, and flag entrepreneurs taxes
+  ---
+  duration_ms: 0.580851
+  type: 'test'
+  ...
+# Subtest: negotiation finds phone/insurance, savings tracked
+ok 92 - negotiation finds phone/insurance, savings tracked
+  ---
+  duration_ms: 1.067225
+  type: 'test'
+  ...
+# Subtest: letters include FCRA cite and user fields; unknown errors
+ok 93 - letters include FCRA cite and user fields; unknown errors
+  ---
+  duration_ms: 0.387332
+  type: 'test'
+  ...
+# Subtest: spending patterns respect protected categories and admit what it cannot know
+ok 94 - spending patterns respect protected categories and admit what it cannot know
+  ---
+  duration_ms: 0.792195
+  type: 'test'
+  ...
+# Subtest: investing readiness blocks when high APR debt
+ok 95 - investing readiness blocks when high APR debt
+  ---
+  duration_ms: 0.217287
+  type: 'test'
+  ...
+# Subtest: weekly review detects category changes
+ok 96 - weekly review detects category changes
+  ---
+  duration_ms: 0.294751
+  type: 'test'
+  ...
+# Subtest: lessons are personalized with the user own numbers and ranked by relevance
+ok 97 - lessons are personalized with the user own numbers and ranked by relevance
+  ---
+  duration_ms: 18.671768
+  type: 'test'
+  ...
+# Subtest: different people get different lessons
+ok 98 - different people get different lessons
+  ---
+  duration_ms: 0.997256
+  type: 'test'
+  ...
+# Subtest: quiz: scoring by topic, supportive, level adapts, no wrong-answer shaming copy
+ok 99 - quiz: scoring by topic, supportive, level adapts, no wrong-answer shaming copy
+  ---
+  duration_ms: 1.341322
+  type: 'test'
+  ...
+# Subtest: coach: extra $200 follows the ladder (starter fund first), uses the user numbers
+ok 100 - coach: extra $200 follows the ladder (starter fund first), uses the user numbers
+  ---
+  duration_ms: 0.987443
+  type: 'test'
+  ...
+# Subtest: coach: extra money with starter fund done goes to high-APR debt
+ok 101 - coach: extra money with starter fund done goes to high-APR debt
+  ---
+  duration_ms: 0.263904
+  type: 'test'
+  ...
+# Subtest: coach: broke before payday cites real numbers; retirement asks for missing inputs; unknown gives help
+ok 102 - coach: broke before payday cites real numbers; retirement asks for missing inputs; unknown gives help
+  ---
+  duration_ms: 0.928084
+  type: 'test'
+  ...
+# (node:19158) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: T06 (\#1): a paycheck is never counted twice, and a balance typed ON payday needs your confirmation
+ok 103 - T06 (\#1): a paycheck is never counted twice, and a balance typed ON payday needs your confirmation
+  ---
+  duration_ms: 13.892873
+  type: 'test'
+  ...
+# Subtest: T07 + overdraft: cash already in accounts covers what the paycheck cannot; overdrafts stay negative
+ok 104 - T07 + overdraft: cash already in accounts covers what the paycheck cannot; overdrafts stay negative
+  ---
+  duration_ms: 1.282392
+  type: 'test'
+  ...
+# Subtest: T04 + T05: unanswered transfer legs and payments to a known card are not counted as spending
+ok 105 - T04 + T05: unanswered transfer legs and payments to a known card are not counted as spending
+  ---
+  duration_ms: 133.744912
+  type: 'test'
+  ...
+# Subtest: T27: merging two accounts says how many identical rows will be kept once before doing it
+ok 106 - T27: merging two accounts says how many identical rows will be kept once before doing it
+  ---
+  duration_ms: 64.347855
+  type: 'test'
+  ...
+# Subtest: T11: recording a payment adds interest since the balance date before subtracting it; never twice
+ok 107 - T11: recording a payment adds interest since the balance date before subtracting it; never twice
+  ---
+  duration_ms: 75.308008
+  type: 'test'
+  ...
+# Subtest: L06 + T14: no invented APR for balance transfers; numbers are validated; other people's rows are 404
+ok 108 - L06 + T14: no invented APR for balance transfers; numbers are validated; other people's rows are 404
+  ---
+  duration_ms: 78.743297
+  type: 'test'
+  ...
+# Subtest: E05 + T16 + T17: achievements need real progress; buckets cannot exceed savings; an old debt added later is not "debt went up"
+ok 109 - E05 + T16 + T17: achievements need real progress; buckets cannot exceed savings; an old debt added later is not "debt went up"
+  ---
+  duration_ms: 71.281913
+  type: 'test'
+  ...
+# Subtest: T25: a yearly bill is saved up from every paycheck instead of being reserved every month
+ok 110 - T25: a yearly bill is saved up from every paycheck instead of being reserved every month
+  ---
+  duration_ms: 0.702242
+  type: 'test'
+  ...
+# Subtest: coach: plan gap comes first, answers "which card first", says when it cannot help and when data is old
+ok 111 - coach: plan gap comes first, answers "which card first", says when it cannot help and when data is old
+  ---
+  duration_ms: 1.551944
+  type: 'test'
+  ...
+# Subtest: restore: a damaged backup changes nothing; AI features are switched off
+ok 112 - restore: a damaged backup changes nothing; AI features are switched off
+  ---
+  duration_ms: 42.867636
+  type: 'test'
+  ...
+# (node:19165) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: two profiles cannot share a name (case and spaces ignored); renaming into a taken name is refused
+ok 113 - two profiles cannot share a name (case and spaces ignored); renaming into a taken name is refused
+  ---
+  duration_ms: 181.823747
+  type: 'test'
+  ...
+# (node:19172) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: payday flow end to end
+ok 114 - payday flow end to end
+  ---
+  duration_ms: 130.804999
+  type: 'test'
+  ...
+# Subtest: debt engine API + approval links into payday plan
+ok 115 - debt engine API + approval links into payday plan
+  ---
+  duration_ms: 26.275995
+  type: 'test'
+  ...
+# Subtest: confirming payday payments lowers debt balances once (no double apply); onboarding + ics + report
+ok 116 - confirming payday payments lowers debt balances once (no double apply); onboarding + ics + report
+  ---
+  duration_ms: 28.220411
+  type: 'test'
+  ...
+# Subtest: extraction apply creates/updates a debt only after confirmation, validates input
+ok 117 - extraction apply creates/updates a debt only after confirmation, validates input
+  ---
+  duration_ms: 24.216478
+  type: 'test'
+  ...
+# Subtest: paydates for every frequency
+ok 118 - paydates for every frequency
+  ---
+  duration_ms: 3.719969
+  type: 'test'
+  ...
+# Subtest: never allocates more than the paycheck; every plan balances
+ok 119 - never allocates more than the paycheck; every plan balances
+  ---
+  duration_ms: 13.268442
+  type: 'test'
+  ...
+# Subtest: rent is saved across multiple paychecks and counted exactly once
+ok 120 - rent is saved across multiple paychecks and counted exactly once
+  ---
+  duration_ms: 1.112111
+  type: 'test'
+  ...
+# Subtest: bill that is also a debt is not counted twice
+ok 121 - bill that is also a debt is not counted twice
+  ---
+  duration_ms: 2.151671
+  type: 'test'
+  ...
+# Subtest: SHORTFALL: $2,000/mo income vs $2,500 obligations -> no surplus, no discretionary, flagged
+ok 122 - SHORTFALL: $2,000/mo income vs $2,500 obligations -> no surplus, no discretionary, flagged
+  ---
+  duration_ms: 0.677033
+  type: 'test'
+  ...
+# Subtest: lower paycheck than expected: essentials protected before extras
+ok 123 - lower paycheck than expected: essentials protected before extras
+  ---
+  duration_ms: 0.817843
+  type: 'test'
+  ...
+# Subtest: higher paycheck grows personal/emergency, never spends beyond check
+ok 124 - higher paycheck grows personal/emergency, never spends beyond check
+  ---
+  duration_ms: 0.447195
+  type: 'test'
+  ...
+# Subtest: extra debt targets highest APR with known APR only
+ok 125 - extra debt targets highest APR with known APR only
+  ---
+  duration_ms: 0.513805
+  type: 'test'
+  ...
+# Subtest: overrides cannot exceed paycheck; cutting a required item is reported
+ok 126 - overrides cannot exceed paycheck; cutting a required item is reported
+  ---
+  duration_ms: 1.193988
+  type: 'test'
+  ...
+# Subtest: plan vs actual and learning
+ok 127 - plan vs actual and learning
+  ---
+  duration_ms: 2.234828
+  type: 'test'
+  ...
+# Subtest: no paydate -> clear warning, no invented plan
+ok 128 - no paydate -> clear warning, no invented plan
+  ---
+  duration_ms: 0.233592
+  type: 'test'
+  ...
+# (node:19186) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 1 financially illiterate / empty profile: works, asks for data, beginner lessons, no crash
+ok 129 - 1 financially illiterate / empty profile: works, asks for data, beginner lessons, no crash
+  ---
+  duration_ms: 113.504774
+  type: 'test'
+  ...
+# Subtest: 2 paycheck to paycheck: gap named, no surplus invented, projections capped
+ok 130 - 2 paycheck to paycheck: gap named, no surplus invented, projections capped
+  ---
+  duration_ms: 109.256059
+  type: 'test'
+  ...
+# Subtest: 3 substantial high-APR debt: debt-first move and big projected interest
+ok 131 - 3 substantial high-APR debt: debt-first move and big projected interest
+  ---
+  duration_ms: 69.112712
+  type: 'test'
+  ...
+# Subtest: 4 inconsistent income: irregular stability raises emergency target
+ok 132 - 4 inconsistent income: irregular stability raises emergency target
+  ---
+  duration_ms: 122.973346
+  type: 'test'
+  ...
+# Subtest: 5 no emergency savings: starter fund is the move, lesson ranked first
+ok 133 - 5 no emergency savings: starter fund is the move, lesson ranked first
+  ---
+  duration_ms: 54.961053
+  type: 'test'
+  ...
+# Subtest: 6 available surplus: recommended scenario allocates real surplus and beats continuing
+ok 134 - 6 available surplus: recommended scenario allocates real surplus and beats continuing
+  ---
+  duration_ms: 61.130956
+  type: 'test'
+  ...
+# Subtest: 7 employer retirement: unused match found, not recommended when essentials uncovered
+ok 135 - 7 employer retirement: unused match found, not recommended when essentials uncovered
+  ---
+  duration_ms: 108.408821
+  type: 'test'
+  ...
+# Subtest: 8 multiple income sources: side income tracked, tax lesson surfaced, profitable-month badge
+ok 136 - 8 multiple income sources: side income tracked, tax lesson surfaced, profitable-month badge
+  ---
+  duration_ms: 51.319342
+  type: 'test'
+  ...
+# Subtest: 9 competing goals: nearest deadline funded first, never over-allocated; virtual contribution works
+ok 137 - 9 competing goals: nearest deadline funded first, never over-allocated; virtual contribution works
+  ---
+  duration_ms: 60.671353
+  type: 'test'
+  ...
+# Subtest: coach, quiz, challenge, briefing endpoints work end to end and quiz improvement is measured
+ok 138 - coach, quiz, challenge, briefing endpoints work end to end and quiz improvement is measured
+  ---
+  duration_ms: 83.270939
+  type: 'test'
+  ...
+# (node:19187) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: \#1: a balance typed on payday asks whether it holds the paycheck; the answer changes the plan
+ok 139 - \#1: a balance typed on payday asks whether it holds the paycheck; the answer changes the plan
+  ---
+  duration_ms: 159.162895
+  type: 'test'
+  ...
+# Subtest: \#4: unresolved money movement is held apart from spending, with a lower and an upper bound; cash comes from the accounts
+ok 140 - \#4: unresolved money movement is held apart from spending, with a lower and an upper bound; cash comes from the accounts
+  ---
+  duration_ms: 74.192097
+  type: 'test'
+  ...
+# Subtest: extra: profile numbers, dates and schedules are validated
+ok 141 - extra: profile numbers, dates and schedules are validated
+  ---
+  duration_ms: 49.704777
+  type: 'test'
+  ...
+# Subtest: \#5 (T05): card purchase is spending once; the checking payment is a transfer to the debt; liability and net worth follow the statements
+ok 142 - \#5 (T05): card purchase is spending once; the checking payment is a transfer to the debt; liability and net worth follow the statements
+  ---
+  duration_ms: 89.6268
+  type: 'test'
+  ...
+# Subtest: \#6 (T27): merging keeps both genuine identical purchases, keeps a record, and can be undone exactly
+ok 143 - \#6 (T27): merging keeps both genuine identical purchases, keeps a record, and can be undone exactly
+  ---
+  duration_ms: 70.640472
+  type: 'test'
+  ...
+# Subtest: \#7 (T11/T12): payment interest follows the debt's own method; unknown method adds nothing and says so
+ok 144 - \#7 (T11/T12): payment interest follows the debt's own method; unknown method adds nothing and says so
+  ---
+  duration_ms: 67.056021
+  type: 'test'
+  ...
+# Subtest: \#9: deferred interest is charged in full when a balance remains at the end of the promotion, or the comparison is blocked
+ok 145 - \#9: deferred interest is charged in full when a balance remains at the end of the promotion, or the comparison is blocked
+  ---
+  duration_ms: 0.889813
+  type: 'test'
+  ...
+# Subtest: \#11: one safety policy - deficits block optional advice, stale data blocks statement-based dollar answers, unknown income is said
+ok 146 - \#11: one safety policy - deficits block optional advice, stale data blocks statement-based dollar answers, unknown income is said
+  ---
+  duration_ms: 3.977216
+  type: 'test'
+  ...
+# Subtest: \#11: the next best move covers the next paycheck shortfall before anything optional
+ok 147 - \#11: the next best move covers the next paycheck shortfall before anything optional
+  ---
+  duration_ms: 0.703206
+  type: 'test'
+  ...
+# Subtest: \#12: achievements say whether they come from statements or from numbers you typed; deleting records earns nothing
+ok 148 - \#12: achievements say whether they come from statements or from numbers you typed; deleting records earns nothing
+  ---
+  duration_ms: 55.573794
+  type: 'test'
+  ...
+# Subtest: \#13: a bucket linked to a savings account cannot exceed that account; when money leaves, you are asked which bucket it came from
+ok 149 - \#13: a bucket linked to a savings account cannot exceed that account; when money leaves, you are asked which bucket it came from
+  ---
+  duration_ms: 115.768765
+  type: 'test'
+  ...
+# Subtest: \#14: the original starting point is kept; later-discovered debt is an auditable adjustment; a reset keeps history
+ok 150 - \#14: the original starting point is kept; later-discovered debt is an auditable adjustment; a reset keeps history
+  ---
+  duration_ms: 74.985423
+  type: 'test'
+  ...
+# Subtest: \#15: weekly, every-2-weeks, twice-a-month, monthly, quarterly, yearly and one-time bills; set-asides are separate from bills due
+ok 151 - \#15: weekly, every-2-weeks, twice-a-month, monthly, quarterly, yearly and one-time bills; set-asides are separate from bills due
+  ---
+  duration_ms: 2.408886
+  type: 'test'
+  ...
+# Subtest: \#15: the bill API validates schedules
+ok 152 - \#15: the bill API validates schedules
+  ---
+  duration_ms: 56.581287
+  type: 'test'
+  ...
+# Subtest: \#16 (T18): approved plan versions, item states, past-due carried forward, bank rows matched once
+ok 153 - \#16 (T18): approved plan versions, item states, past-due carried forward, bank rows matched once
+  ---
+  duration_ms: 108.069876
+  type: 'test'
+  ...
+# Subtest: \#5: fees, interest, refunds and cash advances are kept apart; a card statement with no matching debt creates one from what it shows
+ok 154 - \#5: fees, interest, refunds and cash advances are kept apart; a card statement with no matching debt creates one from what it shows
+  ---
+  duration_ms: 48.991021
+  type: 'test'
+  ...
+# Subtest: extra: pending rows in a CSV export are left out and counted, so a later posted copy is not doubled
+ok 155 - extra: pending rows in a CSV export are left out and counted, so a later posted copy is not doubled
+  ---
+  duration_ms: 38.395669
+  type: 'test'
+  ...
+# Subtest: extra: a profile holding sample data refuses real statements by every route
+ok 156 - extra: a profile holding sample data refuses real statements by every route
+  ---
+  duration_ms: 89.659789
+  type: 'test'
+  ...
+# Subtest: extra: stored original files can be deleted one at a time or all at once; the saved transactions stay
+ok 157 - extra: stored original files can be deleted one at a time or all at once; the saved transactions stay
+  ---
+  duration_ms: 88.216892
+  type: 'test'
+  ...
+# Subtest: extra: a debit card marked "same account as" checking files its rows under checking
+ok 158 - extra: a debit card marked "same account as" checking files its rows under checking
+  ---
+  duration_ms: 51.488014
+  type: 'test'
+  ...
+# Subtest: extra: a backup from a newer version is refused and nothing changes
+ok 159 - extra: a backup from a newer version is refused and nothing changes
+  ---
+  duration_ms: 46.488036
+  type: 'test'
+  ...
+# Subtest: extra: an AI request that hangs is cut off with a plain message; a burst is rate limited
+ok 160 - extra: an AI request that hangs is cut off with a plain message; a burst is rate limited
+  ---
+  duration_ms: 51.285123
+  type: 'test'
+  ...
+# Subtest: extra: the unencrypted computer (server) version refuses to start unless explicitly allowed
+ok 161 - extra: the unencrypted computer (server) version refuses to start unless explicitly allowed
+  ---
+  duration_ms: 65.189451
+  type: 'test'
+  ...
+# Subtest: extra (B14): the payday headline states everything left after bills, essentials and minimums, not just extra debt + buffer
+ok 162 - extra (B14): the payday headline states everything left after bills, essentials and minimums, not just extra debt + buffer
+  ---
+  duration_ms: 65.547145
+  type: 'test'
+  ...
+# Subtest: extra: a backup made before accounts existed (version 2, no account columns) restores, and every row gets an account
+ok 163 - extra: a backup made before accounts existed (version 2, no account columns) restores, and every row gets an account
+  ---
+  duration_ms: 82.927986
+  type: 'test'
+  ...
+# Subtest: P3 \#27: a request over 25 MB gets a plain "too large" answer instead of a dropped connection; unreadable JSON is a 400
+ok 164 - P3 \#27: a request over 25 MB gets a plain "too large" answer instead of a dropped connection; unreadable JSON is a 400
+  ---
+  duration_ms: 216.821003
+  type: 'test'
+  ...
+# Subtest: \#18: a damaged backup is refused whole - nothing is replaced
+ok 165 - \#18: a damaged backup is refused whole - nothing is replaced
+  ---
+  duration_ms: 74.314537
+  type: 'test'
+  ...
+# Subtest: P3 \#25: a new person with no deposits is asked for income, not told it was estimated from deposits
+ok 166 - P3 \#25: a new person with no deposits is asked for income, not told it was estimated from deposits
+  ---
+  duration_ms: 47.779904
+  type: 'test'
+  ...
+# Subtest: P3 \#26: restoring a backup never creates two profiles with the same name
+ok 167 - P3 \#26: restoring a backup never creates two profiles with the same name
+  ---
+  duration_ms: 92.559349
+  type: 'test'
+  ...
+# Subtest: rollback safety: data is stamped with its schema version, and data from a newer version is refused, not misread
+ok 168 - rollback safety: data is stamped with its schema version, and data from a newer version is refused, not misread
+  ---
+  duration_ms: 28.455097
+  type: 'test'
+  ...
+# Subtest: rollback safety: backups carry a marker that older builds refuse; this build restores both old and new markers
+ok 169 - rollback safety: backups carry a marker that older builds refuse; this build restores both old and new markers
+  ---
+  duration_ms: 129.059574
+  type: 'test'
+  ...
+# (node:19199) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: P1-02: money splits conserve every cent; 12,000 random paycheck plans add up exactly
+ok 170 - P1-02: money splits conserve every cent; 12,000 random paycheck plans add up exactly
+  ---
+  duration_ms: 506.073173
+  type: 'test'
+  ...
+# Subtest: P1-04/P1-05: forecast keeps obligations dated; safe-to-spend is the lowest point above the cushion; uncertain income never counts
+ok 171 - P1-04/P1-05: forecast keeps obligations dated; safe-to-spend is the lowest point above the cushion; uncertain income never counts
+  ---
+  duration_ms: 0.992103
+  type: 'test'
+  ...
+# Subtest: P1-05: the plan's fixture - $75 safe to spend vs a $120 purchase is $45 over
+ok 172 - P1-05: the plan's fixture - $75 safe to spend vs a $120 purchase is $45 over
+  ---
+  duration_ms: 0.60496
+  type: 'test'
+  ...
+# Subtest: P1-12 gate: missing or stale balances make answers conditional or blocked, never confident
+ok 173 - P1-12 gate: missing or stale balances make answers conditional or blocked, never confident
+  ---
+  duration_ms: 0.371584
+  type: 'test'
+  ...
+# Subtest: P1-07: triage pays housing, utilities, food and minimums first; every unpaid item says what happens and what to do
+ok 174 - P1-07: triage pays housing, utilities, food and minimums first; every unpaid item says what happens and what to do
+  ---
+  duration_ms: 0.670467
+  type: 'test'
+  ...
+# Subtest: P1-04/05 API: forecast from typed balances, bills and the pay schedule; same-day typed balance does not add the paycheck twice
+ok 175 - P1-04/05 API: forecast from typed balances, bills and the pay schedule; same-day typed balance does not add the paycheck twice
+  ---
+  duration_ms: 187.371432
+  type: 'test'
+  ...
+# Subtest: P1-01: the snapshot ID changes when the data changes and stays the same otherwise
+ok 176 - P1-01: the snapshot ID changes when the data changes and stays the same otherwise
+  ---
+  duration_ms: 54.025105
+  type: 'test'
+  ...
+# Subtest: P1-08 API: card and BNPL affordability use the real card limit and installment dates; the cooling-off list re-checks later
+ok 177 - P1-08 API: card and BNPL affordability use the real card limit and installment dates; the cooling-off list re-checks later
+  ---
+  duration_ms: 72.147949
+  type: 'test'
+  ...
+# Subtest: P1-07 API: recovery mode orders what is due and plans the overdraft exit; budget restarts from the last 30 days
+ok 178 - P1-07 API: recovery mode orders what is due and plans the overdraft exit; budget restarts from the last 30 days
+  ---
+  duration_ms: 50.179836
+  type: 'test'
+  ...
+# Subtest: P1-06: a cash purchase typed by hand counts now and is replaced (not doubled) when the statement row arrives
+ok 179 - P1-06: a cash purchase typed by hand counts now and is replaced (not doubled) when the statement row arrives
+  ---
+  duration_ms: 56.270328
+  type: 'test'
+  ...
+# Subtest: P1-14: pending CSV rows become holds that lower safe-to-spend, and disappear when the posted row arrives
+ok 180 - P1-14: pending CSV rows become holds that lower safe-to-spend, and disappear when the posted row arrives
+  ---
+  duration_ms: 61.524393
+  type: 'test'
+  ...
+# Subtest: P1-15: two bank payments settle one plan item exactly once
+ok 181 - P1-15: two bank payments settle one plan item exactly once
+  ---
+  duration_ms: 67.881581
+  type: 'test'
+  ...
+# Subtest: P1-16: a payment applied without a known interest method marks the balance an incomplete estimate until fixed
+ok 182 - P1-16: a payment applied without a known interest method marks the balance an incomplete estimate until fixed
+  ---
+  duration_ms: 78.04482
+  type: 'test'
+  ...
+# Subtest: P1-03 (R-07): a payment to a card or loan the app does not know about is financing, not spending
+ok 183 - P1-03 (R-07): a payment to a card or loan the app does not know about is financing, not spending
+  ---
+  duration_ms: 46.462608
+  type: 'test'
+  ...
+# Subtest: P1-17: verified and self-reported progress are listed apart
+ok 184 - P1-17: verified and self-reported progress are listed apart
+  ---
+  duration_ms: 38.893049
+  type: 'test'
+  ...
+# Subtest: P1-10: each document type is recognized from its own wording, and routed (import / review / reader in Phase 2)
+ok 185 - P1-10: each document type is recognized from its own wording, and routed (import / review / reader in Phase 2)
+  ---
+  duration_ms: 2.440496
+  type: 'test'
+  ...
+# Subtest: P1-13: the 18 analyses report only with enough history; below it they say so
+ok 186 - P1-13: the 18 analyses report only with enough history; below it they say so
+  ---
+  duration_ms: 4.188298
+  type: 'test'
+  ...
+# Subtest: P1-12 API: data confidence, the recommended-documents checklist and completeness with its formula
+ok 187 - P1-12 API: data confidence, the recommended-documents checklist and completeness with its formula
+  ---
+  duration_ms: 52.259167
+  type: 'test'
+  ...
+# Subtest: P1-11: an older card statement never overwrites newer values you typed - it asks; choosing the statement applies it
+ok 188 - P1-11: an older card statement never overwrites newer values you typed - it asks; choosing the statement applies it
+  ---
+  duration_ms: 50.293755
+  type: 'test'
+  ...
+# Subtest: T09 (audit scenario, exact): cash 1250, bills 650, rent reserve 250, essentials 175, buffer 100 -> safe 75; a 120 purchase is 45 over; a stale balance warns
+ok 189 - T09 (audit scenario, exact): cash 1250, bills 650, rent reserve 250, essentials 175, buffer 100 -> safe 75; a 120 purchase is 45 over; a stale balance warns
+  ---
+  duration_ms: 0.356326
+  type: 'test'
+  ...
+# Subtest: your private statements reconcile (skipped when none are present)
+ok 190 - your private statements reconcile (skipped when none are present)
+  ---
+  duration_ms: 4.400803
+  type: 'test'
+  ...
+# Subtest: style A: sections decide direction, years cross Dec->Jan, continuation lines kept, reconciles
+ok 191 - style A: sections decide direction, years cross Dec->Jan, continuation lines kept, reconciles
+  ---
+  duration_ms: 6.893855
+  type: 'test'
+  ...
+# Subtest: style B: column headings place deposits vs withdrawals; running balance confirms
+ok 192 - style B: column headings place deposits vs withdrawals; running balance confirms
+  ---
+  duration_ms: 1.566566
+  type: 'test'
+  ...
+# Subtest: style C: explicit signs and parentheses, ISO dates
+ok 193 - style C: explicit signs and parentheses, ISO dates
+  ---
+  duration_ms: 0.54889
+  type: 'test'
+  ...
+# Subtest: style D: month names + DR/CR, no balances -> honest "could not double-check"
+ok 194 - style D: month names + DR/CR, no balances -> honest "could not double-check"
+  ---
+  duration_ms: 0.443963
+  type: 'test'
+  ...
+# Subtest: a wrong reading is reported, not hidden
+ok 195 - a wrong reading is reported, not hidden
+  ---
+  duration_ms: 0.3645
+  type: 'test'
+  ...
+# Subtest: Chime statements still use the exact Chime parser
+ok 196 - Chime statements still use the exact Chime parser
+  ---
+  duration_ms: 0.486251
+  type: 'test'
+  ...
+# Subtest: CSV: header below account info, month-name and d-Mon-yy dates, CR/DR, flip for card exports, manual map
+ok 197 - CSV: header below account info, month-name and d-Mon-yy dates, CR/DR, flip for card exports, manual map
+  ---
+  duration_ms: 1.963869
+  type: 'test'
+  ...
+# Subtest: more extra to high-APR debt: earlier debt-free date, less interest, deterministic
+ok 198 - more extra to high-APR debt: earlier debt-free date, less interest, deterministic
+  ---
+  duration_ms: 5.15295
+  type: 'test'
+  ...
+# Subtest: NEVER allocates more than available: asks beyond surplus get capped and disclosed
+ok 199 - NEVER allocates more than available: asks beyond surplus get capped and disclosed
+  ---
+  duration_ms: 13.389461
+  type: 'test'
+  ...
+# Subtest: deficit is reported as a funding gap, not hidden
+ok 200 - deficit is reported as a funding gap, not hidden
+  ---
+  duration_ms: 0.595663
+  type: 'test'
+  ...
+# Subtest: horizon rows cover 30d..10y and debt falls monotonically
+ok 201 - horizon rows cover 30d..10y and debt falls monotonically
+  ---
+  duration_ms: 0.328967
+  type: 'test'
+  ...
+# Subtest: savings grow and freed payments roll into savings after payoff
+ok 202 - savings grow and freed payments roll into savings after payoff
+  ---
+  duration_ms: 0.188175
+  type: 'test'
+  ...
+# Subtest: three scenarios: recommended is at least as good as continuing
+ok 203 - three scenarios: recommended is at least as good as continuing
+  ---
+  duration_ms: 1.090814
+  type: 'test'
+  ...
+# Subtest: recommend: no surplus => no allocation; starter fund first when savings low
+ok 204 - recommend: no surplus => no allocation; starter fund first when savings low
+  ---
+  duration_ms: 0.187211
+  type: 'test'
+  ...
+# Subtest: next move ladder: gap > missing data > starter fund > high APR > match > emergency
+ok 205 - next move ladder: gap > missing data > starter fund > high APR > match > emergency
+  ---
+  duration_ms: 0.610253
+  type: 'test'
+  ...
+# Subtest: retirement: unused match, vesting, no raise when essentials uncovered
+ok 206 - retirement: unused match, vesting, no raise when essentials uncovered
+  ---
+  duration_ms: 0.594848
+  type: 'test'
+  ...
+# Subtest: savings comparison: fees, minimums, insurance flagged; sorted by earnings
+ok 207 - savings comparison: fees, minimums, insurance flagged; sorted by earnings
+  ---
+  duration_ms: 0.535673
+  type: 'test'
+  ...
+# Subtest: achievements reward saving/progress only; challenges measure real change
+ok 208 - achievements reward saving/progress only; challenges measure real change
+  ---
+  duration_ms: 0.492836
+  type: 'test'
+  ...
+# Subtest: success metrics compare baseline to now
+ok 209 - success metrics compare baseline to now
+  ---
+  duration_ms: 0.238229
+  type: 'test'
+  ...
+# (node:19228) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: add a month: preview saves nothing, flags duplicates, commit adds only what you keep
+ok 210 - add a month: preview saves nothing, flags duplicates, commit adds only what you keep
+  ---
+  duration_ms: 128.306679
+  type: 'test'
+  ...
+# Subtest: a card statement with rows previews as card transactions (a liability ledger) and still offers its APR/minimum for review
+ok 211 - a card statement with rows previews as card transactions (a liability ledger) and still offers its APR/minimum for review
+  ---
+  duration_ms: 13.61909
+  type: 'test'
+  ...
+# Subtest: CSV preview reports its columns and accepts a manual column map
+ok 212 - CSV preview reports its columns and accepts a manual column map
+  ---
+  duration_ms: 9.238158
+  type: 'test'
+  ...
+# Subtest: categories: remembered rule from a single edit, rename, and merge (with budgets following)
+ok 213 - categories: remembered rule from a single edit, rename, and merge (with budgets following)
+  ---
+  duration_ms: 66.128361
+  type: 'test'
+  ...
+# Subtest: subscriptions: Cancel removes the charge from the plan and sends the savings to a job on payday
+ok 214 - subscriptions: Cancel removes the charge from the plan and sends the savings to a job on payday
+  ---
+  duration_ms: 84.242093
+  type: 'test'
+  ...
+# Subtest: giving: off the top or after bills, as a percent of each paycheck
+ok 215 - giving: off the top or after bills, as a percent of each paycheck
+  ---
+  duration_ms: 33.209603
+  type: 'test'
+  ...
+# Subtest: budgets warn in yellow at 80% and red when over; trends flag spikes with the biggest charge
+ok 216 - budgets warn in yellow at 80% and red when over; trends flag spikes with the biggest charge
+  ---
+  duration_ms: 29.701648
+  type: 'test'
+  ...
+# Subtest: export -> import keeps rules, aliases and subscription decisions
+ok 217 - export -> import keeps rules, aliases and subscription decisions
+  ---
+  duration_ms: 61.838966
+  type: 'test'
+  ...
+# Subtest: average-based budgets stay quiet unless clearly over; your own budgets warn at 80%
+ok 218 - average-based budgets stay quiet unless clearly over; your own budgets warn at 80%
+  ---
+  duration_ms: 3.445803
+  type: 'test'
+  ...
+1..218
+# tests 218
+# suites 0
+# pass 218
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3688.011062

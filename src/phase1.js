@@ -138,7 +138,42 @@ function makePhase1(x) {
   }
   const conflictText = c => `${c.label ? c.label + ': ' : ''}${c.doc_source || 'a document'} dated ${c.doc_as_of} says the ${FIELD_LABEL[c.field] || c.field} is ${c.doc_value}, but ${c.current_source || 'you'} said ${c.current_value} on ${c.current_as_of}. Which is right?`;
 
+  // P1-09: one prioritized list of what needs attention, each item with its evidence and where to act
+  function actions(uid) {
+    const r = run(uid, 30); const { fc, inp } = r; const out = []; const tdy = inp.today; const soon = F.addDays(tdy, 14);
+    if (r.gate.level !== 'ok') out.push({ rank: 1, kind: 'data', title: r.gate.level === 'blocked' ? 'Add a current balance' : 'Update your balances', detail: r.gate.notes.join(' '), go: 'accts' });
+    if (fc.firstShortage) out.push({ rank: 0, kind: 'shortage', title: `${fc.firstShortage.account} runs short on ${fc.firstShortage.date}`, detail: `${F.money(fc.firstShortage.amount)} short because of ${fc.firstShortage.cause}. See the recovery steps.`, due: fc.firstShortage.date, go: 'recovery' });
+    for (const e of fc.events.filter(e => e.amount < 0 && ['bill', 'min', 'arrears'].includes(e.kind) && e.date <= soon)) {
+      const after = (fc.series[e.accountId] || []).find(p => p.date === e.date && p.event === e.name); const covered = after ? after.balance >= 0 : null;
+      out.push({ rank: e.kind === 'arrears' ? 0 : covered === false ? 1 : 2, kind: e.kind, title: `${e.name} ${F.money(-e.amount)} due ${e.date}`, detail: covered === false ? 'Not covered by the balance projected for that day.' : covered ? 'Covered by your projected balance.' : '', due: e.date, go: 'payday' }); }
+    const q = db.prepare("SELECT count(*) n FROM conflicts WHERE user_id=? AND status='open'").get(uid).n; if (q) out.push({ rank: 2, kind: 'conflict', title: `${q} document${q === 1 ? ' disagrees' : 's disagree'} with what you entered`, detail: 'Choose which number is right.', go: 'intake' });
+    for (const d of db.prepare('SELECT * FROM deadlines WHERE user_id=? AND date BETWEEN ? AND ? ORDER BY date').all(uid, tdy, F.addDays(tdy, 30))) out.push({ rank: 3, kind: 'deadline', title: `${d.name} on ${d.date}`, detail: d.kind || '', due: d.date, go: 'insights' });
+    for (const w of db.prepare("SELECT * FROM wishlist WHERE user_id=? AND status='waiting' AND decide_after<=?").all(uid, tdy)) out.push({ rank: 4, kind: 'wishlist', title: `Decide on ${w.name} (${F.money(w.amount)})`, detail: 'Your waiting period is over - check it against your plan.', go: 'afford' });
+    for (const h of db.prepare('SELECT * FROM holds WHERE user_id=?').all(uid)) out.push({ rank: 4, kind: 'hold', title: `Pending: ${h.description} ${F.money(Math.abs(h.amount))}`, detail: 'Counted against your cash until it posts.', go: 'cash' });
+    return out.sort((a, b) => a.rank - b.rank || String(a.due || '9').localeCompare(String(b.due || '9')));
+  }
+  // P1-18: where each paycheck goes (by group), and the budget / set-aside sheets as CSV
+  const GROUP = { bill: 'Bills', sinking: 'Set-asides for yearly and one-time bills', arrears: 'Past due', min: 'Debt minimums', extra_debt: 'Extra toward debt', essential: 'Essentials (groceries, gas...)', emergency: 'Emergency fund', goal: 'Goals', giving: 'Giving', sub_savings: 'Subscription savings', buffer: 'Cash buffer', personal: 'Personal spending' };
+  function moneyFlow(uid) {
+    const pd = paydayBuild(uid, 6); const pl = (pd.plans || []).find(p => p.payDate >= todayStr()) || (pd.plans || [])[0]; if (!pl) return { plan: null, missing: pd.missing || [] };
+    const g = {}; for (const l of pl.lines.filter(l => l.amount > 0)) { const k = GROUP[l.kind] || 'Other'; g[k] = F.D(F.C(g[k] || 0) + F.C(l.amount)); }
+    const groups = Object.entries(g).map(([name, amount]) => ({ name, amount, pct: pl.income ? Math.round((amount / pl.income) * 1000) / 10 : 0 })).sort((a, b) => b.amount - a.amount);
+    if (pl.unallocated > 0.005) groups.push({ name: 'Not assigned yet', amount: pl.unallocated, pct: Math.round((pl.unallocated / pl.income) * 1000) / 10 });
+    return { payDate: pl.payDate, income: pl.income, groups, total: F.D(groups.reduce((s, x) => s + F.C(x.amount), 0)), status: pl.status };
+  }
+  function budgetCsv(uid) {
+    const pd = paydayBuild(uid, 6); const esc = v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    const rows = [['Paycheck date', 'Group', 'Line', 'Amount', 'Due date']];
+    for (const pl of pd.plans || []) { for (const l of pl.lines.filter(l => l.amount > 0)) rows.push([pl.payDate, GROUP[l.kind] || l.kind, l.name, l.amount.toFixed(2), l.due || '']); rows.push([pl.payDate, 'Total', 'Take-home', pl.income.toFixed(2), '']); }
+    const sink = {}; for (const pl of pd.plans || []) for (const l of pl.lines.filter(l => l.kind === 'sinking')) (sink[l.bill || l.name] = sink[l.bill || l.name] || []).push([pl.payDate, l.amount, l.due]);
+    rows.push([], ['Set-aside sheet', 'Paycheck date', 'Amount', 'For bill due']); for (const [name, xs] of Object.entries(sink)) { let tot = 0; for (const [d, a, due] of xs) { tot += F.C(a); rows.push([name, d, a.toFixed(2), due || '']); } rows.push([name, 'Total set aside in these paychecks', F.D(tot).toFixed(2), '']); }
+    return rows.map(r => r.map(esc).join(',')).join('\n') + '\n';
+  }
+
   async function handle(uid, p, m, url, req, res) {
+    if (p === '/api/actions' && m === 'GET') return json(res, 200, { snapshotId: snapshotId(uid), actions: actions(uid) });
+    if (p === '/api/moneyflow' && m === 'GET') return json(res, 200, moneyFlow(uid));
+    if (p === '/api/export/budget' && m === 'GET') return json(res, 200, { filename: `vault-budget-${todayStr()}.csv`, csv: budgetCsv(uid) });
     if (p === '/api/conflicts' && m === 'GET') return json(res, 200, db.prepare("SELECT * FROM conflicts WHERE user_id=? AND status='open' ORDER BY id").all(uid).map(c => ({ id: c.id, text: conflictText(c), field: c.field, current: c.current_value, document: c.doc_value })));
     { const cm = p.match(/^\/api\/conflicts\/(\d+)$/); if (cm && m === 'POST') { const c = db.prepare("SELECT * FROM conflicts WHERE id=? AND user_id=? AND status='open'").get(Number(cm[1]), uid); if (!c) return json(res, 404, { error: 'Not found.' }); const b = await body(req);
       if (!['document', 'keep'].includes(b.use)) return json(res, 400, { error: 'Choose the document or keep what you have.' });

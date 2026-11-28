@@ -49,6 +49,11 @@ const defs = parseCsv(fs.readFileSync(here('../phase0/DEFECT-TRACEABILITY.csv'),
 
 const rows = [...core.rules, ...core.decisions, ...core.existing, ...core.build, ...core.concerns, ...require('./data-guide'), ...require('./data-addon'), ...require('./data-dna'), ...ya, ...stages, ...ages, yaPos, ...aud, ...defs];
 
+// ---- derived status: a requirement implemented only by build items is DONE once every one of them is DONE ----
+{ const byId = Object.fromEntries(rows.map(r => [r.id, r]));
+  for (const r of rows) { if (r.id.match(/^P\d-/) || /^AUD-[ABCDELS]\d/.test(r.id) || !r.via || !['NOT BUILT', 'PARTIAL'].includes(r.status)) continue;
+    const refs = String(r.via).split(/,\s*/).filter(x => /^P\d-\d\d$/.test(x)); const all = String(r.via).split(/,\s*/).filter(Boolean);
+    if (refs.length && refs.length === all.length && refs.every(x => byId[x] && byId[x].status === 'DONE')) { r.status = 'DONE'; r.evidence = `built in ${refs.join(', ')} (${refs.map(x => byId[x].evidence.split(';')[0]).join(' | ')})`.slice(0, 600); } } }
 // ---- integrity: unique IDs; every reference resolves ----
 const ids = new Set(); for (const r of rows) { if (ids.has(r.id)) throw new Error('duplicate id ' + r.id); ids.add(r.id); }
 const bad = []; for (const r of rows) for (const ref of String(r.via || '').split(/,\s*/).filter(Boolean)) { const m = ref.match(/^(P\d-\d\d|RULE-\d\d|EX-\d\d|DEC-\d\d|FLI-[\d.]+|GD-[A-Z]+-\d+)/); if (m && !ids.has(m[1])) bad.push(`${r.id} -> ${ref}`); }

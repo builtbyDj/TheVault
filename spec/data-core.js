@@ -115,6 +115,32 @@ const build = [
   B('P6-12', 6, 'Freemium model', 'Free + premium tier (earlier: $12) without paywalling safety features.', 'none', '', '-', 'NEEDS OWNER/INFRA'),
 ];
 
+// Built and verified (evidence: tests and browser runs). A build item is DONE only when its whole detail is met;
+// limits that remain are moved to the build item that owns them.
+const DONE_EVIDENCE = {
+  'P1-01': 'phase1.test "P1-01 snapshot ID"; snapshotId on /api/state, /api/forecast, /api/actions',
+  'P1-02': 'phase1.test "P1-02": 12,000 random plans conserve every cent; splitCents',
+  'P1-03': 'phase1.test "P1-03 (R-07)": financingMonthlyAvg separate from categoryMonthlyAvg',
+  'P1-04': 'phase1.test forecast engine + API tests; browser p1-ui forecast screen. Moves Payday suggests between your own accounts are not added until you make them (a suggestion is not a transfer)',
+  'P1-05': 'phase1.test "$75 vs $120 = $45 over" (engine and API); uncertain income not counted; stale/missing balances conditional or blocked',
+  'P1-06': 'phase1.test "P1-06": manual entry replaced once by the statement row; browser p1-ui cash screen',
+  'P1-07': 'phase1.test triage + recovery API; overdraft exit; budget restart; browser p1-ui recovery screen',
+  'P1-08': 'phase1.test card/BNPL/cooling-off; browser p1-ui afford + wishlist',
+  'P1-09': '/api/actions + Home action center (browser p1-ui); budget vs actual (/api/budget, existing). The income center view moved to P2-12',
+  'P1-10': 'phase1.test classifier for 13 document types; docType in import preview; Add a month labels each file and flags Phase 2 readers',
+  'P1-11': 'phase1.test "P1-11" card statement conflict; payday-api paystub conflict; browser p1-ui conflict resolved',
+  'P1-12': 'phase1.test "P1-12 API": confidence levels, checklist, completeness formula; browser p1-ui assessment screen',
+  'P1-13': 'phase1.test "P1-13": 18 analyses gated at 1, 3 and 6 months',
+  'P1-14': 'phase1.test "P1-14": pending CSV rows become holds, lower safe-to-spend, cleared when posted',
+  'P1-15': 'phase1.test "P1-15": two bank rows settle one item once; re-import adds nothing; phase0 #16 still passes',
+  'P1-16': 'phase1.test "P1-16": incomplete flag set, shown, cleared by method/balance/statement',
+  'P1-17': 'phase1.test "P1-17": /api/progress/split',
+  'P1-18': 'browser p1-ui: money-flow screen and CSV download (paychecks + set-aside sheets)',
+  'P1-19': 'browser p1-ui: invoice added; balance-transfer screen asks for every missing term',
+};
+for (const b of build) if (DONE_EVIDENCE[b.id]) { b.status = 'DONE'; b.evidence = DONE_EVIDENCE[b.id]; }
+for (const b of build) if (b.id === 'P2-12') b.detail += ' Includes an Income Center screen (moved from P1-09).';
+
 const concerns = [
   ['OC-01', 'Loan payoff projections still use APR/12 for every debt', 'High', 'P2-01', 'Product-specific projections; block unsupported precision'],
   ['OC-02', 'Unknown interest methods can understate debt balances', 'High', 'P1-16', 'Label as incomplete estimates everywhere'],

@@ -211,3 +211,30 @@ test('P1-11: an older card statement never overwrites newer values you typed - i
   assert.equal((await call('/api/conflicts/' + c[0].id, 'POST', { use: 'document' }, t)).status, 200);
   d2 = (await call('/api/debts', 'GET', null, t)).json[0]; assert.equal(d2.apr, 24.99); assert.equal((await call('/api/conflicts', 'GET', null, t)).json.length, 0);
 });
+test('T09 (audit scenario, exact): cash 1250, bills 650, rent reserve 250, essentials 175, buffer 100 -> safe 75; a 120 purchase is 45 over; a stale balance warns', () => {
+  const acc = d => [{ id: 1, name: 'Checking', balance: 1250, balanceDate: d }];
+  const ev = [{ date: '2026-12-04', accountId: 1, amount: -650, kind: 'bill', name: 'Bills' }, { date: '2026-12-06', accountId: 1, amount: -250, kind: 'sinking', name: 'Rent reserve' }, { date: '2026-12-08', accountId: 1, amount: -175, kind: 'essential', name: 'Essentials' }];
+  const fc = F.project({ today: '2026-12-01', days: 14, accounts: acc('2026-12-01'), events: ev }); const safe = F.safeToSpend(fc, { reserve: 100, gate: F.dataGate(acc('2026-12-01'), '2026-12-01') });
+  assert.equal(safe.amount, 75); assert.equal(safe.status, 'ok'); assert.equal(F.afford({ fc, safe, amount: 120 }).over, 45);
+  const stale = F.safeToSpend(F.project({ today: '2026-12-01', days: 14, accounts: acc('2026-11-15'), events: ev }), { reserve: 100, gate: F.dataGate(acc('2026-11-15'), '2026-12-01') });
+  assert.equal(stale.status, 'conditional'); assert.match(stale.notes.join(' '), /16 days old/);
+});
+test('Phase 1 data round-trips through backup/restore (ids remapped) and is removed when the profile is deleted', async () => {
+  const t = await signup(); const a = await acct0(t); const ds = x => `${x.slice(5, 7)}/${x.slice(8, 10)}/${x.slice(0, 4)}`;
+  await call('/api/accounts/' + a.id, 'PUT', { name: 'Checking', balance: 900 }, t);
+  const csv = `Date,Description,Amount,Status\n${ds(day(-2))},Kroger,-40.00,Posted\n${ds(day(0))},Shell Oil,-30.00,Pending\n`;
+  const pv = (await call('/api/import/preview', 'POST', { name: 'h.csv', data: Buffer.from(csv).toString('base64'), mime: 'text/csv', accountId: a.id }, t)).json;
+  await call('/api/import/commit', 'POST', { name: 'h.csv', text: csv, transactions: pv.transactions, accountId: a.id }, t);
+  await call('/api/wishlist', 'POST', { name: 'Jacket', amount: 90 }, t);
+  await call('/api/extract/apply', 'POST', { type: 'card_statement', name: 'Visa', fields: { apr: 24.99, closing_date: day(-30) } }, t); const d = (await call('/api/debts', 'GET', null, t)).json[0];
+  await call('/api/debts/' + d.id, 'PUT', { apr: 19.99 }, t); await call('/api/extract/apply', 'POST', { type: 'card_statement', name: 'Visa', fields: { apr: 24.99, closing_date: day(-20) } }, t);
+  const ex = (await call('/api/export', 'GET', null, t)).json; for (const k of ['holds', 'wishlist', 'field_log', 'conflicts', 'plan_payments']) assert.ok(Array.isArray(ex[k]), k);
+  assert.equal(ex.holds.length, 1); assert.equal(ex.conflicts.length, 1);
+  const t2 = await signup(); assert.equal((await call('/api/import', 'POST', { data: ex }, t2)).status, 200);
+  const h2 = (await call('/api/holds', 'GET', null, t2)).json; const acc2 = (await call('/api/accounts', 'GET', null, t2)).json.accounts.find(x => x.name === 'Checking');
+  assert.equal(h2.length, 1); assert.equal(h2[0].account_id, acc2.id, 'hold points at the restored account');
+  assert.equal((await call('/api/wishlist', 'GET', null, t2)).json.length, 1); const c2 = (await call('/api/conflicts', 'GET', null, t2)).json; assert.equal(c2.length, 1);
+  const d2 = (await call('/api/debts', 'GET', null, t2)).json[0]; assert.equal(db.prepare('SELECT entity_id FROM conflicts WHERE id=?').get(c2[0].id).entity_id, d2.id, 'conflict points at the restored debt');
+  const uid2 = db.prepare("SELECT user_id FROM holds WHERE id=?").get(h2[0].id).user_id; assert.equal((await call('/api/account', 'DELETE', null, t2)).status, 200);
+  for (const k of ['holds', 'wishlist', 'field_log', 'conflicts', 'plan_payments']) assert.equal(db.prepare(`SELECT count(*) n FROM ${k} WHERE user_id=?`).get(uid2).n, 0, k);
+});

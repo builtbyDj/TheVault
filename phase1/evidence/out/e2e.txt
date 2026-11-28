@@ -1,0 +1,18 @@
+
+> vault@2.0.0 test:e2e
+> node scripts/e2e-accounts.js
+
+✓ profile created
+✓ each file reconciles on its own
+✓ the second (new) account is not guessed
+✓ both statements saved (11 + 8)
+✓ a transfer question is asked
+✓ which-account-pays question is asked
+✓ bill paying account set from the suggestion
+✓ payday shows the per-account view
+✓ combined totals shown
+✓ per-account totals add up to the combined totals
+✓ a move to the account that pays rent is planned
+✓ moved-between-accounts summary shown
+✓ transaction list has an account filter
+No console or page errors.
