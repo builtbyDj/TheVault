@@ -119,4 +119,90 @@ Compare with the baseline and answer, from data:
 
 1. Should the assessment be skippable for someone who wants to go straight to payday planning? (Recommendation: yes, with a reminder.)
 2. Profile names: keep labels like "Impulsive Spender", or use softer, behaviour-first wording on screen? (Recommendation: behaviour-first wording, with the label as a secondary tag.)
-3. Where does it start: the end of Phase 1, so the ledger it reads is already trustworthy, or its own phase after Phase 2? (Recommendation: intake, reconciliation and spending intelligence at the end of Phase 1; profile, MRI and root cause in Phase 2.)
+3. ~~Where does it start?~~ **Decided by the owner (2026-11-28):**
+   - Phase 1 strengthens ingestion, reconciliation and forecasting.
+   - Phase 2 adds automatic profile completion, credit intelligence, the Financial DNA Assessment and personalized discovery.
+
+---
+
+## REQ-DNA-2: intelligent document intake and automatic profile completion (owner requirement, added 2026-11-28)
+
+Principle: **upload your financial life once; The Vault organizes it and asks only for what it cannot find.** This is additive and fills the existing profile; it is not a separate application. It is the front half of REQ-DNA-1.
+
+### Phase placement (owner decision)
+
+| Phase | Parts |
+|---|---|
+| 1 | Multi-file Smart Document Inbox (classify each file), stronger statement ingestion, reconciliation, Document Conflict Detector, forecasting |
+| 2 | Profile Auto-Fill, Missing Information Detector, Credit Intelligence + Credit Score History, Financial DNA Assessment, intelligent onboarding interview, Profile Freshness |
+| 3 | The completed profile feeds the Life Simulator and Goal Architect |
+| 4 | Monthly Financial Checkup and plan/reminder adaptation |
+| 5 | Conversational Coach across all systems (after output validation) |
+| 6 | Measure actual transformation |
+
+### Document types: what exists today vs. what must be built
+
+The audit showed several of these are not implemented. Nothing below is assumed to work until it is built and tested.
+
+| Document | Extracts | Today |
+|---|---|---|
+| Checking statements (PDF/CSV/text) | income, spending, bills, merchants, overdrafts, recurring | **Built** (any-bank parser, reconciled to statement totals) |
+| Savings statements | balance, deposits, withdrawals, habits | **Built** as an account ledger; savings-habit analysis not built |
+| Credit card statements | balance, limit, APR, minimum, due/closing dates, fees | **Built in Phase 0** (card ledger + review card) |
+| Paystubs | gross, net, taxes, benefits, retirement deductions | **Partial**: gross/net/date only; deductions breakdown not built |
+| Screenshots of statements or apps | visible figures, confirmed by the person | **Partial**: OCR, then the same parsers; general app screenshots not classified |
+| Credit score screenshots | score, model, bureau, date | **Not built** |
+| Credit reports | accounts, collections, inquiries, payment history, balances | **Not built** |
+| Student loan statements | balances, rates, terms, servicer | **Not built** |
+| Auto loan statements | balance, payment, APR, remaining term | **Not built** |
+| Lease agreements | rent, expiry, fees, renewal | **Not built** |
+| Insurance documents | premium, deductible, coverage, renewal | **Not built** |
+| Retirement statements | balance, contributions, allocation | **Not built** |
+| Job offer letters | salary, start date, benefits | **Not built** |
+| Utility bills | amount, frequency, due date | **Not built** (can be entered as bills) |
+
+### Extraction rules
+
+- **Every value carries a status.** Today the profile has verified / estimated / missing. Still to add:
+
+  | Status | Meaning |
+  |---|---|
+  | Source verified | Read from the document and checked against it |
+  | User confirmed | The person reviewed and accepted it |
+  | Estimated | Assumptions disclosed |
+  | Missing | Not in the evidence |
+  | Conflicting | Documents disagree; the person is asked |
+  | Outdated | May no longer reflect current circumstances; age shown |
+
+- Keep these distinctions:
+  - statement balance vs. current balance;
+  - card payment vs. purchase (Phase 0 ledger);
+  - credit score vs. credit report.
+- **An older document never overwrites newer confirmed information.** Phase 0 already does this for card balances: a newer typed balance triggers "Which is current?". This rule must apply to every field.
+- Nothing extracted is used until the person sees it on a "Here's what we've learned" review and can correct it.
+- **Missing stays missing.** Example: auto-loan payments are seen but the balance is unknown. The Vault asks for the statement and marks the balance missing; it never estimates a balance without evidence.
+- Profile completeness % is computed from which evidence is present, with the formula shown. It is not a score of the person.
+- Full account numbers are never stored or shown: last 4 only. Document originals stay encrypted, and the retention controls from Phase 0 apply.
+- Model-based extraction (needed for unstructured documents such as leases) stays behind AI-off and per-upload consent until Coach 2.0 validation exists. Deterministic parsers come first.
+
+### Credit intelligence
+
+Part of the Living Financial Profile, with its own history.
+
+- Utilization per card and overall, plus the amount needed to reach 30%. This is deterministic and partly built today: utilization exists when limits are known.
+- Payoff sequencing for utilization and for interest.
+- Statement closing dates vs. due dates.
+- Late payments, collections and possible reporting errors. Dispute letters exist today.
+- Inquiries and account age.
+- Debt-cycling prevention.
+- Recorded score history, from confirmed sources only.
+
+Actions that may support improvement are shown; **a specific score increase is never predicted or guaranteed.** Charts show recorded scores only.
+
+### Mock-up figures
+
+All amounts in the owner's mock-ups are fictional and are **never shipped as defaults or presented as real**:
+- score 580;
+- $3,200 take-home;
+- $58,750 total debt;
+- four cards at $400-$480 of $500 limits, 87.5% utilization.
