@@ -1,7 +1,7 @@
 'use strict';
 // Phase 2 routes: loan calculators, credit intelligence, the Living Financial Profile (facts), "what we've learned"
 // review with value statuses, and the document readers' apply step. Engines: loans.js, credit.js, readers.js.
-const LN = require('./loans'), CR = require('./credit'), RD = require('./readers');
+const LN = require('./loans'), CR = require('./credit'), RD = require('./readers'), DNA = require('./dna'), IN = require('./intake'), AC = require('./academy');
 const C = x => Math.round(Number(x || 0) * 100), Dd = c => Math.round(c) / 100;
 
 // FLI-1: the facts the profile can learn, what each is used for, and how it is collected (progressively, never required)
@@ -105,7 +105,81 @@ function makePhase2(x) {
     D.audit(db, uid, 'reader_apply', type); return out;
   }
 
+  // ---------- Financial DNA context: everything the assessment reads, from the engines ----------
+  function factMap(uid) { const o = {}; for (const f of db.prepare('SELECT key,value FROM facts WHERE user_id=? ORDER BY updated').all(uid)) o[f.key] = f.value; return o; }
+  function dnaCtx(uid) {
+    const st = compute(db, uid); const txs = db.prepare('SELECT * FROM transactions WHERE user_id=?').all(uid); const accts = accountsOf(uid); const stm = db.prepare('SELECT * FROM statements WHERE user_id=?').all(uid);
+    const mo = b => (b.frequency === 'yearly' ? b.amount / 12 : b.frequency === 'quarterly' ? b.amount / 3 : b.frequency === 'weekly' ? b.amount * 52 / 12 : b.frequency === 'biweekly' ? b.amount * 26 / 12 : b.frequency === 'semimonthly' ? b.amount * 2 : b.frequency === 'once' ? 0 : b.amount);
+    const ESS = ['Groceries', 'Gas', 'Utilities', 'Housing', 'Phone/Internet', 'Insurance', 'Child care', 'Medical'];
+    const billsM = st.bills.reduce((s, b) => s + mo(b), 0); const essCats = Object.entries(st.categoryMonthlyAvg || {}).filter(([k]) => ESS.includes(k)).reduce((s, [, v]) => s + v, 0);
+    const disc = Object.entries(st.categoryMonthlyAvg || {}).filter(([k]) => !ESS.includes(k)).reduce((s, [, v]) => s + v, 0);
+    const necessities = Math.round((billsM + essCats) * 100) / 100; const mins = st.debts.reduce((s, d) => s + (d.min_payment || 0), 0);
+    const an = IN.analyses({ today: todayStr(), txs, accounts: accts, statements: stm, bills: st.bills, debts: st.debts, incomeMonthly: st.income.monthly || 0, cashOnHand: st.cashOnHand, essentialsMonthly: necessities });
+    const a = Object.fromEntries(an.analyses.map(x => [x.key, x])); const fc = P1.run(uid, 30); const cv = creditView(uid);
+    const q = db.prepare('SELECT overall FROM quiz_results WHERE user_id=? ORDER BY id DESC LIMIT 1').get(uid);
+    const saved = st.savingsVerified ?? Number(st.profile.emergency_saved?.value ?? 0); const emergencyMonths = necessities > 0 ? Math.round((saved / necessities) * 10) / 10 : null;
+    const own = t => ['auto', 'yes', 'mark'].includes(t.xfer); const months = [...new Set(txs.map(t => t.date.slice(0, 7)))].sort().slice(-6);
+    const monthsNet = months.map(mm => txs.filter(t => t.date.startsWith(mm) && !own(t) && t.xfer !== 'maybe').reduce((s, t) => s + t.amount, 0));
+    const surplus = st.flow ? st.flow.remaining : null; const goals = st.goals || []; const funded = goals.filter(g => g.target_date && surplus > 0 && ((g.target - (g.saved || 0)) / Math.max(1, (Date.parse(g.target_date) - Date.now()) / (30.4 * 864e5))) <= surplus / Math.max(1, goals.length)).length;
+    const behaviour = [...(a.dependency && Array.isArray(a.dependency.value) && a.dependency.value.length ? [a.dependency.text] : []), ...(a.cycling && a.cycling.value && a.cycling.value.cardsCycling ? [a.cycling.text] : [])];
+    return { st, an, a, facts: factMap(uid), incomeMonthly: st.income.monthly || 0, necessitiesMonthly: necessities, discretionaryMonthly: Math.round(disc * 100) / 100, debtMinimums: mins, emergencyMonths, utilization: cv.utilization.overall, noDebt: !st.debts.some(d => (d.balance || 0) > 0), arrears: fc.inp.events.some(e => e.kind === 'arrears'),
+      hasShortage: !!fc.fc.firstShortage, quizOverall: q ? q.overall : null, goals: goals.length, goalsTotal: goals.length, goalsFunded: funded, budgets: db.prepare('SELECT count(*) n FROM budgets WHERE user_id=?').get(uid).n, monthsNet, monthlyNet: monthsNet.length ? monthsNet.reduce((x, y) => x + y, 0) / monthsNet.length : null,
+      score: cv.history.latest ? cv.history.latest.score : null, scoreSource: cv.history.latest ? [cv.history.latest.bureau, cv.history.latest.model].filter(Boolean).join(' ') : null, behaviour,
+      hasCarLoan: st.debts.some(d => /car|auto|vehicle|ally|vw credit|toyota|honda|ford credit|gm financial/i.test(d.name)), hasBill: re => st.bills.some(b => re.test(b.name)) || txs.some(t => t.amount < 0 && re.test(t.description)), coverage: IN.coverage({ today: todayStr(), accounts: accts, statements: stm, txs, debts: st.debts, profile: st.profile }) };
+  }
+  function assessment(uid) {
+    const c = dnaCtx(uid); const decided = Object.fromEntries(db.prepare("SELECT key,value FROM facts WHERE user_id=? AND area='dna'").all(uid).map(f => [f.key.replace('profile:', ''), f.value]));
+    const prof = DNA.profiles(c).map(pf => ({ ...pf, status: decided[pf.key] === 'confirmed' ? 'confirmed by you' : decided[pf.key] === 'disputed' ? 'you said this does not fit' : pf.status })).filter(pf => decided[pf.key] !== 'disputed').concat(DNA.profiles(c).filter(pf => decided[pf.key] === 'disputed').map(pf => ({ ...pf, status: 'you said this does not fit' })));
+    const active = prof.filter(x => x.status !== 'you said this does not fit');
+    return { confidence: c.coverage.level, monthsCovered: c.coverage.monthsCovered, skipped: c.facts.onboarding === 'skipped', profiles: prof, primary: active[0] || null, secondary: active[1] || null, strengths: DNA.strengths(c), mri: DNA.mri(c), rootCause: DNA.rootCause(c),
+      note: 'Patterns in your records and things you told me - not a judgment of you, and not a diagnosis. Confirm what fits; anything that does not fit, say so and it is set aside.' };
+  }
+
   async function handle(uid, p, m, url, req, res) {
+    // ---------- P2-09/10 Financial DNA ----------
+    if (p === '/api/dna' && m === 'GET') return json(res, 200, assessment(uid));
+    if (p === '/api/dna/profile' && m === 'POST') { const b = await body(req); if (!DNA.PROFILES[b.key] || !['confirmed', 'disputed'].includes(b.decision)) return json(res, 400, { error: 'Choose confirm or does not fit.' }); setFact(uid, { area: 'dna', key: 'profile:' + b.key, value: b.decision, kind: 'preference', source: 'you' }); return json(res, 200, assessment(uid)); }
+    if (p === '/api/onboarding' && m === 'POST') { const b = await body(req); if (!['skipped', 'started', 'done'].includes(b.status)) return json(res, 400, { error: 'Unknown status.' }); setFact(uid, { area: 'onboarding', key: 'onboarding', value: b.status, kind: 'preference', source: 'you' }); return json(res, 200, { ok: true }); }
+    // ---------- P2-11 interview ----------
+    if (p === '/api/interview' && m === 'GET') { const c = dnaCtx(uid); const qs = DNA.interview(c); return json(res, 200, { questions: qs, answered: Object.keys(c.facts).length, note: 'Questions come from what your records show. Skip anything - answers can be changed or deleted any time.' }); }
+    if (p === '/api/interview' && m === 'POST') { const b = await body(req); const c = dnaCtx(uid); const qq = DNA.interview(c).find(x => x.id === b.id); if (!qq) return json(res, 404, { error: 'That question is not open.' }); if (b.value == null || String(b.value).trim() === '') return json(res, 400, { error: 'Type an answer or skip it.' });
+      const cat = CATALOG.find(x => x.key === b.id); setFact(uid, { area: qq.area, key: b.id, label: cat ? cat.label : qq.text.slice(0, 80), value: String(b.value).slice(0, 500), kind: cat ? cat.kind : qq.blindSpot ? 'confirmed' : 'preference', source: 'interview' }); return json(res, 200, { ok: true, next: DNA.interview(dnaCtx(uid))[0] || null }); }
+    // ---------- P2-12 income tools ----------
+    if (p === '/api/income' && m === 'GET') { const c = dnaCtx(uid); const inc = db.prepare("SELECT substr(date,1,7) m, sum(amount) s FROM transactions WHERE user_id=? AND amount>0 AND category='Income' GROUP BY m ORDER BY m").all(uid);
+      const streams = I.incomeStreams(db.prepare('SELECT * FROM income_entries WHERE user_id=?').all(uid), db.prepare('SELECT * FROM invoices WHERE user_id=?').all(uid), { today: todayStr(), primaryMonthly: c.incomeMonthly, taxRatePct: c.st.profile.tax_rate_pct?.value != null ? Number(c.st.profile.tax_rate_pct.value) : null });
+      return json(res, 200, { monthlyTakeHome: c.incomeMonthly, paySchedule: c.st.profile.pay_schedule?.value || null, paycheck: c.st.profile.paycheck_amount?.value != null ? Number(c.st.profile.paycheck_amount.value) : null, byMonth: inc, smoothing: DNA.smoothing(inc.map(r => r.s)), streams, income: c.a.income, lifestyle: c.a.lifestyle, offer: c.facts.job_offer ? JSON.parse(c.facts.job_offer) : null,
+        experiments: db.prepare('SELECT * FROM experiments WHERE user_id=? ORDER BY id DESC').all(uid) }); }
+    if (p === '/api/income/raise' && m === 'POST') { const b = await body(req); const x0 = Number(b.extraMonthly); if (!(x0 > 0)) return json(res, 400, { error: 'Enter the extra take-home per month (from your new paystub, or an estimate you label as one).' }); const c = dnaCtx(uid); const hi = c.st.debts.filter(d => (d.apr || 0) >= 10 && d.balance > 0).sort((a1, b1) => b1.apr - a1.apr)[0];
+      return json(res, 200, DNA.raiseAllocator({ extraMonthly: x0, emergencyGap: c.emergencyMonths != null && c.emergencyMonths < 3 ? 1 : 0, highAprDebt: hi ? hi.name : null, goals: (c.st.goals || []).map(g => g.name).slice(0, 3), lifestylePct: b.lifestylePct == null ? 20 : Number(b.lifestylePct) })); }
+    if (p === '/api/income/offer' && m === 'POST') { const b = await body(req); const cur = Number(b.currentGross), off = Number(b.offerGross); if (!(cur > 0) || !(off > 0)) return json(res, 400, { error: 'Enter both annual gross salaries.' });
+      const diff = off - cur; const pct = Math.round((diff / cur) * 1000) / 10; const net = b.currentNetMonthly != null && b.offerNetMonthly != null ? Number(b.offerNetMonthly) - Number(b.currentNetMonthly) : null; const extra = Number(b.offerMonthlyCosts || 0) - Number(b.currentMonthlyCosts || 0);
+      return json(res, 200, { grossDifference: diff, grossPct: pct, monthlyGross: { current: Math.round(cur / 12 * 100) / 100, offer: Math.round(off / 12 * 100) / 100 }, netMonthlyDifference: net, afterCosts: net == null ? null : Math.round((net - extra) * 100) / 100,
+        text: `Gross pay changes by $${Math.round(diff).toLocaleString()} a year (${pct > 0 ? '+' : ''}${pct}%). ${net == null ? 'Take-home depends on taxes, benefits and deductions - enter both take-home amounts (from a paystub or the offer\'s estimate) to compare what you would actually keep.' : `Take-home changes by $${net.toFixed(2)} a month${extra ? `, $${(net - extra).toFixed(2)} after the cost differences you entered` : ''}.`} An offer is not income until it is paid; plan for the gap between your last old paycheck and your first new one.` }); }
+    if (p === '/api/experiments' && m === 'POST') { const b = await body(req); if (!b.name || !b.metric || !/^\d{4}-\d{2}-\d{2}$/.test(String(b.end || ''))) return json(res, 400, { error: 'Name the change, what to measure and an end date.' });
+      const c = dnaCtx(uid); const base0 = b.metric === 'convenience' ? c.a.convenience?.value?.monthly : b.metric === 'fees' ? c.a.leakage?.value?.monthly : b.metric === 'payday' ? c.a.payday?.value?.shareFirst3Days : null;
+      db.prepare("INSERT INTO experiments(user_id,name,intervention,metric,start,end,baseline,status) VALUES(?,?,?,?,?,?,?,'running')").run(uid, String(b.name).slice(0, 60), String(b.intervention || '').slice(0, 200), b.metric, todayStr(), b.end, base0 ?? null); return json(res, 200, { ok: true, baseline: base0 ?? null }); }
+    { const em = p.match(/^\/api\/experiments\/(\d+)$/); if (em && m === 'PUT') { const e = db.prepare('SELECT * FROM experiments WHERE id=? AND user_id=?').get(Number(em[1]), uid); if (!e) return json(res, 404, { error: 'Not found.' }); const c = dnaCtx(uid);
+      const now0 = e.metric === 'convenience' ? c.a.convenience?.value?.monthly : e.metric === 'fees' ? c.a.leakage?.value?.monthly : e.metric === 'payday' ? c.a.payday?.value?.shareFirst3Days : null;
+      db.prepare("UPDATE experiments SET result=?, status='done', note=? WHERE id=?").run(now0 ?? null, now0 == null || e.baseline == null ? 'not enough data to compare' : now0 < e.baseline ? 'improved' : 'no improvement yet', e.id); return json(res, 200, db.prepare('SELECT * FROM experiments WHERE id=?').get(e.id)); } }
+    // ---------- P2-15 old retirement accounts ----------
+    if (p === '/api/old-accounts' && m === 'GET') return json(res, 200, { checklist: AC.OLD401K, accounts: db.prepare('SELECT * FROM old_accounts WHERE user_id=? ORDER BY id').all(uid), note: 'A guided search, not advice. Ask about fees and taxes before moving anything.' });
+    if (p === '/api/old-accounts' && m === 'POST') { const b = await body(req); if (!String(b.employer || '').trim()) return json(res, 400, { error: 'Which employer?' }); db.prepare('INSERT INTO old_accounts(user_id,employer,plan,status,balance,notes,updated) VALUES(?,?,?,?,?,?,?)').run(uid, String(b.employer).slice(0, 60), b.plan || null, 'searching', b.balance == null || b.balance === '' ? null : Number(b.balance), b.notes || null, now()); return json(res, 200, { ok: true }); }
+    { const om = p.match(/^\/api\/old-accounts\/(\d+)$/); if (om) { const o = db.prepare('SELECT * FROM old_accounts WHERE id=? AND user_id=?').get(Number(om[1]), uid); if (!o) return json(res, 404, { error: 'Not found.' }); if (m === 'DELETE') { db.prepare('DELETE FROM old_accounts WHERE id=?').run(o.id); return json(res, 200, { ok: true }); }
+      if (m === 'PUT') { const b = await body(req); if (b.status && !['searching', 'found', 'left in plan', 'moved to new plan', 'rolled to IRA'].includes(b.status)) return json(res, 400, { error: 'Unknown status.' }); db.prepare('UPDATE old_accounts SET status=coalesce(?,status), balance=coalesce(?,balance), notes=coalesce(?,notes), updated=? WHERE id=?').run(b.status || null, b.balance == null || b.balance === '' ? null : Number(b.balance), b.notes || null, now(), o.id); return json(res, 200, { ok: true }); } } }
+    // ---------- P2-16 self-employment set-aside, P2-17 investing steps ----------
+    if (p === '/api/setaside' && m === 'POST') { const b = await body(req); const r = DNA.seSetAside({ netProfit: Number(b.netProfit), federalPct: b.federalPct, statePct: b.statePct }); return json(res, r.error ? 400 : 200, r); }
+    if (p === '/api/invest' && m === 'GET') { const c = dnaCtx(uid); const ret = xCtx(uid).retirement; const hi = c.st.debts.filter(d => (d.apr || 0) >= 10 && d.balance > 0).map(d => `${d.name} at ${d.apr}%`).join(', ');
+      return json(res, 200, DNA.investSteps({ shortage: c.hasShortage, highAprDebt: hi || null, emergencyMonths: c.emergencyMonths, matchUnclaimed: ret && ret.unusedMatchYear > 0 ? ret.unusedMatchYear : 0, surplusMonthly: c.st.flow ? c.st.flow.remaining : 0 })); }
+    // ---------- P2-13 academy with spaced review ----------
+    if (p === '/api/academy' && m === 'GET') { const pr = Object.fromEntries(db.prepare('SELECT * FROM lesson_progress WHERE user_id=?').all(uid).map(r => [r.lesson, r])); const tdy = todayStr();
+      const q = db.prepare('SELECT overall FROM quiz_results WHERE user_id=? ORDER BY id DESC LIMIT 1').get(uid);
+      return json(res, 200, { lessons: AC.LESSONS.map(l => ({ ...l, progress: pr[l.id] || null, due: pr[l.id] && pr[l.id].next_review && pr[l.id].next_review <= tdy })), knowledge: q ? q.overall : null, decision: url.searchParams.get('for') ? AC.forDecision(url.searchParams.get('for')) : null,
+        note: 'Concepts in plain words. Yearly numbers (tax brackets, contribution limits, rates) change - each lesson links the official source to check them.' }); }
+    if (p === '/api/academy' && m === 'POST') { const b = await body(req); const l = AC.LESSONS.find(x => x.id === b.id); if (!l) return json(res, 404, { error: 'No such lesson.' }); const ex = db.prepare('SELECT * FROM lesson_progress WHERE user_id=? AND lesson=?').get(uid, l.id); const tdy = todayStr();
+      if (b.action === 'read') { if (!ex) db.prepare('INSERT INTO lesson_progress(user_id,lesson,read_at,reviews,correct,next_review) VALUES(?,?,?,0,0,?)').run(uid, l.id, tdy, AC.nextReview(0, true, tdy)); return json(res, 200, { ok: true }); }
+      if (b.action === 'review') { const ok = !!b.correct; const rv = ex ? ex.reviews + 1 : 1; db.prepare('INSERT INTO lesson_progress(user_id,lesson,read_at,reviews,correct,next_review) VALUES(?,?,?,?,?,?) ON CONFLICT(user_id,lesson) DO UPDATE SET reviews=excluded.reviews, correct=lesson_progress.correct+excluded.correct, next_review=excluded.next_review').run(uid, l.id, ex ? ex.read_at : tdy, rv, ok ? 1 : 0, AC.nextReview(rv, ok, tdy)); return json(res, 200, { ok: true, nextReview: AC.nextReview(rv, ok, tdy) }); }
+      return json(res, 400, { error: 'read or review' }); }
+
     // P2-01 loan calculators
     if (p.startsWith('/api/loans/') && m === 'POST') { const b = await body(req); const k = p.slice(11);
       const r = k === 'amortize' ? LN.amortize({ principal: b.principal, apr: b.apr, payment: b.payment ?? LN.paymentFor(b.principal, b.apr, b.months), method: b.method || 'monthly', start: todayStr().slice(0, 7), extra: Number(b.extra) || 0 }) : k === 'refinance' ? LN.refinance({ current: b.current, offer: b.offer }) : k === 'car' ? LN.carEquity(b) : k === 'payday' ? LN.paydayLoanCost(b) : k === 'bnpl' ? LN.bnplCost(b) : null;
@@ -139,6 +213,6 @@ function makePhase2(x) {
       try { const out = applyReader(uid, b.type, f, b.name); return json(res, 200, { ...out, state: snapshot(uid) }); } catch (e) { return json(res, 400, { error: e.message }); } }
     return undefined;
   }
-  return { handle, setFact, facts, factVal, learned, creditView, CATALOG };
+  return { handle, setFact, facts, factVal, learned, creditView, CATALOG, assessment, dnaCtx };
 }
 module.exports = { makePhase2, CATALOG };

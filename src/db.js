@@ -90,6 +90,7 @@ function schema(db) {
   db.exec('CREATE TABLE IF NOT EXISTS credit_scores(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, score INTEGER NOT NULL, bureau TEXT, model TEXT, date TEXT NOT NULL, source TEXT, created TEXT)');
   db.exec('CREATE TABLE IF NOT EXISTS credit_factors(user_id INTEGER PRIMARY KEY, late_payments INTEGER, last_late TEXT, collections INTEGER, collections_amount REAL, inquiries_12m INTEGER, oldest_account_months INTEGER, total_accounts INTEGER, source TEXT, updated TEXT)');
   db.exec("CREATE TABLE IF NOT EXISTS old_accounts(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, employer TEXT NOT NULL, plan TEXT, status TEXT DEFAULT 'searching', balance REAL, notes TEXT, updated TEXT)");
+  db.exec('CREATE TABLE IF NOT EXISTS lesson_progress(user_id INTEGER NOT NULL, lesson TEXT NOT NULL, read_at TEXT, reviews INTEGER DEFAULT 0, correct INTEGER DEFAULT 0, next_review TEXT, PRIMARY KEY(user_id, lesson))');
   db.exec("CREATE TABLE IF NOT EXISTS experiments(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, name TEXT NOT NULL, intervention TEXT, metric TEXT NOT NULL, start TEXT NOT NULL, end TEXT NOT NULL, baseline REAL, result REAL, status TEXT DEFAULT 'running', note TEXT)");
   migrateAccounts(db);
   for (const c of ["source TEXT", 'matched_from INTEGER']) { try { db.exec('ALTER TABLE transactions ADD COLUMN ' + c); } catch {} }

@@ -126,3 +126,50 @@ test('P2-07: the learned review gives every value one of six statuses and lists 
   const d = (await call('/api/debts', 'GET', null, t)).json[0]; await call('/api/readers/apply', 'POST', { type: 'auto_loan', name: 'Car loan', fields: { payoff: 9400, date: day(-40) } }, t);
   assert.equal((await call('/api/profile/learned', 'GET', null, t)).json.items.find(i => i.key === 'debt:' + d.id).status, 'conflicting');
 });
+
+// ---------------- P2-09..P2-17 Financial DNA ----------------
+const DNA = require('../src/dna'); const AC = require('../src/academy');
+test('P2-10: Person A (necessities above income) is structural; Person B (room after necessities) is about spending - opposite plans', () => {
+  const A = DNA.rootCause({ incomeMonthly: 3200, necessitiesMonthly: 3400, debtMinimums: 100, discretionaryMonthly: 200, monthlyNet: -500 });
+  const B = DNA.rootCause({ incomeMonthly: 3200, necessitiesMonthly: 2000, debtMinimums: 100, discretionaryMonthly: 1500, monthlyNet: -400 });
+  assert.equal(A.primary.key, 'structural'); assert.match(A.primary.intervention, /cannot fix this/); assert.equal(B.primary.key, 'spending'); assert.ok(!B.causes.some(c => c.key === 'structural'));
+  const T = DNA.rootCause({ incomeMonthly: 3200, necessitiesMonthly: 2000, debtMinimums: 100, discretionaryMonthly: 300, monthlyNet: 200, hasShortage: true }); assert.equal(T.primary.key, 'timing');
+});
+test('P2-09: profiles appear only with their evidence, use behaviour-first names, and the MRI is income-neutral with unknown states', () => {
+  const ok = v => ({ status: 'ok', value: v }); const base = { a: { payday: ok({ shareFirst3Days: 62 }), frequency: ok({ perWeek: 14 }), dependency: ok([{ kind: 'buy now, pay later', count: 3 }]), income: ok({ variationPct: 10 }), volatility: ok({ variationPct: 20 }), savings: ok({ monthsWithDeposit: 2, months: 3 }), leakage: ok({ count: 0 }), fixed: ok({ pct: 45 }) }, incomeMonthly: 3000, necessitiesMonthly: 1500, debtMinimums: 100, emergencyMonths: 0.4, utilization: 60, hasShortage: false, quizOverall: 40, facts: {}, goals: 0, budgets: 0, monthsNet: [100, -50, 200], goalsTotal: 0 };
+  const pr = DNA.profiles(base); const keys = pr.map(x => x.key); assert.deepEqual(keys.sort(), ['beginner', 'cycler', 'impulsive'].sort());
+  const imp = pr.find(x => x.key === 'impulsive'); assert.equal(imp.shown, 'Intentional Spending Journey'); assert.ok(imp.evidence[0].includes('62%')); assert.equal(imp.status, 'needs your confirmation');
+  assert.ok(!JSON.stringify(pr).match(/lazy|irresponsible|addict|disorder|bad with money/i));
+  const m1 = DNA.mri(base), m2 = DNA.mri({ ...base, incomeMonthly: 6000, necessitiesMonthly: 3000 }); assert.deepEqual(m1.dims.map(d => d.score), m2.dims.map(d => d.score), 'doubling income and costs changes nothing');
+  assert.equal(m1.dims.find(d => d.key === 'goals').status, 'unknown'); assert.equal(m1.dims.find(d => d.key === 'knowledge').score, 40); assert.equal(m1.credit.status, 'Not provided');
+  assert.ok(m1.dims.every(d => d.formula)); assert.equal(DNA.mri({ ...base, quizOverall: null }).dims.find(d => d.key === 'knowledge').status, 'unknown', 'knowledge never from spending');
+});
+test('P2-11/12/16/17: interview from records, raise allocator conserves cents, set-aside never assumes a tax rate, investing steps', () => {
+  const ctx = { a: { convenience: { status: 'ok', value: { monthly: 480 }, text: 'About $480.00 a month' }, reversals: { status: 'ok', value: { within30DaysOfDeposit: 2 }, text: '2 withdrawals' } }, facts: { pets: 'dog' }, hasCarLoan: true, hasBill: re => re.test('Rent') };
+  const q = DNA.interview(ctx); assert.match(q[0].text, /\$480\.00 a month/); assert.ok(q.some(x => x.id === 'why_reversals')); assert.ok(q.some(x => x.id === 'car_insurance' && x.blindSpot)); assert.ok(q.some(x => x.id === 'pet_costs')); assert.ok(q.some(x => x.ambition && /debt-free/.test(x.text)));
+  const r = DNA.raiseAllocator({ extraMonthly: 333.33, emergencyGap: 1, highAprDebt: 'Visa', goals: ['Trip'], lifestylePct: 20 }); assert.equal(Math.round(r.plan.reduce((s, x) => s + x.amount, 0) * 100), 33333); assert.match(r.note, /until you approve/);
+  const s1 = DNA.seSetAside({ netProfit: 10000 }); assert.equal(s1.selfEmploymentTax, 1412.96); assert.equal(s1.total, null); assert.match(s1.text, /do not assume tax rates/); // 10000*0.9235*0.153
+  assert.equal(DNA.seSetAside({ netProfit: 10000, federalPct: 12, statePct: 5 }).total, 3112.96);
+  const inv = DNA.investSteps({ shortage: false, highAprDebt: 'Visa at 24%', emergencyMonths: 1, matchUnclaimed: 960, surplusMonthly: 200 }); assert.equal(inv.next, 'Starter emergency fund, then about 3 months of essentials'); assert.match(inv.note, /not investment advice/);
+  assert.equal(DNA.smoothing([2000, 3500, 2600]).baseline, 2000);
+});
+test('P2-13: academy covers every topic gap with an official source; spaced review schedules the next check', () => {
+  const ids = AC.LESSONS.map(l => l.id); for (const k of ['apr_apy', 'compound', 'score', 'utilization', 'statement_due', 'minimums', 'amortization', 'taxes', 'retirement', 'stocks_bonds', 'etf_index', 'reits', 'banking', 'insurance', 'net_worth', 'inflation', 'crypto', 'fear', 'wealth', 'old401k', 'student', 'collections', 'bnpl', 'payday']) assert.ok(ids.includes(k), k);
+  assert.ok(AC.LESSONS.every(l => l.sources.length && l.sources.every(s => /^https:\/\//.test(s.url)) && l.check.q && l.check.a));
+  assert.equal(AC.nextReview(1, true, '2026-12-01'), '2026-12-04'); assert.equal(AC.nextReview(3, false, '2026-12-01'), '2026-12-02');
+  assert.ok(AC.forDecision('credit').some(l => l.id === 'utilization'));
+});
+test('P2 DNA API: assessment, confirm/dispute, onboarding skip, interview answers become facts, old accounts, academy progress', async () => {
+  const t = await signup();
+  const d0 = (await call('/api/dna', 'GET', null, t)).json; assert.ok(d0.mri.dims.length === 8); assert.match(d0.note, /not a judgment/);
+  assert.equal((await call('/api/onboarding', 'POST', { status: 'skipped' }, t)).status, 200); assert.equal((await call('/api/dna', 'GET', null, t)).json.skipped, true);
+  const iq = (await call('/api/interview', 'GET', null, t)).json.questions; const amb = iq.find(x => x.id === 'top_goals'); assert.ok(amb);
+  await call('/api/interview', 'POST', { id: 'top_goals', value: 'Pay off cards, better apartment, higher-paying job' }, t); assert.equal((await call('/api/facts', 'GET', null, t)).json.facts.find(f => f.key === 'top_goals').kind, 'intention');
+  await call('/api/interview', 'POST', { id: 'career_goal', value: 'Analyst, $75k' }, t); await call('/api/facts', 'POST', { key: 'business_plan', value: 'Bakery someday' }, t);
+  let d = (await call('/api/dna', 'GET', null, t)).json; const b0 = d.profiles.find(x => x.key === 'builder'); assert.ok(b0, JSON.stringify(d.profiles)); assert.equal(b0.basis, 'you said');
+  d = (await call('/api/dna/profile', 'POST', { key: 'builder', decision: 'disputed' }, t)).json; assert.equal(d.profiles.find(x => x.key === 'builder').status, 'you said this does not fit'); assert.notEqual((d.primary || {}).key, 'builder');
+  await call('/api/old-accounts', 'POST', { employer: 'Former Co' }, t); const oa = (await call('/api/old-accounts', 'GET', null, t)).json; assert.equal(oa.accounts.length, 1); assert.ok(oa.checklist.length >= 5);
+  await call('/api/academy', 'POST', { id: 'utilization', action: 'read' }, t); const ac = (await call('/api/academy?for=credit', 'GET', null, t)).json; assert.ok(ac.lessons.find(l => l.id === 'utilization').progress); assert.ok(ac.decision.length);
+  const off = (await call('/api/income/offer', 'POST', { currentGross: 54000, offerGross: 75000 }, t)).json; assert.equal(off.grossDifference, 21000); assert.equal(off.grossPct, 38.9); assert.equal(off.netMonthlyDifference, null); assert.match(off.text, /not income until it is paid/);
+  assert.equal(off.monthlyGross.current, 4500); assert.equal(off.monthlyGross.offer, 6250);
+});
