@@ -294,6 +294,10 @@ function createApp(db) {
   }
   const USER_TABLES = ['baselines', 'achievements', 'challenges', 'quiz_results', 'income_entries', 'invoices', 'deadlines', 'negotiations', 'paychecks', 'profile', 'transactions', 'debts', 'bills', 'goals', 'xp_events', 'game', 'debt_peaks', 'capsules', 'budgets', 'sub_reviews', 'cat_rules', 'cat_alias', 'accounts', 'statements', 'questions', 'xfer_rules'];
   const EXPORT_TABLES = ['debts', 'accounts', 'transactions', 'statements', 'questions', 'xfer_rules', 'bills', 'goals', 'income_entries', 'invoices', 'deadlines', 'negotiations', 'paychecks', 'baselines', 'achievements', 'challenges', 'quiz_results', 'xp_events', 'game', 'debt_peaks', 'capsules', 'budgets', 'sub_reviews', 'cat_rules', 'cat_alias', 'audit'];
+  // profile names are unique (case and extra spaces ignored), so nobody picks the wrong profile
+  const nameKey = n => String(n || '').trim().replace(/\s+/g, ' ').toLowerCase();
+  const nameTaken = (name, exceptId) => db.prepare('SELECT id, display_name FROM users').all().some(u => u.id !== exceptId && nameKey(u.display_name) === nameKey(name));
+  const takenMsg = NM => `Someone on this device already uses the name "${NM}". Add a last initial or a nickname so you can tell the profiles apart.`;
   async function api(req, res, url) {
     const p = url.pathname, m = req.method;
     if (p === '/api/signup' && m === 'POST') {
@@ -301,6 +305,7 @@ function createApp(db) {
       if (!email && name) email = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + crypto.randomBytes(3).toString('hex') + '@vault.local';
       if (!/^\S+@\S+\.\S+$/.test(email) || String(b.password || '').length < 10) return json(res, 400, { error: 'Enter your name (or email) and a password of 10+ characters.' });
       if (db.prepare('SELECT 1 FROM users WHERE email=?').get(email)) return json(res, 409, { error: 'Account exists.' });
+      if (name && nameTaken(name)) return json(res, 409, { error: takenMsg(name) });
       const k = D.newUserKeys(b.password);
       let av = null; if (b.avatar) { const v = G.validateAvatar(b.avatar, [], {}); if (v.ok) av = JSON.stringify(v.avatar); }
       const r = db.prepare('INSERT INTO users(email,salt,pw_hash,dek_iv,dek_tag,dek_enc,created,display_name,avatar,hidden) VALUES(?,?,?,?,?,?,?,?,?,?)').run(email, k.salt, k.pw_hash, k.dek_iv, k.dek_tag, k.dek_enc, new Date().toISOString(), name || email.split('@')[0], av, b.hidden ? 1 : 0);
@@ -677,7 +682,7 @@ function createApp(db) {
     if (p === '/api/me' && m === 'GET') { const u = userRow(uid); return json(res, 200, { id: uid, name: u.display_name, email: /@vault\.local$/.test(u.email) ? null : u.email, avatar: avatarOf(u), hidden: !!u.hidden, aiKeySet: !!aiKey(uid), aiFromServer: !!envKey() }); }
     if (p === '/api/me' && m === 'PUT') {
       const b = await body(req); const u = userRow(uid);
-      if (b.name != null) { const nm = String(b.name).trim().slice(0, 40); if (!nm) return json(res, 400, { error: 'Name cannot be empty.' }); db.prepare('UPDATE users SET display_name=? WHERE id=?').run(nm, uid); }
+      if (b.name != null) { const nm = String(b.name).trim().slice(0, 40); if (!nm) return json(res, 400, { error: 'Name cannot be empty.' }); if (nameTaken(nm, uid)) return json(res, 409, { error: takenMsg(nm) }); db.prepare('UPDATE users SET display_name=? WHERE id=?').run(nm, uid); }
       if (b.hidden != null) db.prepare('UPDATE users SET hidden=? WHERE id=?').run(b.hidden ? 1 : 0, uid);
       if (b.avatar) { const gs = gameState(uid); const v = G.validateAvatar(b.avatar, gameRow(uid).owned, gs.unlocks); if (!v.ok) return json(res, 400, { error: v.error }); db.prepare('UPDATE users SET avatar=? WHERE id=?').run(JSON.stringify(v.avatar), uid); award(uid, 'avatar'); }
       if (b.aiKey != null) { const k2 = String(b.aiKey).trim(); if (k2) setProfile(uid, 'ai_key_secret', k2, 'verified', 'user'); else db.prepare("DELETE FROM profile WHERE user_id=? AND key='ai_key_secret'").run(uid); }

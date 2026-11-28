@@ -69,12 +69,17 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && sav
 window.addEventListener('pagehide', () => { if (saveTimer) persist(); });
 function lock() { if (active && saveTimer) persist(); active = null; }
 
+// profile names are unique on a device (case and extra spaces ignored), so nobody picks the wrong profile
+const nameKey = n => String(n || '').trim().replace(/\s+/g, ' ').toLowerCase();
+const nameTaken = async (name, exceptPid) => (await allProfiles()).some(p => p.id !== exceptPid && nameKey(p.name) === nameKey(name));
+const takenMsg = NM => `Someone on this device already uses the name "${NM}". Add a last initial or a nickname so you can tell the profiles apart.`;
 const json = (status, obj) => ({ status, headers: { 'content-type': 'application/json' }, body: JSON.stringify(obj) });
 async function local(method, path, bodyText, token) {
   await sqlReady(); const body = bodyText ? JSON.parse(bodyText) : {};
   if (path === '/api/profiles' && method === 'GET') return json(200, (await allProfiles()).filter(p => !p.hidden).sort((a, b) => a.id - b.id).map(p => ({ id: p.id, name: p.name, avatar: p.avatar, level: p.level || 1 })));
   if (path === '/api/signup' && method === 'POST') {
     if (String(body.password || '').length < 10) return json(400, { error: 'Enter your name and a password of 10+ characters.' });
+    if (body.name && await nameTaken(body.name)) return json(409, { error: takenMsg(String(body.name).trim()) });
     const db = newDb(); const app = createApp(db); const r = await call(app, 'POST', '/api/signup', body); if (r.status !== 200) return r;
     const pid = Date.now(), salt = crypto.getRandomValues(new Uint8Array(16)), key = await deriveKey(body.password, salt);
     const u = db.prepare('SELECT display_name, avatar FROM users LIMIT 1').get();
@@ -95,6 +100,7 @@ async function local(method, path, bodyText, token) {
     active = { pid: p.id, key: k2, db, app, token: JSON.parse(r.body).token }; persistSoon(); return r;
   }
   if (!active || token !== active.token) return json(401, { error: 'Sign in required.' });
+  if (path === '/api/me' && method === 'PUT' && body.name != null && await nameTaken(body.name, active.pid)) return json(409, { error: takenMsg(String(body.name).trim()) });
   if (path === '/api/logout') { await persist(); lock(); return json(200, { ok: true }); }
   const r = await call(active.app, method, path, bodyText || null, token);
   if (path === '/api/account' && method === 'DELETE' && r.status === 200) { await delProfile(active.pid); active = null; clearTimeout(saveTimer); return r; }
