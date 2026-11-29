@@ -433,7 +433,7 @@ function createApp(db, opts = {}) {
       const token = crypto.randomBytes(32).toString('hex'); sessions.set(token, { uid, dek: k.dek, exp: Date.now() + 864e5 }); return json(res, 200, { token });
     }
     if (p === '/api/login' && m === 'POST') {
-      const b = await body(req); const email = String(b.email || '').toLowerCase().trim(); const fkey = b.id != null ? 'id:' + b.id : email;
+      const b = await body(req); const email = String(b.email || '').toLowerCase().trim(); const byName = b.id == null && b.name != null ? db.prepare('SELECT id, display_name FROM users').all().find(x => nameKey(x.display_name) === nameKey(b.name)) : null; if (byName) b.id = byName.id; else if (b.id == null && b.name != null) return json(res, 401, { error: 'No Vault with that name. Check the spelling, or create one.' }); const fkey = b.id != null ? 'id:' + b.id : email;
       const f = fails.get(fkey) || { n: 0, until: 0 }; if (f.until > Date.now()) return json(res, 429, { error: 'Too many attempts. Try again in a few minutes.' });
       const u = b.id != null ? db.prepare('SELECT * FROM users WHERE id=?').get(Number(b.id)) : db.prepare('SELECT * FROM users WHERE email=?').get(email); let dek = null;
       try { dek = u && D.unlock(u, String(b.password || '')); } catch { dek = null; }
@@ -441,6 +441,7 @@ function createApp(db, opts = {}) {
       fails.delete(fkey); D.audit(db, u.id, 'login');
       const token = crypto.randomBytes(32).toString('hex'); sessions.set(token, { uid: u.id, dek, exp: Date.now() + 864e5 }); return json(res, 200, { token });
     }
+    if (p === '/api/profiles/any' && m === 'GET') return json(res, 200, { any: !!db.prepare('SELECT 1 FROM users LIMIT 1').get() });
     if (p === '/api/profiles' && m === 'GET') return json(res, 200, db.prepare('SELECT id,email,display_name,avatar FROM users WHERE coalesce(hidden,0)=0 ORDER BY id').all().map(u => ({ id: u.id, name: u.display_name || u.email.split('@')[0], avatar: avatarOf(u), level: G.levelInfo(xpTotals(u.id).xp).level })));
     const a = authOf(req); if (!a) return json(res, 401, { error: 'Sign in required.' });
     const uid = a.uid;

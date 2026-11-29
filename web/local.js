@@ -78,6 +78,7 @@ const takenMsg = NM => `Someone on this device already uses the name "${NM}". Ad
 const json = (status, obj) => ({ status, headers: { 'content-type': 'application/json' }, body: JSON.stringify(obj) });
 async function local(method, path, bodyText, token) {
   await sqlReady(); const body = bodyText ? JSON.parse(bodyText) : {};
+  if (path === '/api/profiles/any' && method === 'GET') return json(200, { any: (await allProfiles()).length > 0 });
   if (path === '/api/profiles' && method === 'GET') return json(200, (await allProfiles()).filter(p => !p.hidden).sort((a, b) => a.id - b.id).map(p => ({ id: p.id, name: p.name, avatar: p.avatar, level: p.level || 1 })));
   if (path === '/api/signup' && method === 'POST') {
     if (String(body.password || '').length < 10) return json(400, { error: 'Enter your name and a password of 10+ characters.' });
@@ -91,8 +92,8 @@ async function local(method, path, bodyText, token) {
     return r;
   }
   if (path === '/api/login' && method === 'POST') {
-    const ps = await allProfiles(); const p = body.id != null ? ps.find(x => x.id === Number(body.id)) : ps.find(x => x.email && x.email === String(body.email || '').toLowerCase().trim());
-    if (!p) return json(401, { error: 'No such profile on this device.' });
+    const ps = await allProfiles(); const p = body.id != null ? ps.find(x => x.id === Number(body.id)) : body.name != null ? ps.find(x => nameKey(x.name) === nameKey(body.name)) : ps.find(x => x.email && x.email === String(body.email || '').toLowerCase().trim());
+    if (!p) return json(401, { error: body.name != null ? 'No Vault with that name in this browser. Check the spelling, or create one.' : 'No such profile on this device.' });
     if (p.lockUntil > Date.now()) return json(429, { error: 'Too many attempts. Try again in a few minutes.' });
     let bytes; try { const key = await deriveKey(String(body.password || ''), p.salt); bytes = p.data4 ? await open(key, p.iv4, p.data4) : await open(key, p.iv, p.data); var k2 = key; }
     catch { p.fails = (p.fails || 0) + 1; if (p.fails >= 5) { p.fails = 0; p.lockUntil = Date.now() + 3e5; } await putProfile(p); return json(401, { error: 'Wrong password.' }); }
