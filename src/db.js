@@ -27,7 +27,7 @@ function ensureDefaultAccount(db, uid) {
 }
 // Schema version of the financial data. 4 = Phase 0 (accounts ledger, card statements, approved plans, merges, bill schedules).
 // A database written by a NEWER version is refused instead of being misread (protects every future downgrade).
-const SCHEMA_VERSION = 6; // 5 = Phase 1 (holds, manual entries, partial payments, cooling-off list); 6 = Phase 2 (facts, credit, old accounts, experiments)
+const SCHEMA_VERSION = 9; // 5 = Phase 1 (holds, manual entries, partial payments, cooling-off list); 6 = Phase 2 (facts, credit, old accounts, experiments); 7 = Phase 3 (scenarios, inbox); 8 = Phase 4 (change events, reminder state); 9 = Phase 5 (Financial Memory, coach turns, consent log)
 class NewerSchemaError extends Error { constructor(v) { super(`This data was saved by a newer version of the Vault (data version ${v}; this app understands up to ${SCHEMA_VERSION}). Update the app - nothing was changed.`); this.code = 'NEWER_SCHEMA'; this.version = v; } }
 const schemaVersionOf = db => { try { const r = db.prepare('PRAGMA user_version').get(); return Number(r && (r.user_version ?? Object.values(r)[0])) || 0; } catch { return 0; } };
 function schema(db) {
@@ -92,6 +92,18 @@ function schema(db) {
   db.exec("CREATE TABLE IF NOT EXISTS old_accounts(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, employer TEXT NOT NULL, plan TEXT, status TEXT DEFAULT 'searching', balance REAL, notes TEXT, updated TEXT)");
   db.exec('CREATE TABLE IF NOT EXISTS lesson_progress(user_id INTEGER NOT NULL, lesson TEXT NOT NULL, read_at TEXT, reviews INTEGER DEFAULT 0, correct INTEGER DEFAULT 0, next_review TEXT, PRIMARY KEY(user_id, lesson))');
   db.exec("CREATE TABLE IF NOT EXISTS experiments(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, name TEXT NOT NULL, intervention TEXT, metric TEXT NOT NULL, start TEXT NOT NULL, end TEXT NOT NULL, baseline REAL, result REAL, status TEXT DEFAULT 'running', note TEXT)");
+  // Phase 3 (schema 7): saved scenarios (isolated from actuals) and the Personal Financial Inbox; goals can link to a debt or a scenario
+  db.exec("CREATE TABLE IF NOT EXISTS scenarios(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, type TEXT NOT NULL, name TEXT, inputs TEXT NOT NULL, snapshot TEXT, result TEXT, status TEXT DEFAULT 'draft', goal_id INTEGER, created TEXT, updated TEXT)");
+  db.exec("CREATE TABLE IF NOT EXISTS inbox_items(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, kind TEXT, label TEXT, title TEXT, original TEXT, keep_original INTEGER DEFAULT 1, fields TEXT, route TEXT, status TEXT DEFAULT 'new', scenario_id INTEGER, created TEXT, updated TEXT)");
+  for (const c of ['debt_id INTEGER', 'scenario_id INTEGER']) { try { db.exec('ALTER TABLE goals ADD COLUMN ' + c); } catch {} }
+  // Phase 4 (schema 8): versioned life-change events (idempotency key, undo list) and reminder snooze/dismiss state + preferences
+  db.exec("CREATE TABLE IF NOT EXISTS change_events(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, type TEXT NOT NULL, status TEXT NOT NULL, effective_date TEXT, input TEXT NOT NULL, evidence TEXT, idem_key TEXT, preview TEXT, applied TEXT, note TEXT, created TEXT, confirmed TEXT, reverted TEXT)");
+  try { db.exec('CREATE UNIQUE INDEX IF NOT EXISTS change_events_idem ON change_events(user_id, idem_key) WHERE idem_key IS NOT NULL'); } catch {}
+  db.exec('CREATE TABLE IF NOT EXISTS reminder_state(user_id INTEGER NOT NULL, key TEXT NOT NULL, snoozed_until TEXT, dismissed INTEGER DEFAULT 0, data TEXT, PRIMARY KEY(user_id, key))');
+  // Phase 5 (schema 9): Financial Memory (confirmed items by layer), conversation turns (for "that card"), consent metadata log
+  db.exec('CREATE TABLE IF NOT EXISTS memory_items(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, layer TEXT NOT NULL, text TEXT NOT NULL, entity_type TEXT, entity_id INTEGER, source TEXT, created TEXT, updated TEXT)');
+  db.exec('CREATE TABLE IF NOT EXISTS coach_turns(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, q TEXT, answer TEXT, entities TEXT, created TEXT)');
+  db.exec('CREATE TABLE IF NOT EXISTS consent_log(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, feature TEXT NOT NULL, scope TEXT, granted INTEGER NOT NULL, ts TEXT NOT NULL)');
   migrateAccounts(db);
   for (const c of ["source TEXT", 'matched_from INTEGER']) { try { db.exec('ALTER TABLE transactions ADD COLUMN ' + c); } catch {} }
   db.exec("UPDATE bills SET frequency='monthly' WHERE frequency IS NULL OR frequency=''"); // bills made before schedules existed are monthly

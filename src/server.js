@@ -23,7 +23,7 @@ async function askClaude(key, system, content) {
   } catch (e) { return { error: e && e.name === 'AbortError' ? 'The AI service did not answer within 30 seconds. Every calculator still works.' : 'Could not reach the AI service: ' + e.message }; } finally { if (timer) clearTimeout(timer); }
 }
 
-function createApp(db) {
+function createApp(db, opts = {}) {
   const sessions = new Map(); // token -> {uid, dek, exp}
   const json = (res, code, obj) => { res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }); res.end(JSON.stringify(obj)); };
   // request bodies: over 25 MB is refused with a plain message (the rest is read and dropped so the answer still arrives); bad JSON is a 400
@@ -170,14 +170,14 @@ function createApp(db) {
     const efTarget = Math.max(500, 0); const efSaved = Number(v('emergency_saved') ?? 0);
     const ds = debtSetup(uid); const prio = DB.priorityOrder(ds.debts, ds.strategy, { budget: ds.budget })[0];
     markMissed(uid); const arrears = arrearsOf(uid);
-    const out = PD.generatePlans({ arrears, arrearsIndex: 0, priorityDebt: prio, strategyLabel: ds.approved ? ds.strategy : 'avalanche - not yet approved by you', frequency: freq, anchor, payDays, irregularDates: irr, expected: Number(v('paycheck_amount') || 0), actualByDate, count,
+    const out = PD.generatePlans({ arrears, arrearsIndex: 0, priorityDebt: prio, strategyLabel: ds.approved ? ds.strategy : 'avalanche - not yet approved by you', frequency: freq, anchor, payDays, irregularDates: irr, expected: Number(v('paycheck_amount') || 0), actualByDate, count, second: v('pay2_schedule') && Number(v('pay2_amount')) > 0 && v('pay2_next') ? { frequency: v('pay2_schedule'), anchor: v('pay2_next'), amount: Number(v('pay2_amount')), name: 'Second job' } : null,
       bills: st.bills.filter(b => !b.cancelled).map(b => ({ name: b.name, amount: b.amount, dueDay: b.due_day, frequency: b.frequency || 'monthly', dueMonth: b.due_month, dueDay2: b.due_day2, dueDate: b.due_date })), giving: Number(v('giving_pct')) > 0 ? { pct: Math.min(50, Number(v('giving_pct'))), name: v('giving_name') || 'Giving', first: v('giving_when') === 'first' } : null,
       subSavings: st.subscriptions.cancelMonthly > 0 ? { monthly: st.subscriptions.cancelMonthly, ...subTarget(uid, st) } : null, debts: st.debts.map(d => ({ name: d.name, balance: d.balance, apr: d.apr, minPayment: d.min_payment, dueDay: d.due_day })), essentials: ess,
       emergency: { saved: efSaved, target: efTarget }, goals: st.goals.map(g => ({ name: g.name, target: g.target, saved: g.saved })) });
     out.plans = out.plans.map(pl => { const o = ovr[pl.payDate]; if (!o) return pl; const r = PD.applyOverrides(pl, o); return r.ok ? { ...r.plan, adjusted: true } : pl; });
     out.plans.forEach(pl => {
       pl.confirmed = conf[pl.payDate] || null; pl.actions = PD.actionList(pl);
-      const x = pl.lines.find(l => l.kind === 'extra_debt' && l.amount > 0); const ppy2 = PPY[freq];
+      const x = pl.lines.find(l => l.kind === 'extra_debt' && l.amount > 0); const ppy2 = out.combined ? null : PPY[freq];
       if (x && ppy2 && !pl.confirmed) { const imp = DB.paydayImpact(ds.debts, ds.strategy, ds.mins + (ds.approved ? ds.extra : 0), x.amount, ppy2); const buf = pl.lines.find(l => l.kind === 'buffer'); if (imp) { pl.debtImpact = imp; pl.actions.unshift(`After your bills, essentials and minimums you have $${(pl.income - pl.mustHaveTotal).toFixed(2)} left from this paycheck. Putting $${x.amount.toFixed(2)} of it toward ${imp.targetDebt || 'your priority debt'} and keeping ${buf ? '$' + buf.amount.toFixed(2) : 'the rest'} as a cash buffer moves your debt-free date from ${imp.dateBefore} to ${imp.dateAfter} (about $${imp.interestSaved.toFixed(2)} less interest) if you keep this up each payday.${ds.approved ? '' : ' You have not approved a debt strategy yet - review it on the Debt tab.'}`); } }
     });
     // Per-account view: which account each line comes out of, and what to move where.
@@ -328,7 +328,7 @@ function createApp(db) {
     const ym = today.slice(0, 7), prevYm = G.addDays(ym + '-01', -1).slice(0, 7);
     return { me: { id: uid, name: (u && u.display_name) || 'You', avatar: avatarOf(u), customized: !!(u && u.avatar) }, level: lv, keys, streak, quests: qs.map(q => ({ ...q, done: q.done })), bosses, weather: wx, mri: m, unlocks: unl,
       catalog: G.catalogView(gr.owned, unl, keys.balance), fresh, levelUp: gr.seen.level != null && lv.level > gr.seen.level ? lv.level : null, recent: events.slice(0, 20), recap: { thisMonth: G.recap(events, ym), lastMonth: G.recap(events, prevYm) },
-      capsules, lifeEvents: Object.fromEntries(Object.entries(G.LIFE).map(([k, v]) => [k, { label: v.label, icon: v.icon, defaults: v.defaults, fields: v.fields }])), lessonsRead: events.filter(e => e.key.startsWith('lesson:')).map(e => e.key.slice(7)), week, today };
+      capsules, lifeEvents: Object.fromEntries(Object.entries(G.LIFE).map(([k, v]) => [k, { label: v.label, icon: v.icon, fields: v.fields, optional: v.optional || [] }])), lessonsRead: events.filter(e => e.key.startsWith('lesson:')).map(e => e.key.slice(7)), week, today };
   }
   const T = ['debts', 'bills', 'goals', 'income_entries', 'invoices', 'deadlines', 'negotiations'];
   const COLS = { debts: ['name', 'balance', 'apr', 'min_payment', 'due_day', 'card_limit', 'promo_apr', 'promo_ends', 'annual_fee', 'closing_day', 'prov_balance', 'prov_apr', 'paid_from_account_id', 'interest_method', 'promo_type', 'deferred_accrued'], bills: ['name', 'amount', 'due_day', 'prov', 'paid_from_account_id', 'frequency', 'due_month', 'due_day2', 'due_date'], goals: ['name', 'target', 'saved', 'kind', 'target_date', 'account_id'], income_entries: ['stream', 'kind', 'date', 'amount', 'expense', 'hours'], invoices: ['client', 'amount', 'due', 'paid'], deadlines: ['name', 'date', 'kind'], negotiations: ['bill', 'old_amount', 'new_amount', 'date', 'note'] };
@@ -404,14 +404,17 @@ function createApp(db) {
     else if (q.type === 'dupsub') { if (v === 'twice') go = 'subs'; }
     storeQ(uid, q, status, v); if (q.type !== 'debtpay' && q.type !== 'deposit' && q.type !== 'billacct') applyTransfers(uid); return { go };
   }
-  const USER_TABLES = ['facts', 'credit_scores', 'credit_factors', 'old_accounts', 'experiments', 'lesson_progress', 'holds', 'wishlist', 'field_log', 'conflicts', 'plan_payments', 'plan_versions', 'plan_actions', 'merges', 'baseline_history', 'baselines', 'achievements', 'challenges', 'quiz_results', 'income_entries', 'invoices', 'deadlines', 'negotiations', 'paychecks', 'profile', 'transactions', 'debts', 'bills', 'goals', 'xp_events', 'game', 'debt_peaks', 'capsules', 'budgets', 'sub_reviews', 'cat_rules', 'cat_alias', 'accounts', 'statements', 'questions', 'xfer_rules'];
-  const EXPORT_TABLES = ['debts', 'accounts', 'transactions', 'statements', 'questions', 'xfer_rules', 'bills', 'goals', 'income_entries', 'invoices', 'deadlines', 'negotiations', 'paychecks', 'baselines', 'achievements', 'challenges', 'quiz_results', 'xp_events', 'game', 'debt_peaks', 'capsules', 'budgets', 'sub_reviews', 'cat_rules', 'cat_alias', 'plan_versions', 'plan_actions', 'baseline_history', 'holds', 'wishlist', 'field_log', 'conflicts', 'plan_payments', 'facts', 'credit_scores', 'credit_factors', 'old_accounts', 'experiments', 'lesson_progress', 'audit'];
+  const USER_TABLES = ['memory_items', 'coach_turns', 'consent_log', 'change_events', 'reminder_state', 'scenarios', 'inbox_items', 'facts', 'credit_scores', 'credit_factors', 'old_accounts', 'experiments', 'lesson_progress', 'holds', 'wishlist', 'field_log', 'conflicts', 'plan_payments', 'plan_versions', 'plan_actions', 'merges', 'baseline_history', 'baselines', 'achievements', 'challenges', 'quiz_results', 'income_entries', 'invoices', 'deadlines', 'negotiations', 'paychecks', 'profile', 'transactions', 'debts', 'bills', 'goals', 'xp_events', 'game', 'debt_peaks', 'capsules', 'budgets', 'sub_reviews', 'cat_rules', 'cat_alias', 'accounts', 'statements', 'questions', 'xfer_rules'];
+  const EXPORT_TABLES = ['debts', 'accounts', 'transactions', 'statements', 'questions', 'xfer_rules', 'bills', 'goals', 'income_entries', 'invoices', 'deadlines', 'negotiations', 'paychecks', 'baselines', 'achievements', 'challenges', 'quiz_results', 'xp_events', 'game', 'debt_peaks', 'capsules', 'budgets', 'sub_reviews', 'cat_rules', 'cat_alias', 'plan_versions', 'plan_actions', 'baseline_history', 'holds', 'wishlist', 'field_log', 'conflicts', 'plan_payments', 'facts', 'credit_scores', 'credit_factors', 'old_accounts', 'experiments', 'lesson_progress', 'scenarios', 'inbox_items', 'change_events', 'reminder_state', 'memory_items', 'coach_turns', 'consent_log', 'audit'];
   // profile names are unique (case and extra spaces ignored), so nobody picks the wrong profile
   const nameKey = n => String(n || '').trim().replace(/\s+/g, ' ').toLowerCase();
   const nameTaken = (name, exceptId) => db.prepare('SELECT id, display_name FROM users').all().some(u => u.id !== exceptId && nameKey(u.display_name) === nameKey(name));
   const takenMsg = NM => `Someone on this device already uses the name "${NM}". Add a last initial or a nickname so you can tell the profiles apart.`;
   const P1 = require('./phase1').makePhase1({ db, json, body, compute, paydayBuild, accountsOf, isCash, ownAccount, todayStr, arrearsOf, xCtx, TR, AC, PD, E, D });
   const P2 = require('./phase2').makePhase2({ db, json, body, compute, accountsOf, todayStr, P1, D, snapshot, xCtx, I, rebaseDiscovered });
+  const P3 = require('./phase3').makePhase3({ db, json, body, compute, todayStr, P1, D });
+  const P4 = require('./phase4').makePhase4({ db, json, body, compute, todayStr, P3, D, paydayBuild });
+  const P5 = require('./phase5').makePhase5({ db, json, body, todayStr, P1, P2, P3, P4, D, L, xCtx, aiEnabled: AI_ENABLED || !!opts.testModel, askModelFor: opts.testModel ? () => opts.testModel : uid => { const k = aiKey(uid); return k ? (sys, content) => askClaude(k, sys, content) : null; } });
   async function api(req, res, url) {
     const p = url.pathname, m = req.method;
     if (p === '/api/signup' && m === 'POST') {
@@ -443,6 +446,9 @@ function createApp(db) {
     if (p === '/api/state' && m === 'GET') return json(res, 200, { ...compute(db, uid), snapshotId: P1.snapshotId(uid) });
     { const r1 = await P1.handle(uid, p, m, url, req, res); if (r1 !== undefined) return r1; }
     { const r2 = await P2.handle(uid, p, m, url, req, res); if (r2 !== undefined) return r2; }
+    { const r3 = await P3.handle(uid, p, m, url, req, res); if (r3 !== undefined) return r3; }
+    { const r4 = await P4.handle(uid, p, m, url, req, res); if (r4 !== undefined) return r4; }
+    { const r5 = await P5.handle(uid, p, m, url, req, res); if (r5 !== undefined) return r5; }
     if (p === '/api/profile' && m === 'POST') {
       const b = await body(req); const allowed = ['pay2_schedule', 'pay2_amount', 'pay2_next', 'pay2_account_id', 'cash_cushion', 'monthly_income', 'pay_schedule', 'emergency_saved', 'checking_balance', 'debt_budget', 'next_payday', 'salary_annual', 'k401_pct', 'match_cap_pct', 'match_rate_pct', 'vested_pct', 'retirement_balance', 'return_pct', 'savings_apy', 'disc_employment', 'disc_stability', 'disc_struggles', 'disc_triggers', 'disc_protected', 'disc_lifestyle', 'disc_goals', 'tax_rate_pct', 'target_hourly', 'debt_strategy', 'debt_extra', 'paycheck_amount', 'pay_days', 'irregular_dates', 'goal_text', 'is_entrepreneur', 'state', 'payroll_keywords', 'giving_pct', 'giving_name', 'giving_when', 'sub_savings_target', 'deposit_account_id', 'spending_account_id', 'pay_splits', 'own_names'];
       if (!allowed.includes(b.key)) return json(res, 400, { error: 'Unknown field.' });
@@ -541,11 +547,9 @@ function createApp(db) {
       return json(res, 400, { error: 'Unknown document type.' });
     }
     if (p === '/api/calendar.ics' && m === 'GET') {
-      const g = paydayBuild(uid, 6), st = compute(db, uid); const dl = I.deadlines({ bills: st.bills, debts: st.debts, custom: db.prepare('SELECT * FROM deadlines WHERE user_id=?').all(uid), today: todayStr(), days: 90 });
-      const ev = []; const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z'; const d8 = s => s.replace(/-/g, '');
+      const cal = P4.calendar(uid, 90); const ev = []; const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z'; const d8 = s => s.replace(/-/g, '');
       const esc2 = t => String(t).replace(/[,;\\]/g, c => '\\' + c).replace(/\n/g, '\\n');
-      for (const pl of g.plans) ev.push([`Payday $${pl.income}`, pl.payDate, `Plan: allocated ${pl.allocated}, status ${pl.status}`]);
-      for (const d of dl) ev.push([d.name + (d.amount ? ` ($${d.amount})` : ''), d.date, d.kind]);
+      for (const e of cal.entries.filter(e => e.date)) ev.push([e.kind === 'payday' ? e.name : e.name + (e.amount ? ` ($${e.amount})` : ''), e.date, [e.kind, e.recurrence, e.status].filter(Boolean).join(', ')]);
       const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Vault//EN', ...ev.flatMap(([t, d, desc], i) => ['BEGIN:VEVENT', `UID:vault-${d8(d)}-${i}@local`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${d8(d)}`, `SUMMARY:${esc2(t)}`, `DESCRIPTION:${esc2(desc)}`, 'END:VEVENT']), 'END:VCALENDAR'];
       res.writeHead(200, { 'content-type': 'text/calendar', 'cache-control': 'no-store' }); return res.end(lines.join('\r\n'));
     }
@@ -593,11 +597,7 @@ function createApp(db) {
     }
     { const gm = p.match(/^\/api\/goals\/(\d+)\/contribute$/); if (gm && m === 'POST') { const b = await body(req); const amt = Number(b.amount); if (!(amt > 0)) return json(res, 400, { error: 'Enter an amount above zero.' }); const g = db.prepare('SELECT saved FROM goals WHERE id=? AND user_id=?').get(gm[1], uid); if (!g) return json(res, 404, { error: 'No such goal.' }); const over = bucketCheck(uid, () => db.prepare('UPDATE goals SET saved=coalesce(saved,0)+? WHERE id=? AND user_id=?').run(amt, gm[1], uid)); if (over) return json(res, 400, over); db.prepare('UPDATE goals SET saved=? WHERE id=? AND user_id=?').run(E.r2((g.saved || 0) + amt), gm[1], uid); D.audit(db, uid, 'goal_contribute', `${gm[1]} +${amt}`);
       const td = todayStr(), nToday = db.prepare('SELECT count(*) n FROM xp_events WHERE user_id=? AND key LIKE ?').get(uid, 'contribute:' + td + ':%').n; if (nToday < 3) award(uid, 'contribute', td + ':' + nToday); return json(res, 200, snapshot(uid)); } }
-    if (p === '/api/x/coach' && m === 'POST') {
-      const b = await body(req); const c = xCtx(uid); const r = L.coach(b.q, c); const key = aiKey(uid); const generic = /^I can't answer that one/.test(r.answer) && key;
-      if (generic) { try { const facts = JSON.stringify({ surplus: c.surplus, saved: c.saved, emergencyMonths: c.emergencyMonths, debts: c.debts.map(d => ({ n: d.name, bal: d.balance, apr: d.apr })), nextMove: c.nextMove, debtFree: c.debtFree }); const rr = await askClaude(key, 'You are the coach in Vault. Use ONLY numbers in FACTS; never compute new figures. Be warm and plain-spoken, explain terms simply, give one concrete next action. Keep it under 150 words. Not a licensed advisor.', `FACTS: ${facts}\nQUESTION: ${String(b.q).slice(0, 600)}`); if (rr.text) return json(res, 200, { answer: rr.text, usedLanguageModel: true, next: c.nextMove.title }); } catch {} }
-      D.audit(db, uid, 'coach'); return json(res, 200, { ...r, nextMove: c.nextMove });
-    }
+    if (p === '/api/x/coach' && m === 'POST') { const b = await body(req); return json(res, 200, await P5.ask(uid, b.q)); } // R-04: the old route now uses the one coach
     if (p === '/api/x/briefing' && m === 'GET') {
       const c = xCtx(uid); const w = c.st.week; const txs = db.prepare(`SELECT date,amount,category FROM transactions WHERE user_id=? AND ${SPEND} ORDER BY date`).all(uid); const wk = txs.length ? I.weeklyReview(txs, txs[txs.length - 1].date) : null; const b = c.baseline, now = TR.makeBaseline(c);
       const improved = [], declined = []; if (b) { const dd = b.totalDebt - now.totalDebt; (dd > 0 ? improved : dd < 0 ? declined : []).push(`Total debt ${dd > 0 ? 'down' : 'up'} ${TR.money(dd)} since you started`); const sv = now.savings - b.savings; (sv > 0 ? improved : sv < 0 ? declined : []).push(`Savings ${sv > 0 ? 'up' : 'down'} ${TR.money(sv)}`); }
@@ -635,7 +635,7 @@ function createApp(db) {
       const r = I.runScenario({ debts: ds.debts, debtBudget: ds.budget, strategy: ds.strategy, startYM: todayStr().slice(0, 7), surplus, efPerMonth: 0, efTarget: Math.max(1000, st.essentials * 3), saved }, { ...b, taxRatePct: b.taxRatePct ?? (st.profile.tax_rate_pct?.value != null ? Number(st.profile.tax_rate_pct.value) : undefined) }); return json(res, r.error ? 400 : 200, r);
     }
     if (p === '/api/intel/letter' && m === 'POST') { const b = await body(req); const r = I.letter(b.type, b.fields || {}); return json(res, r.error ? 400 : 200, r); }
-    if (p === '/api/intel/script' && m === 'POST') { const b = await body(req); return json(res, 200, I.negotiationScript({ provider: b.provider || 'your provider', type: b.type || 'service', currentAmount: b.currentAmount, goal: b.goal })); }
+    if (p === '/api/intel/script' && m === 'POST') { const b = await body(req); if (b.topic && b.topic !== 'billing') { const r = I.negotiationCoach(String(b.topic), b); return json(res, r.error ? 400 : 200, r); } return json(res, 200, I.negotiationScript({ provider: b.provider || 'your provider', type: b.type || 'service', currentAmount: b.currentAmount, goal: b.goal })); }
     if (p === '/api/intel/compound' && m === 'POST') { const b = await body(req); return json(res, 200, I.compound(+b.monthly, +b.years, +b.annualPct)); }
     if (p === '/api/debt/plan' && m === 'GET') {
       const q = Object.fromEntries(url.searchParams); const ds = debtSetup(uid, q.extra, q.strategy); const today = todayStr(); const start = today.slice(0, 7);
@@ -729,7 +729,7 @@ function createApp(db) {
       for (const [k, s] of sessions) if (s.uid === uid) sessions.delete(k); return json(res, 200, { deleted: true });
     }
     if (p === '/api/council' && m === 'POST') {
-      const key = aiKey(uid); if (!key) return json(res, 200, { configured: false, message: AI_ENABLED ? 'The AI Advisor needs an Anthropic API key. Add yours under More > Privacy & data > AI key. Everything else works without it.' : 'The AI Advisor is switched off for now. It will come back once every answer it gives is checked against your own numbers. The coach and all calculators work without it.' });
+      const key = aiKey(uid); if (!key) { const bq = await body(req); const det = await P5.ask(uid, bq.question || 'how am I doing', { perspectives: true }); return json(res, 200, { configured: false, deterministic: det, message: AI_ENABLED ? 'The AI Advisor needs an Anthropic API key. Add yours under More > Privacy & data > AI key. Everything else works without it.' : 'The AI Advisor is switched off for now. It will come back once every answer it gives is checked against your own numbers. The coach and all calculators work without it.' }); }
       const b = await body(req); const st = compute(db, uid);
       const facts = JSON.stringify({ income: st.income.monthly, flow: st.flow, essentials: st.essentials, emergency: st.emergency, payoff: st.payoff, roadmap: st.roadmap, missing: st.missingPrompts, debts: st.debts.map(d => ({ n: d.name, bal: d.balance, apr: d.apr })) });
       const r = await askClaude(key, 'You are the reasoning layer of Vault, a personal finance tool. Use ONLY the numbers in FACTS; never compute or invent figures. Present tradeoffs, not commands. Say what is missing. You are not a licensed advisor.', `FACTS: ${facts}\n\nQUESTION: ${String(b.question || '').slice(0, 1000)}`);
@@ -920,7 +920,7 @@ function createApp(db) {
     if (p === '/api/game/lesson' && m === 'POST') { const b = await body(req); if (!L.LESSONS[b.id]) return json(res, 400, { error: 'Unknown lesson.' }); const n = award(uid, 'lesson', b.id); return json(res, 200, { awarded: n > 0 }); }
     if (p === '/api/game/life' && m === 'POST') {
       const b = await body(req); const c = xCtx(uid); const r = G.lifeSim(String(b.event), b.params || {}, { incomeMonthly: c.incomeMonthly, surplus: c.surplus, saved: c.saved, essentials: c.essentials });
-      if (r.error) return json(res, 400, r); award(uid, 'life_sim', b.event); return json(res, 200, r);
+      if (r.error) return json(res, r.missing ? 422 : 400, r); award(uid, 'life_sim', b.event); return json(res, 200, r);
     }
     if (p === '/api/capsules' && m === 'POST') {
       const b = await body(req); const msg = String(b.message || '').trim().slice(0, 2000); if (!msg) return json(res, 400, { error: 'Write a message first.' });
@@ -980,11 +980,12 @@ function createApp(db) {
       if (badRows) return json(res, 400, { error: `This backup has ${badRows} damaged row${badRows === 1 ? '' : 's'}, so nothing was changed. Try another backup file.` });
       db.exec('BEGIN'); try {
       for (const t of USER_TABLES) if (t !== 'audit') db.prepare(`DELETE FROM ${t} WHERE user_id=?`).run(uid);
-      const idMap = { debts: {}, goals: {}, accounts: {}, transactions: {}, plan_versions: {}, plan_actions: {} }; const cols = t => db.prepare(`PRAGMA table_info(${t})`).all().map(c => c.name);
+      const idMap = { debts: {}, goals: {}, accounts: {}, transactions: {}, plan_versions: {}, plan_actions: {}, scenarios: {} }; const cols = t => db.prepare(`PRAGMA table_info(${t})`).all().map(c => c.name);
       for (const t of ['profile', ...EXPORT_TABLES]) { if (t === 'audit' || !Array.isArray(d[t])) continue; const cs = cols(t).filter(c => c !== 'user_id');
-        for (const row0 of d[t]) { const row = { ...row0 }; const oldId = row.id; if ('id' in row && ['debts', 'goals', 'transactions', 'income_entries', 'invoices', 'deadlines', 'negotiations', 'quiz_results', 'capsules', 'cat_rules', 'accounts', 'statements', 'plan_versions', 'plan_actions', 'baseline_history', 'holds', 'wishlist', 'field_log', 'conflicts', 'plan_payments', 'facts', 'credit_scores', 'old_accounts', 'experiments'].includes(t)) delete row.id;
+        for (const row0 of d[t]) { const row = { ...row0 }; const oldId = row.id; if ('id' in row && ['debts', 'goals', 'transactions', 'income_entries', 'invoices', 'deadlines', 'negotiations', 'quiz_results', 'capsules', 'cat_rules', 'accounts', 'statements', 'plan_versions', 'plan_actions', 'baseline_history', 'holds', 'wishlist', 'field_log', 'conflicts', 'plan_payments', 'facts', 'credit_scores', 'old_accounts', 'experiments', 'scenarios', 'inbox_items', 'change_events', 'memory_items', 'coach_turns', 'consent_log'].includes(t)) delete row.id;
           if (t === 'facts' && row.linked_type && row.linked_id != null) row.linked_id = (idMap[row.linked_type === 'debt' ? 'debts' : row.linked_type === 'account' ? 'accounts' : row.linked_type === 'goal' ? 'goals' : 'none'] || {})[row.linked_id] ?? row.linked_id;
           if (t === 'holds') row.account_id = idMap.accounts[row.account_id] ?? row.account_id;
+          if (t === 'goals' && row.debt_id != null) row.debt_id = idMap.debts[row.debt_id] ?? null; if (t === 'scenarios' && row.goal_id != null) row.goal_id = idMap.goals[row.goal_id] ?? null; if (t === 'inbox_items' && row.scenario_id != null) row.scenario_id = idMap.scenarios[row.scenario_id] ?? null; if (t === 'change_events' && row.applied) { row.applied = null; row.note = 'Restored from a backup - undo is not available for this change.'; }
           if (t === 'plan_payments') { row.action_id = idMap.plan_actions[row.action_id] ?? row.action_id; row.txn_id = idMap.transactions[row.txn_id] ?? row.txn_id; }
           if ((t === 'field_log' || t === 'conflicts') && row.entity === 'debt') row.entity_id = idMap.debts[row.entity_id] ?? row.entity_id;
           if (t === 'plan_actions') { row.version_id = idMap.plan_versions[row.version_id] ?? row.version_id; row.txn_id = row.txn_id == null ? null : (idMap.transactions[row.txn_id] ?? null); row.origin_id = row.origin_id == null ? null : (idMap.plan_actions[row.origin_id] ?? null); }
@@ -997,6 +998,7 @@ function createApp(db) {
           const use = cs.filter(c => c in row && row[c] !== undefined); const r = db.prepare(`INSERT OR REPLACE INTO ${t}(user_id${use.map(c => ',' + c).join('')}) VALUES(?${use.map(() => ',?').join('')})`).run(uid, ...use.map(c => row[c] != null && typeof row[c] === 'object' && !(row[c] instanceof Uint8Array) ? JSON.stringify(row[c]) : row[c]));
           if (idMap[t]) idMap[t][oldId] = Number(r.lastInsertRowid); } }
       if (!Array.isArray(d.accounts) || !d.accounts.length) { const acc = D.ensureDefaultAccount(db, uid); db.prepare('UPDATE transactions SET account_id=? WHERE user_id=? AND account_id IS NULL').run(acc, uid); }
+      for (const g of db.prepare('SELECT id, scenario_id FROM goals WHERE user_id=? AND scenario_id IS NOT NULL').all(uid)) db.prepare('UPDATE goals SET scenario_id=? WHERE id=?').run(idMap.scenarios[g.scenario_id] ?? null, g.id);
       for (const k of ['deposit_account_id', 'spending_account_id']) { const row = db.prepare('SELECT value FROM profile WHERE user_id=? AND key=?').get(uid, k); if (row) db.prepare('UPDATE profile SET value=? WHERE user_id=? AND key=?').run(String(idMap.accounts[Number(row.value)] ?? row.value), uid, k); }
       { const row = db.prepare("SELECT value FROM profile WHERE user_id=? AND key='pay_splits'").get(uid); if (row) { try { db.prepare("UPDATE profile SET value=? WHERE user_id=? AND key='pay_splits'").run(JSON.stringify(JSON.parse(row.value).map(x => ({ ...x, to: idMap.accounts[Number(x.to)] ?? x.to }))), uid); } catch {} } }
       if (d.me) { if (d.me.name && !nameTaken(String(d.me.name).slice(0, 40), uid)) db.prepare('UPDATE users SET display_name=? WHERE id=?').run(String(d.me.name).slice(0, 40), uid); if (d.me.avatar) db.prepare('UPDATE users SET avatar=? WHERE id=?').run(JSON.stringify(d.me.avatar), uid); }

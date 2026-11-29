@@ -16,9 +16,9 @@ The generator fails if any requirement points at a build item, rule or decision 
 |---|---|---|
 | 0 | Repair the audit defects | Done; conditionally approved; final verification in `phase0/PHASE-0-FINAL-VERIFICATION.md` |
 | 1 | Shared ledger, document intake, dated forecast, safe-to-spend, recovery, affordability, 90-day foundation | **Done** (`phase1/PHASE-1-REPORT.md`) |
-| 2 | Loans, credit, Living Financial Profile, auto-fill, Financial DNA, discovery | In progress |
-| 3 | Life Simulator, Goal Architect, 15 concepts, Financial Inbox | Not started |
-| 4 | Pivot Engine, Life Calendar, reminders | Not started |
+| 2 | Loans, credit, Living Financial Profile, auto-fill, Financial DNA, discovery | **Done** (`phase2/PHASE-2-REPORT.md`; P2-12 partial, rest moved to P4-01) |
+| 3 | Life Simulator, Goal Architect, 15 concepts, Financial Inbox | **Done** (`phase3/PHASE-3-REPORT.md`) |
+| 4 | Pivot Engine, Life Calendar, reminders | **Done** (`phase4/PHASE-4-REPORT.md`; text/email/push needs an owner decision and a server) |
 | 5 | Coach 2.0, Financial Memory | Not started |
 | 6 | Outcomes, release, verification | Not started |
 
@@ -26,10 +26,10 @@ The generator fails if any requirement points at a build item, rule or decision 
 
 | ID | Finding | Fixed by |
 |---|---|---|
-| R-01 | `game.LIFE` fills in made-up default costs (e.g. baby $1,100/month, car payment $450) | P3-11 |
-| R-02 | `intel.runScenario` assumes a 22% tax rate | P2-14 |
-| R-03 | `deadlines` and `bills` are two stores of dated obligations | P4-04 |
+| R-01 | `game.LIFE` fills in made-up default costs (e.g. baby $1,100/month, car payment $450) | P3-11 (fixed) |
+| R-02 | `intel.runScenario` assumes a 22% tax rate | P2-14 (fixed) |
+| R-03 | `deadlines` and `bills` are two stores of dated obligations | P4-04 (fixed: one calendar and one entry point over both) |
 | R-04 | Coach and Council are two coach systems | P5-01 |
-| R-05 | Scenario horizons lack 36 months; scenarios do not share the payday/debt forecast | P3-01 |
-| R-06 | Goals are independent; one surplus can appear to fund several goals | P3-12 |
+| R-05 | Scenario horizons lack 36 months; scenarios do not share the payday/debt forecast | P3-01 (fixed) |
+| R-06 | Goals are independent; one surplus can appear to fund several goals | P3-12 (fixed) |
 | R-07 | A card payment with no known card or debt counts as a "Debt payment" spending category (found in the Phase 0 downgrade test) | P1-03 (fixed) |

@@ -1,0 +1,65 @@
+{
+ "url": "http://127.0.0.1:8080/",
+ "steps": {
+  "homeCard": true,
+  "apartment": {
+   "after130": true,
+   "before270": true,
+   "year1680": true,
+   "conditional": true,
+   "sevenMonths": true,
+   "unknowns": true
+  },
+  "saved": true,
+  "isolation": true,
+  "architect": {
+   "total1875": true,
+   "short": true
+  },
+  "inbox": {
+   "listing": true,
+   "evidence": true,
+   "ignored": true
+  },
+  "inboxToSim": true,
+  "roadmap": true,
+  "lifestyle": true,
+  "negotiate": true,
+  "menu": 5,
+  "a11y": {
+   "home": {
+    "unnamed": 0,
+    "unreach": 0,
+    "low": 0
+   },
+   "sim": {
+    "unnamed": 0,
+    "unreach": 0,
+    "low": 0
+   },
+   "architect": {
+    "unnamed": 0,
+    "unreach": 0,
+    "low": 0
+   },
+   "roadmap": {
+    "unnamed": 0,
+    "unreach": 0,
+    "low": 0
+   },
+   "inbox": {
+    "unnamed": 0,
+    "unreach": 0,
+    "low": 0
+   },
+   "mtools": {
+    "unnamed": 0,
+    "unreach": 0,
+    "low": 0
+   }
+  }
+ },
+ "external": [],
+ "consoleErrors": [],
+ "pageErrors": []
+}

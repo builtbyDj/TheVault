@@ -234,6 +234,7 @@ function makePhase1(x) {
     }
     return undefined;
   }
-  return { handle, applyField, logField, snapshotId, storeHolds, clearPostedHolds, matchManual, forecastView, recovery, run };
+  const affordCash = (uid, amount) => { const r = run(uid, 45); return { ...F.afford({ fc: r.fc, safe: r.safe, amount, method: 'cash', reserve: r.inp.reserve, rerun: rerunner(uid, 45) }), snapshotId: snapshotId(uid) }; };
+  return { handle, applyField, logField, snapshotId, storeHolds, clearPostedHolds, matchManual, forecastView, recovery, run, affordCash };
 }
 module.exports = { makePhase1 };

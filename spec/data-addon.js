@@ -36,7 +36,7 @@ const apt = [
   ['3.05', 'Ask for missing terms; include deposit refund uncertainty; distinguish recurring vs one-time costs'],
   ['3.06', 'Fixture: take-home $3,200/month, rent $1,230 to $1,370, other obligations $1,700, moving $1,800: surplus $270 to $130, annual rent +$1,680, moving fund 7 months only if the whole surplus is saved with no other claims; result "possible on paper but financially vulnerable"'],
   ['3.07', 'No hard-coded universal cushion threshold; do not claim 7 months if other obligations consume the surplus'],
-].map(([n, t]) => f('FLI-' + n, '§3 apartment', t.slice(0, 90), t, 'game.LIFE.move (uses defaults: R-01)', 3, 'P3-05', n === '3.06' ? '$270 / $130 / $1,680 / conditional 7 months' : 'See build item'));
+].map(([n, t]) => f('FLI-' + n, '§3 apartment', t.slice(0, 90), t, 'game.LIFE.move (defaults removed in Phase 3)', 3, 'P3-05', n === '3.06' ? '$270 / $130 / $1,680 / conditional 7 months' : 'See build item'));
 
 const car = [
   ['4.01', 'Current vehicle: loan balance and dated payoff quote'], ['4.02', 'Trade-in: estimated or quoted value and positive/negative equity'],
@@ -77,7 +77,7 @@ const rem = [
   ['7.04', 'Privacy-preserving by default: no sensitive amounts on lock screens; explicit opt-in for detail', 'P4-06'],
   ['7.05', 'A text reply is unverified until associated with the correct profile and confirmed; never claim a payment cleared or paycheck arrived without evidence; no bank access', 'P4-07'],
   ['7.06', 'Real SMS/email/push needs backend, provider, consent, verified contact, secure authentication, delivery status, retries, dedupe, opt-out and compliance review; verify webhook signatures, prevent replay, rate-limit; never send real messages in tests', 'P4-07'],
-  ['7.07', 'Browser-only/offline version states background delivery is unavailable; in-app alerts and calendar export remain fallbacks', 'P4-07'],
+  ['7.07', 'Browser-only/offline version states background delivery is unavailable; in-app alerts and calendar export remain fallbacks', 'P4-06'],
 ].map(([n, t, via]) => f('FLI-' + n, '§7 reminders', t.slice(0, 90), t, 'briefing, weather, calendar.ics', 4, via, 'See build item', n === '7.06' ? 'NEEDS OWNER/INFRA' : 'NOT BUILT'));
 
 const goals = [

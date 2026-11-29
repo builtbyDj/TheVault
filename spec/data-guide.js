@@ -93,7 +93,7 @@ const orig = [
   ['R-V3-2', 'Guided Add a month', 'DONE', 'e2e'], ['R-V3-3', 'Subscription review feeding payday', 'DONE', 'v3-api tests'], ['R-V3-4', 'Category rename/merge + remembered rules', 'DONE', 'v3-api tests'],
   ['R-V3-5', 'Category budgets, trends and spike notes', 'DONE', 'v3-api tests'], ['R-V3-6', 'Giving % line in payday plan', 'DONE', 'properties'], ['R-V3-7', 'Standalone HTML export', 'DONE', 'browser-singlefile'],
   ['R-HR-1', 'No bank connections or credentials; never moves money', 'DONE', 'RULE-01'], ['R-HR-2', 'Deterministic code does all math', 'DONE', 'AI off (RULE-13)'],
-  ['R-HR-3', 'Never invent a number, APR or balance', 'PARTIAL', 'R-01 life-sim defaults, R-02 tax default remain'], ['R-HR-4', 'User approves every plan', 'DONE', 'phase0 #16'],
+  ['R-HR-3', 'Never invent a number, APR or balance', 'DONE', 'R-01 life-sim defaults removed (P3-11), R-02 tax default removed (P2-14)'], ['R-HR-4', 'User approves every plan', 'DONE', 'phase0 #16'],
   ['R-HR-5', 'Encrypted storage stays encrypted', 'CONTAINED', 'server mode off (DEC-02)'], ['R-HR-6', 'Disclaimers stay', 'DONE', 'screens'],
   ['R-G-1', 'Gamification rewards real progress, never spending/borrowing', 'DONE', 'phase0 #12'], ['R-G-2', '31 pig avatars selectable and persist', 'DONE', 'browser runs'],
   ['R-G-3', 'Unique profile names on a device (incl. restore)', 'DONE', 'P3 #26 test'], ['R-G-4', 'No emojis', 'DONE', 'text scan'], ['R-G-5', 'Black and white theme (WCAG AA)', 'DONE', 'p0-ui contrast 0'],

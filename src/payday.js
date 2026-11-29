@@ -59,6 +59,16 @@ function dedupeObligations(bills, debts) {
  *   emergency{saved,target}, goals[{name,target,saved}], count, bigBillShare=0.4 }
  */
 function generatePlans(inp) {
+  // P4-01 (moved from P2-12): a second paycheck schedule (second job) is merged with the first into one dated list of paychecks
+  if (inp.second && Number(inp.second.amount) > 0 && inp.second.anchor && inp.frequency !== 'irregular') {
+    const cnt = inp.count || 6; const d1 = generatePaydates({ frequency: inp.frequency, anchor: inp.anchor, count: cnt + 6, payDays: inp.payDays }); if (!d1.length) return generatePlans({ ...inp, second: null });
+    const end = d1[d1.length - 1]; const d2 = generatePaydates({ frequency: inp.second.frequency, anchor: inp.second.anchor, count: (cnt + 6) * 5, payDays: inp.second.payDays || [1, 15] }).filter(d => d >= d1[0] && d <= end);
+    const exp = {}, src = {}; for (const d of d1) { exp[d] = r2((exp[d] || 0) + (inp.expectedByDate?.[d] ?? inp.expected ?? 0)); (src[d] = src[d] || []).push(inp.firstName || 'Main paycheck'); }
+    for (const d of d2) { exp[d] = r2((exp[d] || 0) + Number(inp.second.amount)); (src[d] = src[d] || []).push(inp.second.name || 'Second job'); }
+    const merged = Object.keys(exp).sort(); const out = generatePlans({ ...inp, second: null, frequency: 'irregular', irregularDates: merged, expectedByDate: exp, count: merged.length, combined: true });
+    const vis = merged.filter(d => d <= d1[Math.min(cnt, d1.length) - 1]).length;
+    return { ...out, plans: out.plans.slice(0, vis).map(pl => ({ ...pl, sources: src[pl.payDate] })), paydates: merged.slice(0, vis), combined: true, warnings: [...out.warnings, `Two paycheck schedules are combined: ${inp.firstName || 'main paycheck'} (${inp.frequency}) and ${inp.second.name || 'second job'} (${inp.second.frequency}). Each paycheck pays what is due before the next one, whichever job it comes from.`] };
+  }
   const { frequency, anchor } = inp; const count = inp.count || 6;
   // Look ahead ~6 extra checks so bills due just after the visible window are reserved from the visible checks.
   const all = generatePaydates({ frequency, anchor, count: count + (frequency === 'irregular' ? 0 : 6), payDays: inp.payDays, irregularDates: inp.irregularDates });
@@ -136,7 +146,7 @@ function generatePlans(inp) {
   const vis = plans.slice(0, count), short = vis.filter(p => p.status === 'shortfall');
   const allWarn = [...warnings];
   if (short.length) allWarn.push(`${short.length} of your next ${vis.length} paychecks cannot cover essentials and minimums (worst gap ${r2(Math.max(...short.map(p => p.unfunded.reduce((s, u) => s + u.short, 0))))}). No surplus is assumed. First affected: ${short[0].payDate}.`);
-  if (frequency === 'irregular') allWarn.push('Irregular income: plans only cover paychecks you entered. Add each expected paycheck date and amount.');
+  if (frequency === 'irregular' && !inp.combined) allWarn.push('Irregular income: plans only cover paychecks you entered. Add each expected paycheck date and amount.');
   return { plans: plans.slice(0, count), warnings: allWarn, paydates: dates.slice(0, count) };
 }
 

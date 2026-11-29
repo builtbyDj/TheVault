@@ -53,9 +53,14 @@ test('life simulator: job loss runway, baby shortfall and prep months, raise fre
   const base = { incomeMonthly: 3000, surplus: 200, saved: 1500, essentials: 2400 };
   const j = G.lifeSim('job_loss', { months: 2, replacement: 1000 }, base); assert.equal(j.cashNeeded, 3600); assert.equal(j.shortBy, 2100); assert.equal(j.prepMonths, 11); assert.equal(j.ready, false);
   const r = G.lifeSim('raise', { monthly: 300 }, base); assert.equal(r.after.surplus, 500); assert.equal(r.ready, true);
-  const b = G.lifeSim('baby', {}, base); assert.ok(b.after.surplus < 0); assert.ok(b.steps.length >= 2);
+  // R-01 repair (Phase 3): there are no default amounts any more. Previously baby with {} used 1100/3000/2 months and an invented
+  // 60% income loss, and a bad medical input fell back to $2,500. Now missing or bad inputs come back as questions.
+  const b0 = G.lifeSim('baby', {}, base); assert.ok(b0.missing.length === 3 && b0.error);
+  const b1 = G.lifeSim('baby', { monthly: 1100, oneTime: 3000, incomeLossMonths: 2 }, base); assert.ok(b1.missing.includes('Your take-home per month during leave'), 'leave income is asked, not assumed');
+  const b = G.lifeSim('baby', { monthly: 1100, oneTime: 3000, incomeLossMonths: 2, leaveIncome: 1200 }, base); assert.ok(b.after.surplus < 0); assert.ok(b.steps.length >= 2); assert.equal(b.cashNeeded, 3000 + (1800 - 200 + 1100) * 2);
   assert.ok(G.lifeSim('nope', {}, base).error);
-  assert.equal(G.lifeSim('medical', { oneTime: 'abc' }, base).inputs.oneTime, 2500, 'bad input falls back to the default');
+  assert.deepEqual(G.lifeSim('medical', { oneTime: 'abc' }, base).missing, ['Bill amount'], 'bad input is asked again, never replaced by a default');
+  for (const k of Object.keys(G.LIFE)) assert.equal(G.LIFE[k].defaults, undefined, k + ' has no defaults');
 });
 test('quests reflect real gaps and complete from events', () => {
   const q = G.quests({ week: '2026-W48', today: '2026-11-27', debtRows: [{ id: 1, name: 'Card', apr: null }], plans: [], bills: [], events: ['lesson:apr'], quizTaken: false, goals: [] });

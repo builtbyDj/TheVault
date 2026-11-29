@@ -1,0 +1,58 @@
+{
+ "url": "file:///home/user/TheVault/dist/the-vault.html",
+ "steps": {
+  "raisePreview": {
+   "pct": true,
+   "gross": true,
+   "monthly": true,
+   "unchanged": true
+  },
+  "raiseApplied": 4333.33,
+  "history": true,
+  "undone": true,
+  "calendar": {
+   "dog": true,
+   "setAside": true,
+   "expensive": true,
+   "payday": true
+  },
+  "homeReminder": true,
+  "reminders": {
+   "car": true,
+   "unavailable": true
+  },
+  "snoozed": true,
+  "secondJob": true,
+  "menu": 3,
+  "a11y": {
+   "home": {
+    "unnamed": 0,
+    "unreach": 0,
+    "low": 0
+   },
+   "changes": {
+    "unnamed": 0,
+    "unreach": 0,
+    "low": 0
+   },
+   "lifecal": {
+    "unnamed": 0,
+    "unreach": 0,
+    "low": 0
+   },
+   "reminders": {
+    "unnamed": 0,
+    "unreach": 0,
+    "low": 0
+   },
+   "payday": {
+    "unnamed": 0,
+    "unreach": 0,
+    "low": 0
+   }
+  }
+ },
+ "external": [],
+ "consoleErrors": [],
+ "pageErrors": []
+}

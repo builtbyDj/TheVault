@@ -43,7 +43,9 @@ test('shop spends keys and never goes negative', async () => {
   let n = 0; while (n++ < 20 && (await call('/api/game/buy', 'POST', { slot: 'aura', id: 'sparkle' })).status === 200); g = (await call('/api/game')).json; assert.ok(g.keys.balance >= 0);
 });
 test('life sim, capsules, budgets, CSV import', async () => {
-  const l = await call('/api/game/life', 'POST', { event: 'job_loss', params: { months: 2 } }); assert.equal(l.status, 200); assert.ok(l.json.steps.length);
+  // R-01 repair (Phase 3): replacement income used to default to 0; now it must be given (0 is a valid answer).
+  assert.equal((await call('/api/game/life', 'POST', { event: 'job_loss', params: { months: 2 } })).status, 422);
+  const l = await call('/api/game/life', 'POST', { event: 'job_loss', params: { months: 2, replacement: 0 } }); assert.equal(l.status, 200); assert.ok(l.json.steps.length);
   assert.equal((await call('/api/capsules', 'POST', { message: '' })).status, 400);
   assert.equal((await call('/api/capsules', 'POST', { message: 'Proud of you', unlock_when: 'date', unlock_date: '2020-01-01' })).status, 200);
   assert.equal((await call('/api/capsules', 'POST', { message: 'Debt free!', unlock_when: 'debt_free' })).status, 200);

@@ -250,23 +250,25 @@ function mri(s) {
 }
 
 // ---- Life simulator --------------------------------------------------------------------------------
-// "What happens to my money if...". All amounts are editable assumptions shown back to the person.
+// "What happens to my money if...". Every amount is the person's own input; nothing is filled in (R-01). Missing inputs come back as questions.
 const LIFE = {
-  baby: { label: 'Having a baby', defaults: { monthly: 1100, oneTime: 3000, incomeLossMonths: 2 }, fields: [['monthly', 'Extra monthly costs (childcare, diapers, formula)'], ['oneTime', 'One-time costs (gear, medical)'], ['incomeLossMonths', 'Months of unpaid leave']] },
-  job_loss: { label: 'Losing my job', defaults: { months: 3, replacement: 0 }, fields: [['months', 'Months without that paycheck'], ['replacement', 'Monthly income meanwhile (unemployment, gigs)']] },
-  move: { label: 'Moving', defaults: { rentChange: -200, oneTime: 1500 }, fields: [['rentChange', 'Rent change per month (negative = cheaper)'], ['oneTime', 'Moving costs + deposit']] },
-  car: { label: 'Buying a car', defaults: { payment: 450, insurance: 60, down: 1500 }, fields: [['payment', 'Monthly car payment'], ['insurance', 'Extra insurance per month'], ['down', 'Down payment']] },
-  raise: { label: 'Getting a raise', defaults: { monthly: 300 }, fields: [['monthly', 'Extra take-home per month']] },
-  medical: { label: 'Surprise medical bill', defaults: { oneTime: 2500 }, fields: [['oneTime', 'Bill amount']] },
-  side: { label: 'Starting a side hustle', defaults: { monthly: 400, startup: 300 }, fields: [['monthly', 'Expected profit per month (after costs)'], ['startup', 'Startup costs']] },
-  school: { label: 'Going back to school', defaults: { monthly: 250, incomeCut: 400 }, fields: [['monthly', 'Tuition/books per month'], ['incomeCut', 'Less income per month (fewer hours)']] }
+  baby: { label: 'Having a baby', fields: [['monthly', 'Extra monthly costs (childcare, diapers, formula)'], ['oneTime', 'One-time costs (gear, medical)'], ['incomeLossMonths', 'Months of leave (0 if none)']], optional: [['leaveIncome', 'Your take-home per month during leave']] },
+  job_loss: { label: 'Losing my job', fields: [['months', 'Months without that paycheck'], ['replacement', 'Monthly income meanwhile (unemployment, gigs; 0 if none)']] },
+  move: { label: 'Moving', fields: [['rentChange', 'Rent change per month (negative = cheaper)'], ['oneTime', 'Moving costs + deposit']] },
+  car: { label: 'Buying a car', fields: [['payment', 'Monthly car payment (from a quote)'], ['insurance', 'Extra insurance per month (from a quote)'], ['down', 'Down payment']] },
+  raise: { label: 'Getting a raise', fields: [['monthly', 'Extra take-home per month']] },
+  medical: { label: 'Surprise medical bill', fields: [['oneTime', 'Bill amount']] },
+  side: { label: 'Starting a side hustle', fields: [['monthly', 'Expected profit per month (after costs)'], ['startup', 'Startup costs']] },
+  school: { label: 'Going back to school', fields: [['monthly', 'Tuition/books per month'], ['incomeCut', 'Less income per month (fewer hours; 0 if none)']] }
 };
 function lifeSim(ev, params, s) {
   const L = LIFE[ev]; if (!L) return { error: 'Unknown life event.' };
-  const p = { ...L.defaults }; for (const [k] of L.fields) if (params && params[k] != null && params[k] !== '' && Number.isFinite(Number(params[k]))) p[k] = Number(params[k]);
+  const p = {}; const ok = v => v != null && v !== '' && Number.isFinite(Number(v)); for (const [k] of [...L.fields, ...(L.optional || [])]) if (params && ok(params[k])) p[k] = Number(params[k]);
+  const missing = L.fields.filter(([k]) => p[k] == null).map(([, l]) => l); if (ev === 'baby' && p.incomeLossMonths > 0 && p.leaveIncome == null) missing.push(L.optional[0][1]);
+  if (missing.length) return { event: ev, label: L.label, fields: L.fields, optional: L.optional || [], missing, error: `I need ${missing.join(', ').toLowerCase()} - I will not fill these in for you.` };
   const inc = s.incomeMonthly || 0, sur = s.surplus ?? 0, saved = s.saved || 0, ess = s.essentials || 0;
   let monthlyChange = 0, oneTime = 0, temp = null;
-  if (ev === 'baby') { monthlyChange = -p.monthly; oneTime = p.oneTime; if (p.incomeLossMonths > 0) temp = { months: p.incomeLossMonths, monthly: -inc * 0.6 }; }
+  if (ev === 'baby') { monthlyChange = -p.monthly; oneTime = p.oneTime; if (p.incomeLossMonths > 0) temp = { months: p.incomeLossMonths, monthly: -(inc - p.leaveIncome) }; }
   if (ev === 'job_loss') { temp = { months: p.months, monthly: -inc + p.replacement }; }
   if (ev === 'move') { monthlyChange = -p.rentChange; oneTime = p.oneTime; }
   if (ev === 'car') { monthlyChange = -(p.payment + p.insurance); oneTime = p.down; }
@@ -287,11 +289,11 @@ function lifeSim(ev, params, s) {
   if (ev === 'baby') steps.push('Check your employer\'s parental leave and add the baby to health insurance within 30 days of birth (a special enrollment window).');
   if (ev === 'car') steps.push('Get pre-approved at a credit union before the dealership, and compare the total cost, not the monthly payment.');
   if (ev === 'medical') steps.push('Ask for an itemized bill, ask about financial assistance (nonprofit hospitals must have a policy), and request an interest-free payment plan.');
-  if (ev === 'side') steps.push('Set aside about 25% of side profit for taxes and track hours so you know your real hourly rate.');
+  if (ev === 'side') steps.push('Set aside money for taxes on side profit (Income > tax set-aside works out self-employment tax; income-tax rates are yours to enter) and track hours so you know your real hourly rate.');
   if (!steps.length) steps.push('Your plan absorbs this. Keep your buffer intact.');
   const score = clamp(Math.round(50 + (afterSaved >= 0 ? 25 : -25 * Math.min(1, shortBy / Math.max(1, needed))) + (newSurplus >= 0 ? 25 : -25 * Math.min(1, -newSurplus / Math.max(1, inc * 0.2)))));
   return { event: ev, label: L.label, inputs: p, fields: L.fields, before: { surplus: r2(sur), saved: r2(saved), emergencyMonths: ess ? r2(saved / ess) : null }, after: { surplus: newSurplus, saved: afterSaved, emergencyMonths: ess ? r2(Math.max(0, afterSaved) / ess) : null }, cashNeeded: needed, shortBy, runwayMonths: runway, prepMonths, readiness: score, ready, steps,
-    assumptions: ['Uses your current monthly surplus/shortfall, savings and essentials.', temp ? `Temporary change lasts ${temp.months} months.` : null, 'Amounts are your inputs or typical starting points - edit them to match your quotes.', 'An estimate, not a guarantee.'].filter(Boolean) };
+    assumptions: ['Uses your current monthly surplus/shortfall, savings and essentials.', temp ? `Temporary change lasts ${temp.months} months.` : null, 'Every amount is your own input - use real quotes where you can.', 'An estimate, not a guarantee.'].filter(Boolean) };
 }
 
 // ---- time capsules ---------------------------------------------------------------------------------
