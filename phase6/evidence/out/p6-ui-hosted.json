@@ -1,0 +1,53 @@
+{
+ "url": "http://127.0.0.1:8080/",
+ "steps": {
+  "homeStage": true,
+  "path": {
+   "stage": true,
+   "seven": true,
+   "verified": true,
+   "selfReported": true
+  },
+  "review": true,
+  "timeline": true,
+  "predictedVsActual": true,
+  "manual": true,
+  "guide": false,
+  "menu": 4,
+  "a11y": {
+   "home": {
+    "unnamed": 0,
+    "unreach": 0,
+    "low": 0
+   },
+   "progress": {
+    "unnamed": 0,
+    "unreach": 0,
+    "low": 0
+   },
+   "review": {
+    "unnamed": 0,
+    "unreach": 0,
+    "low": 0
+   },
+   "journal": {
+    "unnamed": 0,
+    "unreach": 0,
+    "low": 0
+   },
+   "manual": {
+    "unnamed": 0,
+    "unreach": 0,
+    "low": 0
+   },
+   "guide": {
+    "unnamed": 0,
+    "unreach": 0,
+    "low": 0
+   }
+  }
+ },
+ "external": [],
+ "consoleErrors": [],
+ "pageErrors": []
+}

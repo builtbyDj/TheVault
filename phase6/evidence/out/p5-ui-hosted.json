@@ -1,0 +1,42 @@
+{
+ "url": "http://127.0.0.1:8080/",
+ "steps": {
+  "calendarAnswer": true,
+  "evidence": true,
+  "perspectives": 6,
+  "followUp": true,
+  "memory": true,
+  "consent": {
+   "off": true,
+   "never": true
+  },
+  "consentLogged": true,
+  "council": true,
+  "menu": 2,
+  "a11y": {
+   "coach": {
+    "unnamed": 0,
+    "unreach": 0,
+    "low": 0
+   },
+   "memory": {
+    "unnamed": 0,
+    "unreach": 0,
+    "low": 0
+   },
+   "consent": {
+    "unnamed": 0,
+    "unreach": 0,
+    "low": 0
+   },
+   "council": {
+    "unnamed": 0,
+    "unreach": 0,
+    "low": 0
+   }
+  }
+ },
+ "external": [],
+ "consoleErrors": [],
+ "pageErrors": []
+}
