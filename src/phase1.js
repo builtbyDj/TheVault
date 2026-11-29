@@ -44,6 +44,9 @@ function makePhase1(x) {
         push({ date: pl.payDate, accountId: dep, amount: F.D(rest), kind: 'income', name: 'Paycheck', confidence, source: confirmed ? 'paycheck you confirmed' : 'pay schedule', afterBalance });
       }
     }
+    // a second job's paychecks (P2-12): counted when its schedule, amount and next date are entered
+    { const f2 = P(uid, 'pay2_schedule'), a2 = Number(P(uid, 'pay2_amount')), n2 = P(uid, 'pay2_next'), acct2 = Number(P(uid, 'pay2_account_id')) || dep; const step = { weekly: 7, biweekly: 14 }[f2];
+      if (a2 > 0 && n2 && (step || f2 === 'monthly')) { let d2 = n2; for (let k = 0; d2 <= end && k < 60; k++) { push({ date: d2, accountId: acct2, amount: a2, kind: 'income', name: 'Second job paycheck', confidence: 'scheduled', source: 'second pay schedule' }); d2 = step ? F.addDays(d2, step) : (() => { const t = new Date(d2 + 'T00:00:00Z'); t.setUTCMonth(t.getUTCMonth() + 1); return t.toISOString().slice(0, 10); })(); } } }
     // bills, on their real schedules
     for (const b of st.bills.filter(b => !b.cancelled && b.amount > 0)) {
       const f = b.frequency || 'monthly'; const base = { accountId: acctFor(b.paid_from_account_id), amount: -b.amount, kind: 'bill', name: b.name, confidence: 'scheduled', source: 'your bills' };

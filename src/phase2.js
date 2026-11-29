@@ -45,7 +45,8 @@ function makePhase2(x) {
   }
 
   function creditView(uid) {
-    const st = compute(db, uid); const cards = st.debts.filter(d => d.card_limit != null || /card|visa|master|amex|discover/i.test(d.name)).map(d => ({ name: d.name, balance: d.balance || 0, limit: d.card_limit, apr: d.apr, closingDay: d.closing_day, dueDay: d.due_day }));
+    const st = compute(db, uid); const linked = db.prepare("SELECT a.debt_id, s.closing, s.period_end FROM accounts a JOIN statements s ON s.account_id=a.id WHERE a.user_id=? AND a.type='credit card' AND a.debt_id IS NOT NULL AND s.closing IS NOT NULL ORDER BY s.period_end").all(uid); const rep = {}; for (const r of linked) rep[r.debt_id] = { balance: -r.closing, date: r.period_end };
+    const cards = st.debts.filter(d => d.card_limit != null || /card|visa|master|amex|discover/i.test(d.name)).map(d => ({ name: d.name, balance: d.balance || 0, limit: d.card_limit, apr: d.apr, closingDay: d.closing_day, dueDay: d.due_day, reported: rep[d.id] || null }));
     const f = db.prepare('SELECT * FROM credit_factors WHERE user_id=?').get(uid); const fx = f ? { latePayments: f.late_payments, lastLate: f.last_late, collections: f.collections, collectionsAmount: f.collections_amount, inquiries12m: f.inquiries_12m, oldestAccountMonths: f.oldest_account_months, totalAccounts: f.total_accounts } : {};
     return { ...CR.plan({ cards, factors: fx, scores: db.prepare('SELECT * FROM credit_scores WHERE user_id=?').all(uid) }), factorsSource: f ? f.source : null, scoreIds: db.prepare('SELECT id,date,score FROM credit_scores WHERE user_id=? ORDER BY date').all(uid) };
   }
@@ -182,7 +183,7 @@ function makePhase2(x) {
 
     // P2-01 loan calculators
     if (p.startsWith('/api/loans/') && m === 'POST') { const b = await body(req); const k = p.slice(11);
-      const r = k === 'amortize' ? LN.amortize({ principal: b.principal, apr: b.apr, payment: b.payment ?? LN.paymentFor(b.principal, b.apr, b.months), method: b.method || 'monthly', start: todayStr().slice(0, 7), extra: Number(b.extra) || 0 }) : k === 'refinance' ? LN.refinance({ current: b.current, offer: b.offer }) : k === 'car' ? LN.carEquity(b) : k === 'payday' ? LN.paydayLoanCost(b) : k === 'bnpl' ? LN.bnplCost(b) : null;
+      const r = k === 'amortize' ? LN.amortize({ principal: b.principal, apr: b.apr, payment: b.payment ?? LN.paymentFor(b.principal, b.apr, b.months), method: b.method || 'monthly', start: todayStr().slice(0, 7), extra: Number(b.extra) || 0, rates: Array.isArray(b.rates) ? b.rates.filter(r => r.month > 0 && Number.isFinite(Number(r.apr))) : [] }) : k === 'refinance' ? LN.refinance({ current: b.current, offer: b.offer }) : k === 'car' ? LN.carEquity(b) : k === 'payday' ? LN.paydayLoanCost(b) : k === 'bnpl' ? LN.bnplCost(b) : null;
       if (!r) return json(res, 404, { error: 'Unknown calculator.' }); if (r.schedule) r.schedule = r.schedule.slice(0, 120); return json(res, r.needs ? 400 : 200, r.needs ? { ...r, error: 'I need ' + r.needs.join(', ') + ' - I will not guess these.' } : r); }
     if (p === '/api/loans/student' && m === 'GET') return json(res, 200, LN.STUDENT);
     // P2-02 credit

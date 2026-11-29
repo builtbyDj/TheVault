@@ -1,0 +1,112 @@
+{
+ "url": "file:///home/user/TheVault/dist/the-vault.html",
+ "steps": {
+  "firstRun": {
+   "card": true,
+   "skip": true
+  },
+  "readerReview": {
+   "lease": true,
+   "score": true,
+   "evidence": true
+  },
+  "readerSaved": {
+   "rent": true,
+   "score": 612
+  },
+  "dna": {
+   "title": true,
+   "mri": true,
+   "rootCause": true
+  },
+  "learned": {
+   "statuses": [
+    "source verified",
+    "user confirmed",
+    "estimated",
+    "missing"
+   ]
+  },
+  "interview": 3,
+  "profile": true,
+  "credit": {
+   "util": true,
+   "timing": true,
+   "promise": true
+  },
+  "loans": true,
+  "loansAsk": true,
+  "offer": true,
+  "old401k": true,
+  "setaside": true,
+  "invest": true,
+  "academy": true,
+  "homeAfter": true,
+  "menu": 10,
+  "a11y": {
+   "home": {
+    "unnamed": 0,
+    "unreach": 0,
+    "low": 0
+   },
+   "dna": {
+    "unnamed": 0,
+    "unreach": 0,
+    "low": 0
+   },
+   "learned": {
+    "unnamed": 0,
+    "unreach": 0,
+    "low": 0
+   },
+   "interview": {
+    "unnamed": 0,
+    "unreach": 0,
+    "low": 0
+   },
+   "profile": {
+    "unnamed": 0,
+    "unreach": 0,
+    "low": 0
+   },
+   "credit": {
+    "unnamed": 0,
+    "unreach": 0,
+    "low": 0
+   },
+   "loans": {
+    "unnamed": 0,
+    "unreach": 0,
+    "low": 0
+   },
+   "income": {
+    "unnamed": 0,
+    "unreach": 0,
+    "low": 0
+   },
+   "old401k": {
+    "unnamed": 0,
+    "unreach": 0,
+    "low": 0
+   },
+   "setaside": {
+    "unnamed": 0,
+    "unreach": 0,
+    "low": 0
+   },
+   "invest": {
+    "unnamed": 0,
+    "unreach": 0,
+    "low": 0
+   },
+   "academy": {
+    "unnamed": 0,
+    "unreach": 0,
+    "low": 0
+   }
+  }
+ },
+ "external": [],
+ "consoleErrors": [],
+ "pageErrors": []
+}

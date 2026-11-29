@@ -37,11 +37,12 @@ const URL0 = process.argv[2], SHOTS = process.argv[3]; const out = { url: URL0, 
   await go('flow'); t = await txt(); out.steps.flow = { rendered: /paycheck goes/.test(t) };
   const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 8000 }).catch(() => null), p.click('text=Download budget (CSV)').catch(() => null)]);
   out.steps.exportCsv = dl ? { name: dl.suggestedFilename() } : null; if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'p1-flow.png'), fullPage: true });
-  await go('invoices'); await p.fill('#ivc', 'Client A'); await p.fill('#iva', '300'); await p.click('text=Add invoice'); await p.waitForTimeout(1200); out.steps.invoice = /Client A/.test(await txt());
-  await go('bt'); await p.fill('#btb', '3000'); await p.click('button:has-text("Compare")'); await p.waitForTimeout(1000); out.steps.btMissing = /I need/.test(await txt());
+  // invoices and the balance-transfer check are the original screens (Insights, Debt) - the menu links to them
+  await go('insights'); await p.waitForTimeout(800); await p.fill('#iv_c', 'Client A'); await p.fill('#iv_a', '300'); await p.click('button:has-text("Add invoice")'); await p.waitForTimeout(1500); out.steps.invoice = await p.evaluate(async () => (await api('/api/invoices')).j.some(i => i.client === 'Client A'));
+  await go('debt'); await p.fill('#bt_b', '3000'); await p.click('button:has-text("Compare")'); await p.waitForTimeout(1000); out.steps.btMissing = /I need/.test(await txt());
   await go('me'); out.steps.menu = await p.evaluate(() => ['Your financial assessment', 'Forecast & safe to spend', 'Can I afford it?', 'Recovery plan', 'Cash & pending', 'Where my paycheck goes', 'Invoices', 'Balance transfer check'].filter(x => document.body.innerText.includes(x)).length);
   const a11y = {};
-  for (const s of ['home', 'forecast', 'afford', 'recovery', 'intake', 'cash', 'flow', 'invoices', 'bt']) { await go(s); a11y[s] = await p.evaluate(() => {
+  for (const s of ['home', 'forecast', 'afford', 'recovery', 'intake', 'cash', 'flow']) { await go(s); a11y[s] = await p.evaluate(() => {
     const vis = el => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none'; };
     const unnamed = [...document.querySelectorAll('input:not([type=hidden]),select,textarea')].filter(vis).filter(el => !el.getAttribute('aria-label') && !el.closest('label')).length;
     const unreach = [...document.querySelectorAll('[onclick]')].filter(vis).filter(el => !['BUTTON', 'A', 'INPUT', 'SELECT', 'OPTION', 'TEXTAREA', 'LABEL'].includes(el.tagName) && el.getAttribute('tabindex') == null).length;

@@ -1,0 +1,80 @@
+{
+ "url": "file:///home/user/TheVault/dist/the-vault.html",
+ "steps": {
+  "home": {
+   "safeCard": true,
+   "safeAmount": "45.00",
+   "actionCenter": true
+  },
+  "forecast": {
+   "title": true,
+   "rent": true,
+   "paycheck": true
+  },
+  "afford": {
+   "verdict": "Not yet - $120.00 is $75.00 more than you can safely spend ($45.00) before Rent on 2026-12-04."
+  },
+  "wishlist": true,
+  "recovery": {
+   "rendered": true
+  },
+  "intake": {
+   "confidence": "medium",
+   "checklist": true,
+   "analyses": 1,
+   "conflict": true
+  },
+  "conflictResolved": true,
+  "cashHold": true,
+  "manual": true,
+  "flow": {
+   "rendered": true
+  },
+  "exportCsv": {
+   "name": "vault-budget-2026-11-29.csv"
+  },
+  "invoice": true,
+  "btMissing": true,
+  "menu": 8,
+  "a11y": {
+   "home": {
+    "unnamed": 0,
+    "unreach": 0,
+    "low": 0
+   },
+   "forecast": {
+    "unnamed": 0,
+    "unreach": 0,
+    "low": 0
+   },
+   "afford": {
+    "unnamed": 0,
+    "unreach": 0,
+    "low": 0
+   },
+   "recovery": {
+    "unnamed": 0,
+    "unreach": 0,
+    "low": 0
+   },
+   "intake": {
+    "unnamed": 0,
+    "unreach": 0,
+    "low": 0
+   },
+   "cash": {
+    "unnamed": 0,
+    "unreach": 0,
+    "low": 0
+   },
+   "flow": {
+    "unnamed": 0,
+    "unreach": 0,
+    "low": 0
+   }
+  }
+ },
+ "external": [],
+ "consoleErrors": [],
+ "pageErrors": []
+}

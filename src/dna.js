@@ -120,10 +120,10 @@ function smoothing(monthlyIncome) { // irregular income: plan on the lowest rece
 // person's own - nothing is assumed.
 const SE = { rate: 0.153, base: 0.9235, source: 'IRS Schedule SE (self-employment tax): 15.3% (Social Security 12.4% + Medicare 2.9%) on 92.35% of net earnings; Social Security part has a yearly wage cap.' };
 function seSetAside({ netProfit, federalPct, statePct }) {
-  if (!(netProfit > 0)) return { error: 'Enter your profit after business costs.' }; const se = netProfit * SE.base * SE.rate;
+  if (!(netProfit > 0)) return { error: 'Enter your profit after business costs.' }; const rc = x => Math.round(x * 100) / 100; const se = rc(netProfit * SE.base * SE.rate);
   const missing = [federalPct == null || federalPct === '' ? 'your federal income-tax bracket %' : null, statePct == null || statePct === '' ? 'your state income-tax rate % (0 if none)' : null].filter(Boolean);
-  const inc = missing.length ? null : netProfit * (Number(federalPct) + Number(statePct)) / 100;
-  return { selfEmploymentTax: Math.round(se * 100) / 100, incomeTax: inc == null ? null : Math.round(inc * 100) / 100, total: inc == null ? null : Math.round((se + inc) * 100) / 100, missing, source: SE.source,
+  const inc = missing.length ? null : rc(netProfit * (Number(federalPct) + Number(statePct)) / 100);
+  return { selfEmploymentTax: Math.round(se * 100) / 100, incomeTax: inc == null ? null : Math.round(inc * 100) / 100, total: inc == null ? null : rc(se + inc), missing, source: SE.source,
     text: inc == null ? `Self-employment tax alone is about ${money(se)} on ${money(netProfit)} of profit. Add ${missing.join(' and ')} to include income tax - I do not assume tax rates.` : `Set aside about ${money(se + inc)} (${Math.round(((se + inc) / netProfit) * 100)}% of profit): ${money(se)} self-employment tax + ${money(inc)} income tax at the rates you entered. An estimate, not tax advice; quarterly estimated payments may apply (irs.gov).` };
 }
 // P2-17 investment plan steps (education, not advice)

@@ -136,10 +136,21 @@ const DONE_EVIDENCE = {
   'P1-16': 'phase1.test "P1-16": incomplete flag set, shown, cleared by method/balance/statement',
   'P1-17': 'phase1.test "P1-17": /api/progress/split',
   'P1-18': 'browser p1-ui: money-flow screen and CSV download (paychecks + set-aside sheets)',
-  'P1-19': 'browser p1-ui: invoice added; balance-transfer screen asks for every missing term',
+  'P1-19': 'The invoice form (Insights) and balance-transfer check (Debt) already existed in vault-ui.js; the Me menu now links to them. A duplicate pair added early in Phase 1 was removed (test/ui-names.test.js guards against duplicates). browser p1-ui: invoice added on Insights; balance-transfer check asks for every missing term',
+  'P2-01': 'phase2.test: amortization reference values, daily interest by real days, refinance/consolidation break-even, car equity and rolled-in negative equity, payday/BNPL true cost, variable-rate scenario, method-aware payoff projections with estimate flag (OC-01); browser p2-ui loan math',
+  'P2-02': 'phase2.test: utilization per card/overall, $1,150 to 30% fixture, two payoff orders, closing-date timing, reported (statement) vs current balance, factors, recorded score history; no prediction wording; browser p2-ui credit',
+  'P2-03': 'phase2.test facts catalog (24 facts incl. every FLI-1 item); browser p2-ui profile', 'P2-04': 'phase2.test: kinds kept apart, intention is not a loan, links to debts', 'P2-05': 'facts via interview, documents and the profile screen; nothing required', 'P2-06': 'phase2.test: edit, delete, export round trip',
+  'P2-07': 'phase2.test: six statuses incl. conflicting and outdated; missing-information list; completeness with formula; browser p2-ui learned screen',
+  'P2-08': 'phase2.test: 11 readers (credit score, credit report, student loan, auto loan, lease, insurance, retirement, job offer, utility bill, paystub breakdown) - values only with evidence; apply routes through the conflict detector; browser p2-ui reader review in Add a month',
+  'P2-09': 'phase2.test: profiles only with evidence, behaviour-first names, confirm/dispute; MRI formulas, unknown states, income-neutral (doubling income and costs changes nothing); browser p2-ui DNA',
+  'P2-10': 'phase2.test: Person A structural vs Person B spending; timing case', 'P2-11': 'phase2.test: questions from records, blind spots, 12 ambition questions; answers stored as facts',
+  'P2-13': 'phase2.test: 26 lessons covering every topic gap, official sources, quick checks, spaced review; knowledge from the quiz only', 'P2-14': 'intel.test + intel-api.test: no 22% or 25% default; scenarios ask for take-home or a rate',
+  'P2-15': 'phase2.test: checklist + tracker; browser p2-ui', 'P2-16': 'phase2.test: SE tax 15.3% on 92.35% (IRS Schedule SE); income-tax rates only as entered', 'P2-17': 'phase2.test: steps and next step; education, not advice',
 };
 for (const b of build) if (DONE_EVIDENCE[b.id]) { b.status = 'DONE'; b.evidence = DONE_EVIDENCE[b.id]; }
 for (const b of build) if (b.id === 'P2-12') b.detail += ' Includes an Income Center screen (moved from P1-09).';
+for (const b of build) if (b.id === 'P2-12') { b.status = 'PARTIAL'; b.evidence = 'Built: Income Center, job-offer comparison (gross vs entered take-home; $21,000 / 38.9% fixture), raise allocator, irregular-income smoothing, lifestyle-creep analysis, behaviour experiments, a second job counted in the forecast and safe-to-spend. Not yet: payday plans built from more than one paycheck schedule - moved to P4-01'; }
+for (const b of build) if (b.id === 'P4-01') b.detail += ' Also: payday plans that combine more than one paycheck schedule (second job), moved from P2-12.';
 
 const concerns = [
   ['OC-01', 'Loan payoff projections still use APR/12 for every debt', 'High', 'P2-01', 'Product-specific projections; block unsupported precision'],

@@ -148,7 +148,7 @@ test('P2-11/12/16/17: interview from records, raise allocator conserves cents, s
   const ctx = { a: { convenience: { status: 'ok', value: { monthly: 480 }, text: 'About $480.00 a month' }, reversals: { status: 'ok', value: { within30DaysOfDeposit: 2 }, text: '2 withdrawals' } }, facts: { pets: 'dog' }, hasCarLoan: true, hasBill: re => re.test('Rent') };
   const q = DNA.interview(ctx); assert.match(q[0].text, /\$480\.00 a month/); assert.ok(q.some(x => x.id === 'why_reversals')); assert.ok(q.some(x => x.id === 'car_insurance' && x.blindSpot)); assert.ok(q.some(x => x.id === 'pet_costs')); assert.ok(q.some(x => x.ambition && /debt-free/.test(x.text)));
   const r = DNA.raiseAllocator({ extraMonthly: 333.33, emergencyGap: 1, highAprDebt: 'Visa', goals: ['Trip'], lifestylePct: 20 }); assert.equal(Math.round(r.plan.reduce((s, x) => s + x.amount, 0) * 100), 33333); assert.match(r.note, /until you approve/);
-  const s1 = DNA.seSetAside({ netProfit: 10000 }); assert.equal(s1.selfEmploymentTax, 1412.96); assert.equal(s1.total, null); assert.match(s1.text, /do not assume tax rates/); // 10000*0.9235*0.153
+  const s1 = DNA.seSetAside({ netProfit: 10000 }); assert.equal(s1.selfEmploymentTax, 1412.96); assert.match(s1.text, /\$1,412\.96/, 'the sentence shows the same rounded number'); assert.equal(s1.total, null); assert.match(s1.text, /do not assume tax rates/); // 10000*0.9235*0.153
   assert.equal(DNA.seSetAside({ netProfit: 10000, federalPct: 12, statePct: 5 }).total, 3112.96);
   const inv = DNA.investSteps({ shortage: false, highAprDebt: 'Visa at 24%', emergencyMonths: 1, matchUnclaimed: 960, surplusMonthly: 200 }); assert.equal(inv.next, 'Starter emergency fund, then about 3 months of essentials'); assert.match(inv.note, /not investment advice/);
   assert.equal(DNA.smoothing([2000, 3500, 2600]).baseline, 2000);
@@ -172,4 +172,14 @@ test('P2 DNA API: assessment, confirm/dispute, onboarding skip, interview answer
   await call('/api/academy', 'POST', { id: 'utilization', action: 'read' }, t); const ac = (await call('/api/academy?for=credit', 'GET', null, t)).json; assert.ok(ac.lessons.find(l => l.id === 'utilization').progress); assert.ok(ac.decision.length);
   const off = (await call('/api/income/offer', 'POST', { currentGross: 54000, offerGross: 75000 }, t)).json; assert.equal(off.grossDifference, 21000); assert.equal(off.grossPct, 38.9); assert.equal(off.netMonthlyDifference, null); assert.match(off.text, /not income until it is paid/);
   assert.equal(off.monthlyGross.current, 4500); assert.equal(off.monthlyGross.offer, 6250);
+});
+
+test('P2-01/02/12 additions: variable-rate scenario, reported vs current card balance, a second job counted in the forecast', async () => {
+  const fixed = LN.amortize({ principal: 10000, apr: 6, payment: 193.33, start: '2027-01' }); const v = LN.amortize({ principal: 10000, apr: 6, payment: 193.33, start: '2027-01', rates: [{ month: 13, apr: 9 }] });
+  assert.equal(v.variable, true); assert.equal(v.schedule[12].apr, 9); assert.ok(v.totalInterest > fixed.totalInterest);
+  const u = CR.utilization([{ name: 'Visa', balance: 200, limit: 1000, reported: { balance: 450, date: '2026-11-03' } }]); assert.equal(u.per[0].utilization, 20); assert.equal(u.per[0].reported.utilization, 45);
+  const t = await signup(); const a = (await call('/api/accounts', 'GET', null, t)).json.accounts[0]; await call('/api/accounts/' + a.id, 'PUT', { name: 'Checking', balance: 500 }, t);
+  for (const [key, value] of [['pay2_schedule', 'weekly'], ['pay2_amount', '200'], ['pay2_next', day(3)]]) assert.equal((await call('/api/profile', 'POST', { key, value, provenance: 'verified' }, t)).status, 200);
+  const f = (await call('/api/forecast?days=30', 'GET', null, t)).json; assert.ok(f.events.filter(e => e.name === 'Second job paycheck').length >= 4);
+  assert.equal((await call('/api/profile', 'POST', { key: 'pay2_schedule', value: 'sometimes' }, t)).status, 400);
 });

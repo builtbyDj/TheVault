@@ -12,17 +12,19 @@ function paymentFor(principal, apr, months) { const P = Number(principal), r = N
 
 // Month-by-month schedule. method 'monthly' = APR/12 on the balance; 'daily' = APR/365 x the real days in each month
 // (starting from `start`, YYYY-MM). Unknown method -> refused (the caller labels the result an estimate instead).
-function amortize({ principal, apr, payment, method = 'monthly', start = '2026-01', maxMonths = 600, extra = 0 }) {
+// rates: optional variable-rate path [{ month: n, apr }] - from month n (1-based) the APR changes (a scenario, not a forecast)
+function amortize({ principal, apr, payment, method = 'monthly', start = '2026-01', maxMonths = 600, extra = 0, rates = [] }) {
   const miss = need({ principal, apr, payment }, [['principal', 'the balance'], ['apr', 'the APR'], ['payment', 'the monthly payment']]); if (miss.length) return { needs: miss };
   if (!['monthly', 'daily'].includes(method)) return { needs: ['how this lender charges interest (monthly or daily)'] };
   let bal = C(principal), y = Number(start.slice(0, 4)), m = Number(start.slice(5, 7)) - 1, interestTotal = 0; const rows = [];
   for (let i = 0; i < maxMonths && bal > 0; i++) {
-    const intr = Math.round(method === 'daily' ? (bal * (apr / 100) / 365) * daysInMonth(y, m) : bal * (apr / 100) / 12);
+    const ap = [...rates].filter(r => r.month <= i + 1).sort((x, z) => z.month - x.month)[0]; const rate = ap ? Number(ap.apr) : Number(apr);
+    const intr = Math.round(method === 'daily' ? (bal * (rate / 100) / 365) * daysInMonth(y, m) : bal * (rate / 100) / 12);
     const pay = Math.min(bal + intr, C(payment) + C(extra)); if (pay <= intr && i === 0) return { neverPaysOff: true, firstMonthInterest: D(intr), text: `A ${money(payment)} payment does not cover the ${money(D(intr))} of interest the first month - the balance would grow.` };
-    bal = bal + intr - pay; interestTotal += intr; rows.push({ month: `${y}-${String(m + 1).padStart(2, '0')}`, payment: D(pay), interest: D(intr), principal: D(pay - intr), balance: D(bal) });
+    bal = bal + intr - pay; interestTotal += intr; rows.push({ month: `${y}-${String(m + 1).padStart(2, '0')}`, apr: rate, payment: D(pay), interest: D(intr), principal: D(pay - intr), balance: D(bal) });
     if (++m > 11) { m = 0; y++; }
   }
-  return { months: rows.length, paidOff: bal <= 0, totalInterest: D(interestTotal), totalPaid: D(rows.reduce((s, r) => s + C(r.payment), 0)), payoffMonth: rows.length ? rows[rows.length - 1].month : null, schedule: rows, method };
+  return { variable: rates.length > 0, months: rows.length, paidOff: bal <= 0, totalInterest: D(interestTotal), totalPaid: D(rows.reduce((s, r) => s + C(r.payment), 0)), payoffMonth: rows.length ? rows[rows.length - 1].month : null, schedule: rows, method };
 }
 
 // Refinance / consolidation break-even: keep the current loan(s) vs take one new loan (fees paid upfront or rolled in).

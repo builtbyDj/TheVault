@@ -8,7 +8,7 @@ const pct = (a, b) => (b > 0 ? Math.round((a / b) * 1000) / 10 : null);
 // cards: [{name, balance, limit, apr, closingDay, dueDay}]
 function utilization(cards, target = 30) {
   const known = cards.filter(c => c.limit > 0); const unknown = cards.filter(c => !(c.limit > 0)).map(c => c.name);
-  const per = known.map(c => { const u = pct(c.balance || 0, c.limit); const toTarget = D(Math.max(0, C(c.balance || 0) - Math.floor(C(c.limit) * target / 100))); return { name: c.name, balance: c.balance || 0, limit: c.limit, utilization: u, toTarget, apr: c.apr ?? null, closingDay: c.closingDay || null, dueDay: c.dueDay || null }; });
+  const per = known.map(c => { const u = pct(c.balance || 0, c.limit); const toTarget = D(Math.max(0, C(c.balance || 0) - Math.floor(C(c.limit) * target / 100))); return { name: c.name, balance: c.balance || 0, limit: c.limit, utilization: u, toTarget, apr: c.apr ?? null, closingDay: c.closingDay || null, dueDay: c.dueDay || null, reported: c.reported ? { balance: c.reported.balance, utilization: pct(c.reported.balance, c.limit), date: c.reported.date, note: 'statement balance - usually what the bureaus see' } : null }; });
   const bal = known.reduce((s, c) => s + C(c.balance || 0), 0), lim = known.reduce((s, c) => s + C(c.limit), 0);
   const overall = lim ? pct(bal, lim) : null; const overallToTarget = lim ? D(Math.max(0, bal - Math.floor(lim * target / 100))) : null;
   return { per, overall, totalBalance: D(bal), totalLimit: D(lim), overallToTarget, target, missingLimits: unknown,

@@ -107,28 +107,12 @@ function flow() {
 }
 async function exportBudget() { const r = await _api('/api/export/budget'); if (!r.ok) return toast(esc(r.j.error)); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([r.j.csv], { type: 'text/csv' })); a.download = r.j.filename; document.body.appendChild(a); a.click(); a.remove(); toast('Budget downloaded.'); }
 
-/* ---------- Invoices and balance-transfer check (screens for existing engines) ---------- */
-let INV = null, BT = null;
-function invoices() {
-  if (!INV) { _api('/api/invoices').then(r => { INV = r.ok ? r.j : []; render(); }); return '<p class="mut">Loading…</p>'; }
-  const open = INV.filter(i => !i.paid);
-  return `<div class="card"><h2 style="font-size:22px">Invoices</h2><div class="mut">Money clients owe you. Unpaid invoices are never counted as cash until you mark them paid.</div>
-    <div class="g2" style="margin-top:8px"><input id="ivc" placeholder="Client" aria-label="Client"><input id="iva" type="number" step="0.01" placeholder="Amount" aria-label="Invoice amount"></div><div class="g2" style="margin-top:8px"><input id="ivd" type="date" aria-label="Due date"><button onclick="addInv()">Add invoice</button></div></div>
-    <div class="card"><h3>Open ${open.length ? '(' + $$(open.reduce((s, i) => s + i.amount, 0)) + ')' : ''}</h3>${INV.length ? INV.map(i => `<div class="row"><span>${esc(i.client)}<div class="mut">due ${esc(i.due || '-')}${i.paid ? ' · paid' : ''}</div></span><span><b>${$$(i.amount)}</b> ${i.paid ? '' : `<a class="chip" onclick="paidInv(${i.id})">Mark paid</a>`}</span></div>`).join('') : '<div class="mut">No invoices yet.</div>'}</div>`;
-}
-async function addInv() { const r = await api('/api/invoices', 'POST', { client: $('#ivc').value, amount: +$('#iva').value, due: $('#ivd').value || null }); if (!r.ok) return toast(esc(r.j.error)); INV = null; render(); }
-async function paidInv(id) { const r = await api('/api/invoices/' + id, 'PUT', { paid: 1 }); if (!r.ok) return toast(esc(r.j.error)); INV = null; render(); }
-function btScreen() {
-  return `<div class="card"><h2 style="font-size:22px">Balance transfer check</h2><div class="mut">Compares keeping a card balance with moving it to an offer. Every term comes from the offer itself - nothing is assumed, including the rate after the promotion.</div>
-    ${[['btb', 'Balance to move'], ['btc', 'Current APR %'], ['btp', 'Monthly payment you can make'], ['btf', 'Transfer fee %'], ['btr', 'Promo APR %'], ['btm', 'Promo months'], ['bta', 'APR after the promotion %']].map(([id, l]) => `<input id="${id}" type="number" step="0.01" placeholder="${l}" aria-label="${l}" style="margin-top:8px">`).join('')}
-    <button style="margin-top:10px" onclick="runBT()">Compare</button>${BT ? `<div class="q" style="margin-top:10px">${esc(BT.error || BT.note || (BT.worthIt ? 'The transfer saves money on these terms.' : 'The transfer does not save money on these terms.'))}${BT.savings != null ? ` Estimated difference: ${$$(BT.savings)}.` : ''}${BT.missing ? `<div class="mut">Missing: ${BT.missing.map(esc).join(', ')}</div>` : ''}</div>` : ''}</div>`;
-}
-async function runBT() { const v = id => $('#' + id).value === '' ? undefined : +$('#' + id).value; const r = await _api('/api/debt/balance-transfer', 'POST', { balance: v('btb'), currentApr: v('btc'), monthlyPayment: v('btp'), feePct: v('btf'), promoApr: v('btr'), promoMonths: v('btm'), apr: v('bta') }); BT = r.j; render(); }
+/* Invoices and the balance-transfer check already exist (Insights and Debt screens); the menu links to them - no second copy. */
 
 /* ---------- wiring: screens, Me menu, Add a month knows document types ---------- */
-SUB2.push('forecast', 'afford', 'recovery', 'intake', 'cash', 'flow', 'invoices', 'bt');
-window.SCREENS3 = { ...(window.SCREENS3 || {}), forecast, afford, recovery, intake, cash, flow, invoices, bt: btScreen };
+SUB2.push('forecast', 'afford', 'recovery', 'intake', 'cash', 'flow');
+window.SCREENS3 = { ...(window.SCREENS3 || {}), forecast, afford, recovery, intake, cash, flow };
 const _moreP1 = moreMenu; moreMenu = function () {
-  const extra = [['intake', 'Your financial assessment', 'How complete your data is, what is still needed, and what your records show'], ['forecast', 'Forecast & safe to spend', 'Your balances day by day for the next 30 days'], ['afford', 'Can I afford it?', 'Cash, card or buy-now-pay-later - plus a cooling-off list'], ['recovery', 'Recovery plan', 'When money is short: what to pay first and what to say'], ['cash', 'Cash & pending', 'Add cash spending; see pending charges'], ['flow', 'Where my paycheck goes', 'Money flow and budget export'], ['invoices', 'Invoices', 'What clients owe you'], ['bt', 'Balance transfer check', 'Compare an offer with every term']];
+  const extra = [['intake', 'Your financial assessment', 'How complete your data is, what is still needed, and what your records show'], ['forecast', 'Forecast & safe to spend', 'Your balances day by day for the next 30 days'], ['afford', 'Can I afford it?', 'Cash, card or buy-now-pay-later - plus a cooling-off list'], ['recovery', 'Recovery plan', 'When money is short: what to pay first and what to say'], ['cash', 'Cash & pending', 'Add cash spending; see pending charges'], ['flow', 'Where my paycheck goes', 'Money flow and budget export'], ['insights', 'Invoices', 'What clients owe you (on Insights)'], ['debt', 'Balance transfer check', 'Compare an offer with every term (on Debt)']];
   return _moreP1().replace('<div class="card more">', '<div class="card more">' + extra.map(([k, l, sub]) => `<a onclick="tab='${k}';render()"><span>${l}<div class="mut" style="font-weight:400">${sub}</div></span><span>›</span></a>`).join(''));
 };
