@@ -12,9 +12,10 @@ Generated from `spec/MASTER-REQUIREMENTS.csv` by `node spec/coverage.js`. Each r
 | Financial Life Intelligence add-on | 137 | - | 132 | 0 | 3 | 1 | 0 | 0 | 1 | 0 |
 | Financial DNA and intake | 128 | - | 128 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | Build items (Phases 1-6) | 78 | - | 71 | 0 | 1 | 3 | 0 | 2 | 1 | 0 |
+| Business risk mitigations | 77 | - | 39 | 0 | 2 | 18 | 0 | 3 | 15 | 0 |
 | Rules, decisions, existing features, defects, concerns | 90 | - | 85 | 2 | 0 | 1 | 0 | 2 | 0 | 0 |
 | Other sources | 38 | - | 37 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| **All** | **790** | | **759** | **5** | **6** | **9** | **2** | **6** | **3** | **0** |
+| **All** | **867** | | **798** | **5** | **8** | **27** | **2** | **9** | **18** | **0** |
 
 ## Not DONE
 
@@ -42,6 +43,44 @@ Generated from `spec/MASTER-REQUIREMENTS.csv` by `node spec/coverage.js`. Each r
 | FLI-10.04 | Optional external AI: disclose data leaving the device, minimize/redact, server-side keys, | NEEDS OWNER | Same as P5-05: built, off pending owner authorization |
 | FLI-10.05 | Unsupported requests labelled instead of answered with fabricated numbers; structured tool | PARTIAL | Model text with unsupported figures is withheld and unknown topics are labelled, but the coach's own multi-part answers can still carry a misread number (review F1; see P5-03) |
 | FLI-13.16 | Reminder delivery: consent, opt-out, quiet hours, dedupe, failure handling | EXCLUDED | Outside reminder delivery excluded by DEC-09 |
+| RISK-1.01 | Introduce features progressively based on individual circumstances | PARTIAL | First run offers the assessment or payday planning (DEC-05), but every screen is in the menu from day one; nothing unlocks by circumstance |
+| RISK-1.02 | Personalize the dashboard using the Financial DNA Assessment | PARTIAL | Home shows a DNA card and the next best move; the home layout itself does not change with the DNA profile |
+| RISK-1.03 | Display no more than three prioritized financial actions at a time | PARTIAL | Home shows up to 6 action-center items (public/vault-p1.js:23) plus reminders and other cards |
+| RISK-1.06 | Organize navigation around user needs rather than technical systems | PARTIAL | "How The Vault works" groups everything by need (Start here, Every payday, Big decisions...), but the Me menu is a long flat list |
+| RISK-1.07 | Usability testing with financially inexperienced individuals | NEEDS OWNER | Needs real participants and the owner to run sessions |
+| RISK-1.08 | Preserve advanced functionality without overwhelming the user | PARTIAL | All advanced tools are kept; see the three rows above for overload |
+| RISK-1.09 | Measure navigation difficulties, onboarding completion, task completion, time to first useful action | NEEDS OWNER | No analytics by design (nothing leaves the device); measuring needs an owner decision on consented, privacy-preserving analytics or usability sessions |
+| RISK-2.05 | Independently verify financial calculations | NOT INDEPENDENTLY VERIFIED | Independent-formula fixtures in tests (amortization, SE tax, fixtures in COMPLETION-REPORT section 5), but no outside party has verified them |
+| RISK-2.07 | Qualified financial professionals review calculation methodologies | NEEDS OWNER | Needs the owner to engage reviewers |
+| RISK-2.08 | Error-reporting and correction system | PARTIAL | People can correct any value, resolve conflicts and undo changes; there is no "report a calculation problem" channel |
+| RISK-2.10 | Measure calculation accuracy, forecast accuracy, reconciliation errors and incorrect recommendations | PARTIAL | Forecast error and reconciliation shown (P6-01, statements reconcile); incorrect recommendations are not tracked; the coach review found one (F1) |
+| RISK-3.01 | Target employed young adults with recurring financial difficulties | NEEDS OWNER | Product built for this group (young-adult problems all mapped); targeting is a business activity |
+| RISK-3.03 | Educational content addressing genuine financial problems | PARTIAL | In-app academy of 26 sourced lessons (P2-13); public content is a business activity |
+| RISK-3.04 | Show how The Vault solves problems rather than advertising features | NEEDS OWNER | Marketing: owner |
+| RISK-3.05 | Partner with financial educators and content creators | NEEDS OWNER | Owner |
+| RISK-3.06 | Partnerships with employers, colleges, credit unions and nonprofits | NEEDS OWNER | Owner |
+| RISK-3.07 | Publish verified transformation case studies with consent | NEEDS OWNER | Verified outcomes exist in the app (P6-01); publishing needs consent and real users |
+| RISK-3.08 | Organic referral strategy | NEEDS OWNER | Owner |
+| RISK-3.09 | Measure new users, assessment completion, referrals, acquisition effectiveness | NEEDS OWNER | No telemetry by design; owner decision |
+| RISK-4.09 | Independent cybersecurity testing | NOT INDEPENDENTLY VERIFIED | Automated checks (injection, XSS, scoping, lockout) pass; no outside security test |
+| RISK-4.10 | Security incident response procedure | NEEDS OWNER | Needs a written procedure and owner contacts |
+| RISK-4.11 | Legal and privacy compliance review | NEEDS OWNER | GD-OTHER-03, DEC-08 |
+| RISK-4.12 | Optional read-only bank connectivity only after security validation | EXCLUDED | Excluded from the current release (DEC-10) |
+| RISK-4.13 | Measure vulnerabilities, unauthorized access, encryption effectiveness, recovery tests | PARTIAL | Recovery tests automated; vulnerability and access measures need independent testing |
+| RISK-5.01 | Diagnose the root cause before recommending a solution | PARTIAL | Root cause exists (P2-10); the next-best-move ladder does not yet consult it |
+| RISK-5.04 | Personalized behavioral interventions | PARTIAL | Interventions per DNA profile and behaviour experiments; not one Intervention Engine |
+| RISK-5.07 | Contextual reminders before important decisions | PARTIAL | Bill, yearly-cost, payday and lease reminders (P4-06); no reminder tied to a purchase decision |
+| RISK-5.09 | Replace ineffective strategies rather than repeating them | PARTIAL | Monthly review flags a kept change slipping back; it does not propose a replacement automatically |
+| RISK-5.12 | Observe - Understand - Intervene - Measure - Adapt loop | PARTIAL | Each step exists (patterns, interview, experiments, outcomes, review); not joined as one loop |
+| RISK-6.10 | Evaluate optional bank synchronization if uploads become a barrier | EXCLUDED | Excluded from the current release (DEC-10) |
+| RISK-6.12 | Measure 30/60/90-day retention, payday engagement, profile updates, reasons for abandonment | NEEDS OWNER | No telemetry by design; owner decision |
+| RISK-7.03 | Improve document extraction and automatic profile completion | NOT INDEPENDENTLY VERIFIED | Built and tested on synthetic layouts; other banks unverified (P6-09) |
+| RISK-7.04 | Personalized Financial Intervention Engine | PARTIAL | Pieces exist (DNA interventions, experiments, outcomes); no single engine |
+| RISK-7.06 | Measurable evidence of financial transformation | NEEDS OWNER | Verified outcomes in-app; evidence across users needs a consented pilot |
+| RISK-7.07 | Benchmark against competitors regularly | NEEDS OWNER | Owner |
+| RISK-7.09 | Reputation for accuracy, privacy and reliability | NEEDS OWNER | Owner; depends on independent verification above |
+| RISK-7.10 | Trademark and intellectual property reviews | NEEDS OWNER | Owner |
+| RISK-7.11 | Measure comparative performance, recommendation quality, customer preference, verified outcomes | NEEDS OWNER | Needs users and owner-run studies |
 | AUD-D01 | Formats actually parsed | NOT INDEPENDENTLY VERIFIED | See P6-09 |
 | AUD-C17 | Difficult users and situations | PARTIAL | Single-topic questions in natural wording work; multi-part questions are misread (review F1) and a "that card" follow-up gets the all-debts date (F2). Fixes proposed, awaiting owner go-ahead |
 | AUD-C20 | Tokens, latency, cost, logging | NEEDS OWNER | Token, latency and cost logging only matter once AI is on (owner decision DEC-11) |

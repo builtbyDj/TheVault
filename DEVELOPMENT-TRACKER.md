@@ -42,4 +42,4 @@ The generator fails if any requirement points at a build item, rule or decision 
 
 Status meanings in `spec/MASTER-REQUIREMENTS.csv`: DONE = completed and verified (by this repository's automated tests and browser runs, not an outside party) · CONTAINED = resolved by a later repair · EXCLUDED = intentionally excluded from this release · NEEDS OWNER · NEEDS INFRA · NOT INDEPENDENTLY VERIFIED · PARTIAL / NOT BUILT = remaining work.
 
-Totals (790 rows): DONE 759 · CONTAINED 5 · EXCLUDED 6 · NEEDS OWNER 9 · NEEDS INFRA 2 · NOT INDEPENDENTLY VERIFIED 6 · PARTIAL 3 · NOT BUILT 0. The 3 PARTIAL rows are the coach findings F1-F2 in the AI Coach review (fixes proposed, awaiting owner go-ahead).
+Totals (867 rows, including the 77 business-risk mitigations in `spec/data-risk.js`): DONE 798 · CONTAINED 5 · EXCLUDED 8 · NEEDS OWNER 27 · NEEDS INFRA 2 · NOT INDEPENDENTLY VERIFIED 9 · PARTIAL 18 · NOT BUILT 0. PARTIAL rows: the coach findings F1-F2 in the AI Coach review (3) and 15 risk mitigations (feature overload, intervention loop, error reporting); none are built without owner go-ahead.

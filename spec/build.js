@@ -48,7 +48,7 @@ const DSTAT = s => /^FIXED \(by/.test(s) ? 'CONTAINED' : /^FIXED/.test(s) ? 'DON
 const defs = parseCsv(fs.readFileSync(here('../phase0/DEFECT-TRACEABILITY.csv'), 'utf8')).map(x => R('DEF-' + x.id, 'Independent audit defects + plan Phase 0', x['audit_ref (canonical: VAULT-REPOSITORY-AUDIT.md section 3)'] || x.id, x.defect, `${x.defect}. Required: ${x['required_outcome (integration plan)']}. Fix: ${x['fix (where)']}. Remaining limit: ${x.remaining_limit || '-'}`, x['fix (where)'], '', '0', x.id === 'X9' ? 'DONE' : DSTAT(x.status), x['required_outcome (integration plan)'], x.id === 'X9' ? 'Guide v3 supplied and ingested (GD rows)' : `${x.evidence_test} ${x.evidence_other}`.trim(), DVIA[x.id] || ''));
 
 const DECS = require('./data-decisions');
-const rows = [...core.rules, ...core.decisions, ...DECS.rows, ...core.existing, ...core.build, ...core.concerns, ...require('./data-guide'), ...require('./data-addon'), ...require('./data-dna'), ...ya, ...stages, ...ages, yaPos, ...aud, ...defs];
+const rows = [...core.rules, ...core.decisions, ...DECS.rows, ...core.existing, ...core.build, ...core.concerns, ...require('./data-guide'), ...require('./data-addon'), ...require('./data-dna'), ...require('./data-risk'), ...ya, ...stages, ...ages, yaPos, ...aud, ...defs];
 
 // ---- P6-05: audit questions re-checked against today's code (audit-time status kept in the evidence) ----
 { const RE = require('./data-reassess'); for (const r of rows) { const m = r.id.match(/^AUD-(.+)$/); if (!m || !RE[m[1]] || !['NOT BUILT', 'PARTIAL'].includes(r.status)) continue; const [st, ev] = RE[m[1]]; r.evidence = `audit f611b46: ${r.status}; re-checked: ${ev}`.slice(0, 700); r.status = st; } }
