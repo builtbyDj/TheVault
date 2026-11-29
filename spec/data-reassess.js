@@ -1,7 +1,7 @@
 'use strict';
 // P6-05 coverage reconciliation: every audit question that was PARTIAL or NOT BUILT at the audit (f611b46) re-checked against
 // the code after Phases 0-6. The audit-time status stays in the evidence text; the status column becomes today's.
-const D = 'DONE', P = 'PARTIAL', N = 'NEEDS OWNER/INFRA';
+const D = 'DONE', P = 'PARTIAL', N = 'NEEDS OWNER'; // N rows are given their final status in data-decisions.js
 module.exports = {
   A02: [D, 'All screens reachable from the menu; browser checks for Phases 0-6 on both builds report 0 page errors. 7 API-only routes (compound, snapshots, merges list, subscription account, classify, progress split, reader read) are used by tests or other routes, not dead screens'],
   A04: [D, 'P1-01 one snapshot with a data version; P3 baseline is the one source for simulator, Goal Architect, coach, path and change previews'],

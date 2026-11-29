@@ -47,19 +47,26 @@ const DVIA = { '7': 'P2-01, P1-16', '10': 'P5-03', '11': 'P5-04', '16': 'P1-15',
 const DSTAT = s => /^FIXED \(by/.test(s) ? 'CONTAINED' : /^FIXED/.test(s) ? 'DONE' : /OWNER/.test(s) ? 'NEEDS OWNER/INFRA' : /BLOCKED/.test(s) ? 'DONE' : 'PARTIAL';
 const defs = parseCsv(fs.readFileSync(here('../phase0/DEFECT-TRACEABILITY.csv'), 'utf8')).map(x => R('DEF-' + x.id, 'Independent audit defects + plan Phase 0', x['audit_ref (canonical: VAULT-REPOSITORY-AUDIT.md section 3)'] || x.id, x.defect, `${x.defect}. Required: ${x['required_outcome (integration plan)']}. Fix: ${x['fix (where)']}. Remaining limit: ${x.remaining_limit || '-'}`, x['fix (where)'], '', '0', x.id === 'X9' ? 'DONE' : DSTAT(x.status), x['required_outcome (integration plan)'], x.id === 'X9' ? 'Guide v3 supplied and ingested (GD rows)' : `${x.evidence_test} ${x.evidence_other}`.trim(), DVIA[x.id] || ''));
 
-const rows = [...core.rules, ...core.decisions, ...core.existing, ...core.build, ...core.concerns, ...require('./data-guide'), ...require('./data-addon'), ...require('./data-dna'), ...ya, ...stages, ...ages, yaPos, ...aud, ...defs];
+const DECS = require('./data-decisions');
+const rows = [...core.rules, ...core.decisions, ...DECS.rows, ...core.existing, ...core.build, ...core.concerns, ...require('./data-guide'), ...require('./data-addon'), ...require('./data-dna'), ...ya, ...stages, ...ages, yaPos, ...aud, ...defs];
 
 // ---- P6-05: audit questions re-checked against today's code (audit-time status kept in the evidence) ----
 { const RE = require('./data-reassess'); for (const r of rows) { const m = r.id.match(/^AUD-(.+)$/); if (!m || !RE[m[1]] || !['NOT BUILT', 'PARTIAL'].includes(r.status)) continue; const [st, ev] = RE[m[1]]; r.evidence = `audit f611b46: ${r.status}; re-checked: ${ev}`.slice(0, 700); r.status = st; } }
+// ---- owner decisions of 2026-11-29: release scope and verification level (spec/data-decisions.js) ----
+{ const byId = Object.fromEntries(rows.map(r => [r.id, r])); for (const [id, [st, ev]] of Object.entries(DECS.OVERRIDES)) { const r = byId[id]; if (!r) throw new Error('override for unknown id ' + id); r.evidence = ev; r.status = st; r.locked = true; } }
 // ---- derived status: a requirement implemented by other rows (build items, rules, add-on or guide rows) follows them ----
 // DONE once every reference is DONE; NEEDS OWNER/INFRA when the rest is DONE and what remains needs the owner or infrastructure.
 { const byId = Object.fromEntries(rows.map(r => [r.id, r])); const tok = x => (x.match(/^(P\d-\d\d|RULE-\d\d|EX-\d\d|DEC-\d\d|FLI-[\d.]+[A-Z]?\d*|GD-[A-Z]+-\d+)/) || [])[1] || null;
+  const OK = ['DONE', 'CONTAINED'], BLOCK = ['NEEDS OWNER', 'NEEDS INFRA', 'NOT INDEPENDENTLY VERIFIED'];
   for (let pass = 0, changed = true; changed && pass < 10; pass++) { changed = false;
-    for (const r of rows) { if (r.id.match(/^P\d-/) || /^AUD-[ABCDELS]\d/.test(r.id) || !r.via || !['NOT BUILT', 'PARTIAL'].includes(r.status)) continue;
+    for (const r of rows) { if (r.locked || r.id.match(/^P\d-/) || /^AUD-[ABCDELS]\d/.test(r.id) || !r.via || !['NOT BUILT', 'PARTIAL'].includes(r.status)) continue;
       const toks = String(r.via).split(/,\s*/).filter(Boolean).map(tok); if (!toks.length || toks.some(t => !t || !byId[t])) continue; const sts = toks.map(t => byId[t].status);
-      const done = toks.filter((t, i) => ['DONE', 'CONTAINED'].includes(sts[i])), owner = toks.filter((t, i) => sts[i] === 'NEEDS OWNER/INFRA');
-      if (done.length === toks.length) { r.status = 'DONE'; r.evidence = `built in ${toks.join(', ')} (${toks.map(x => String(byId[x].evidence || '').split(';')[0]).join(' | ')})`.slice(0, 600); changed = true; }
-      else if (done.length + owner.length === toks.length) { r.status = 'NEEDS OWNER/INFRA'; r.evidence = `built: ${done.join(', ') || 'none'}; needs the owner or infrastructure: ${owner.join(', ')}`.slice(0, 600); changed = true; } } } }
+      if (sts.some(s2 => !OK.includes(s2) && s2 !== 'EXCLUDED' && !BLOCK.includes(s2))) continue;
+      const done = toks.filter((t, i) => OK.includes(sts[i])), excl = toks.filter((t, i) => sts[i] === 'EXCLUDED'), block = BLOCK.find(b2 => sts.includes(b2));
+      if (block) { r.status = block; r.evidence = `built: ${done.join(', ') || 'none'}; ${block.toLowerCase()}: ${toks.filter((t, i) => sts[i] === block).join(', ')}${excl.length ? '; excluded from this release: ' + excl.join(', ') : ''}`.slice(0, 600); }
+      else if (done.length) { r.status = 'DONE'; r.evidence = `built in ${done.join(', ')} (${done.map(x => String(byId[x].evidence || '').split(';')[0]).join(' | ')})${excl.length ? '; the part needing ' + excl.join(', ') + ' is excluded from this release by owner decision' : ''}`.slice(0, 600); }
+      else { r.status = 'EXCLUDED'; r.evidence = `excluded from this release with ${excl.join(', ')}`; }
+      changed = true; } } }
 // ---- integrity: unique IDs; every reference resolves ----
 const ids = new Set(); for (const r of rows) { if (ids.has(r.id)) throw new Error('duplicate id ' + r.id); ids.add(r.id); }
 const bad = []; for (const r of rows) for (const ref of String(r.via || '').split(/,\s*/).filter(Boolean)) { const m = ref.match(/^(P\d-\d\d|RULE-\d\d|EX-\d\d|DEC-\d\d|FLI-[\d.]+|GD-[A-Z]+-\d+)/); if (m && !ids.has(m[1])) bad.push(`${r.id} -> ${ref}`); }
@@ -72,14 +79,15 @@ const head = ['id', 'source', 'source_ref', 'title', 'detailed_functionality', '
 const esc = v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
 fs.writeFileSync(here('MASTER-REQUIREMENTS.csv'), [head.join(','), ...rows.map(r => cols.map(c => esc(r[c])).join(','))].join('\n') + '\n');
 
-const STATUSES = ['DONE', 'PARTIAL', 'NOT BUILT', 'CONTAINED', 'NEEDS OWNER/INFRA'];
+const STATUSES = ['DONE', 'CONTAINED', 'EXCLUDED', 'NEEDS OWNER', 'NEEDS INFRA', 'NOT INDEPENDENTLY VERIFIED', 'PARTIAL', 'NOT BUILT'];
+{ const bad = rows.filter(r => !STATUSES.includes(r.status)); if (bad.length) throw new Error('unknown status: ' + bad.map(r => r.id + '=' + r.status).join(', ')); }
 const FAM = [['RULE-', 'Rules for every phase'], ['DEC-', 'Owner decisions'], ['EX-', 'Existing application (preserve)'], ['P', 'Build items (Phases 1-6)'], ['OC-', 'ChatGPT Phase 0 review concerns'], ['GD-', 'Complete Build Guide v3'], ['R-', 'Multi-account spec / original owner requests'], ['FLI-', 'Financial Life Intelligence add-on'], ['DNA1-', 'REQ-DNA-1: 90-day Financial DNA'], ['DNA2-', 'REQ-DNA-2: intake, auto-fill, credit'], ['YA-', 'Young-adult problems (68 rows + distinction, 21 headline features, stages, ages)'], ['AUD-', 'Independent audit evidence matrix (questions + T01-T30)'], ['DEF-', 'Audit defects + Phase 0 extras']];
 const famOf = r => (FAM.find(([p]) => r.id.startsWith(p) && (p !== 'P' || /^P\d-/.test(r.id))) || [, 'Other'])[1];
 const bySource = {}; for (const r of rows) { const s = famOf(r); bySource[s] ??= Object.fromEntries(STATUSES.map(x => [x, 0])); bySource[s][r.status] = (bySource[s][r.status] || 0) + 1; }
 const used = {}; for (const r of rows) for (const ref of String(r.via || '').split(/,\s*/).filter(Boolean)) (used[ref] ??= []).push(r.id);
 const mdEsc = s => String(s ?? '').replace(/\|/g, '/').replace(/\n/g, ' ');
 let md = `# The Vault - master product specification\n\nGenerated by \`node spec/build.js\` from every source document; do not edit by hand. The full table (every column) is \`spec/MASTER-REQUIREMENTS.csv\`. This is the authoritative blueprint the work is verified against.\n\n`;
-md += `**${rows.length} requirements.** Status counts: ${STATUSES.map(s => `${s} ${rows.filter(r => r.status === s).length}`).join(' · ')}.\n\nStatus meanings: DONE = built and verified with the evidence shown; PARTIAL = something real exists but the requirement is not met; NOT BUILT = nothing yet; CONTAINED = switched off until it can be built safely (not a solution); NEEDS OWNER/INFRA = needs an owner decision, outside service or a person.\n\n`;
+md += `**${rows.length} requirements.** Status counts: ${STATUSES.map(s => `${s} ${rows.filter(r => r.status === s).length}`).join(' · ')}.\n\nStatus meanings: DONE = completed and verified by automated tests and browser runs in this repository (not by an outside party); CONTAINED = resolved by a later repair that replaced it; EXCLUDED = intentionally excluded from the current release by an owner decision (not missing work); NEEDS OWNER = owner approval or decision required; NEEDS INFRA = external infrastructure required; NOT INDEPENDENTLY VERIFIED = implemented, but the check the requirement calls for needs real-world data or a person; PARTIAL / NOT BUILT = remaining work.\n\n`;
 md += `## Status by source\n\n| Source | ${STATUSES.join(' | ')} | Total |\n|---|${STATUSES.map(() => '---').join('|')}|---|\n` + Object.entries(bySource).map(([s, c]) => `| ${s} | ${STATUSES.map(x => c[x] || 0).join(' | ')} | ${Object.values(c).reduce((a, b) => a + b, 0)} |`).join('\n') + '\n\n';
 md += `## Build items by phase\n\nEach build item lists the source requirements it satisfies ("covers").\n\n`;
 for (const ph of ['1', '2', '3', '4', '5', '6']) { md += `### Phase ${ph}\n\n| ID | Build item | Status | Depends on | Acceptance | Covers |\n|---|---|---|---|---|---|\n`; for (const b of core.build.filter(b => b.phase === ph)) md += `| ${b.id} | **${mdEsc(b.title)}**: ${mdEsc(b.detail)} | ${b.status} | ${b.depends || '-'} | ${mdEsc(b.accept)} | ${(used[b.id] || []).join(', ') || '-'} |\n`; md += '\n'; }

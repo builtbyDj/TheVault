@@ -33,3 +33,13 @@ The generator fails if any requirement points at a build item, rule or decision 
 | R-05 | Scenario horizons lack 36 months; scenarios do not share the payday/debt forecast | P3-01 (fixed) |
 | R-06 | Goals are independent; one surplus can appear to fund several goals | P3-12 (fixed) |
 | R-07 | A card payment with no known card or debt counts as a "Debt payment" spending category (found in the Phase 0 downgrade test) | P1-03 (fixed) |
+
+## Owner decisions of 2026-11-29 and release scope
+
+- **DEC-09** In-app reminders only: no SMS, email or external push. External notification requirements are *excluded from this release*, not incomplete.
+- **DEC-10** No bank connectivity (no Plaid, MX, Finicity or other aggregators); upload-first; never move money. Refreshing information: Add a month, quick balance, manual cash, document readers (REFRESH-01).
+- **DEC-11** External AI stays off until the owner reviews `phase5/AI-COACH-REVIEW.md` and explicitly authorizes it.
+
+Status meanings in `spec/MASTER-REQUIREMENTS.csv`: DONE = completed and verified (by this repository's automated tests and browser runs, not an outside party) · CONTAINED = resolved by a later repair · EXCLUDED = intentionally excluded from this release · NEEDS OWNER · NEEDS INFRA · NOT INDEPENDENTLY VERIFIED · PARTIAL / NOT BUILT = remaining work.
+
+Totals (790 rows): DONE 759 · CONTAINED 5 · EXCLUDED 6 · NEEDS OWNER 9 · NEEDS INFRA 2 · NOT INDEPENDENTLY VERIFIED 6 · PARTIAL 3 · NOT BUILT 0. The 3 PARTIAL rows are the coach findings F1-F2 in the AI Coach review (fixes proposed, awaiting owner go-ahead).
