@@ -14,7 +14,7 @@ Branch `claude/hopeful-bohr-ohz0ox`. `main` is still at 41b2d23 and the public s
 | 5 | One coach, read-only tools, output validation, Financial Memory, consent | Done; a live AI provider stays off by owner decision | `phase5/PHASE-5-REPORT.md` |
 | 6 | Outcomes, Decision Journal, monthly review, 7-stage path, operating manual, guide, coverage, this report | Done | this file |
 
-Requirements (`npm run spec`, 786 rows from every source): see section 9.
+Requirements (`npm run spec`, 786 rows from every source): **DONE 748 · PARTIAL 0 · NOT BUILT 0 · CONTAINED 5 · NEEDS OWNER/INFRA 33**. See section 9.
 
 ## 2. Phase 6 in brief
 
@@ -38,8 +38,8 @@ Gaps found while re-checking the audit and closed in Phase 6: loan proceeds, inv
 | | Baseline (Phase 0 clean clone, a9f92b9) | Final |
 |---|---|---|
 | `npm test` | 197 pass, 1 skipped (the private-statement test, which needs files that are never committed), 0 fail | **289 pass, 0 fail, 0 skipped** (`phase6/evidence/out/npm-test.txt`). The private-statement test ran against the owner's local statements, which stay git-ignored; it prints nothing from them |
-| Browser, single file + hosted build | Phase 0 audit and UI checks pass | Phase 0-6 checks and the full journey on both builds: see `phase6/evidence/out/` |
-| e2e (multi-account flow) | 13/13 | see `phase6/evidence/out/e2e.txt` |
+| Browser, single file + hosted build | Phase 0 audit and UI checks pass | **All pass**: Phase 0 audit and UI, Phase 1-6 screen checks and the full journey (intake, review, simulation, goal, approved plan, reminder, paycheck confirmed, raise, updated projection) on both builds - 0 page errors, 0 outside requests, 0 accessibility findings. `phase6/evidence/out/` |
+| e2e (multi-account flow) | 13/13 | **13/13** |
 
 Test assertions changed along the way are listed with the reason in each phase report (for example: the life simulator no longer fills in default amounts; a 22% tax rate is no longer assumed).
 

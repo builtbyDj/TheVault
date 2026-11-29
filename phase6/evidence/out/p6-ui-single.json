@@ -12,7 +12,8 @@
   "timeline": true,
   "predictedVsActual": true,
   "manual": true,
-  "menu": 4,
+  "guide": true,
+  "menu": 5,
   "a11y": {
    "home": {
     "unnamed": 0,
@@ -35,6 +36,11 @@
     "low": 0
    },
    "manual": {
+    "unnamed": 0,
+    "unreach": 0,
+    "low": 0
+   },
+   "guide": {
     "unnamed": 0,
     "unreach": 0,
     "low": 0

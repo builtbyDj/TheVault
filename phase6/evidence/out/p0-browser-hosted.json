@@ -78,7 +78,7 @@
     "format": "backup",
     "kdf": "PBKDF2-SHA256-310000",
     "merchantPlaintextInFile": false,
-    "fileNameIncludesProfileName": true
+    "fileNameIncludesProfileName": false
    }
   },
   {

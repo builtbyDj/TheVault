@@ -43,7 +43,7 @@
    "Same account as Credit union checking"
   ],
   "privacy": {
-   "version": "Build 4d456b7 · 2026-11-29",
+   "version": "Build 25d508d · 2026-11-29",
    "aiKeyCard": false
   },
   "documents": {
@@ -149,7 +149,7 @@
     "unreachableExamples": []
    },
    "me": {
-    "textElements": 229,
+    "textElements": 232,
     "lowContrast": 0,
     "lowExamples": [],
     "unnamedInputs": 0,

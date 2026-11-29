@@ -1,0 +1,24 @@
+{
+ "url": "http://127.0.0.1:8080/",
+ "steps": {
+  "intakeReview": true,
+  "saved": true,
+  "simulation": true,
+  "goal": true,
+  "planApproved": true,
+  "reminder": true,
+  "paycheckConfirmed": true,
+  "updatedProjection": {
+   "before": 370,
+   "after": 1070,
+   "moved": true
+  },
+  "roadmapShows": true,
+  "path": true,
+  "journal": true,
+  "manual": true
+ },
+ "external": [],
+ "consoleErrors": [],
+ "pageErrors": []
+}
