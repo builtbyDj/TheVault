@@ -125,7 +125,7 @@ const prio = [
   ['12.01', 'Identity: "The Vault - Financial Intelligence for the Life You Want"; central question; habit "Let me run this through The Vault first"; optional marketing lines', 'P6-08'],
   ['14.01', 'Integration map before coding; implement in dependency order; minimize new dependencies; document backend infrastructure and costs', 'this spec'],
   ['14.02', 'Completion report: changed files and migrations, per-feature status with code evidence, baseline and final tests incl. failures, independent expected-vs-actual calculations, delivery forms, real vs mocked integrations, privacy changes, limitations, rollback, updated in-app guide; map every requirement of §1-12', 'P6-07'],
-].map(([n, t, via]) => f('FLI-' + n, '§' + n.split('.')[0], t.slice(0, 90), t, '-', 6, via, 'See build item', n === '12.01' || n === '14.01' ? 'DONE' : 'NOT BUILT', n === '14.01' ? 'spec/ (this file set)' : n === '12.01' ? 'branding' : 'none yet'));
+].map(([n, t, via]) => f('FLI-' + n, '§' + n.split('.')[0], t.slice(0, 90), t, '-', 6, via, 'See build item', ['12.01', '14.01', '11.01'].includes(n) ? 'DONE' : 'NOT BUILT', n === '14.01' ? 'spec/ (this file set)' : n === '12.01' ? 'branding' : n === '11.01' ? 'Delivered in dependency order: ledger and profile correctness (Phases 0-2), simulator and Goal Architect (3), pivot engine, calendar and reminders (4), coach and memory (5), outcomes (6)' : 'none yet'));
 
 const tests = [
   ['01', 'Existing profile migration preserves transactions, accounts, debts, goals, answers, avatars and history', 'RULE-08'], ['02', 'Apartment fixture $270/$130, $1,680, conditional 7 months', 'P3-05'],

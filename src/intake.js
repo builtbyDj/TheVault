@@ -63,7 +63,7 @@ function coverage({ today, accounts, statements, txs, debts, profile }) {
 }
 
 // ---------- P1-13: the eighteen spending analyses ----------
-const CONSUMPTION_SKIP = ['Income', 'Other deposit', 'Savings transfer', 'Refund', 'Card payment', 'Debt payment', 'Car loan', 'Cash advance'];
+const CONSUMPTION_SKIP = ['Income', 'Other deposit', 'Loan proceeds', 'Investment transfer', 'Reimbursement', 'Savings transfer', 'Refund', 'Card payment', 'Debt payment', 'Car loan', 'Cash advance'];
 const merchantKey = d => String(d || '').toLowerCase().replace(/[#*]\S*|\d{3,}|\b(pos|debit|purchase|card|ach|online|payment|pmt|www|com|inc|llc)\b/g, ' ').replace(/[^a-z& ]/g, ' ').trim().split(/\s+/).slice(0, 2).join(' ');
 const CONVENIENCE = /doordash|uber ?eats|grubhub|postmates|instacart|seamless|caviar|7-?eleven|wawa|sheetz|circle k|quiktrip|starbucks|dunkin|mcdonald|taco bell|chick-?fil|wendy|burger king|chipotle|domino|pizza hut/i;
 const SHORT_TERM = [[/overdraft|nsf|insufficient funds|od fee/i, 'overdraft fees'], [/cash advance/i, 'cash advances'], [/advance america|check ?n ?go|ace cash|speedy cash|payday loan/i, 'payday loans'], [/dave\b|earnin|brigit|moneylion|cleo|klover|floatme/i, 'cash-advance apps'], [/afterpay|klarna|affirm|sezzle|zip ?pay|quadpay/i, 'buy now, pay later']];

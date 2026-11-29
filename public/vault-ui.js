@@ -324,7 +324,7 @@ async function backup() {
   $('#bkmsg').textContent = 'Encrypting…'; const r = await _api('/api/export'); const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
   const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await bkKey(pw, salt), new TextEncoder().encode(JSON.stringify(r.j))));
   const file = JSON.stringify({ vault: 'backup', v: 1, kdf: 'PBKDF2-SHA256-310000', salt: b64e(salt), iv: b64e(iv), data: b64e(ct) });
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([file], { type: 'application/octet-stream' })); a.download = `vault-${(GM && GM.me.name || 'me').replace(/\W+/g, '-').toLowerCase()}-${today()}.vaultbackup`; a.click();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([file], { type: 'application/octet-stream' })); a.download = `vault-backup-${today()}.vaultbackup`; a.click();
   $('#bkmsg').textContent = 'Backup downloaded. Keep it somewhere safe (it is encrypted).'; localStorage.setItem('vault_last_backup', today());
 }
 async function restore(f) {

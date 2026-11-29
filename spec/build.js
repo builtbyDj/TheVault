@@ -20,12 +20,12 @@ const FMAP = { F1: 'Phase 0', F2: 'P1-04, P1-05', F3: 'P1-08', F4: 'P1-07', F5: 
 const stOf = t => /solved|built\b/i.test(t) && !/not built/i.test(t) ? 'DONE' : /partial/i.test(t) ? 'PARTIAL' : /not built/i.test(t) ? 'NOT BUILT' : 'PARTIAL';
 const ya = []; { const md = fs.readFileSync(here('sources/young-adult-coverage-audit.md'), 'utf8').split('\n'); let sec = null, n = 0, hf = false;
   for (const line of md) { const h = line.match(/^## (\d)\. (.*)/); if (h) { sec = Number(h[1]) <= 6 ? h[1] + '. ' + h[2] : null; hf = h[1] === '7'; n = 0; continue; } if (/^## /.test(line)) { sec = null; hf = false; }
-    if (!/^\| /.test(line) || /^\|[-| ]+\|$/.test(line) || /^\| (Problem|Knowledge gap|#) \|/.test(line)) continue;
+    if (!/^\| /.test(line) || /^\|[-| ]+\|$/.test(line) || /^\| (Problem|Knowledge gap|Life event|#) \|/.test(line)) continue;
     const c = line.split('|').slice(1, -1).map(s => s.trim().replace(/\*\*/g, ''));
     if (sec) { n++; const feat = c[c.length - 1]; const fs2 = [...feat.matchAll(/F(\d+)/g)].map(m => FMAP['F' + m[1]]).filter(Boolean); const via = [...new Set(fs2.join(', ').split(', ').filter(Boolean))].join(', ');
       ya.push(R(`YA-${sec[0]}.${String(n).padStart(2, '0')}`, 'Young-adult financial problems (68 rows)', 'section ' + sec, c[0], `Problem: ${c[0]}. Today (audit): ${c[1]}. ${c.length > 3 ? 'What exists: ' + c[2] + '. ' : ''}Closes the gap: ${feat}.`, c.length > 3 ? c[2] : '-', '', via ? via.split(', ')[0].replace(/^P(\d).*/, '$1') : '0', stOf(c[1]), 'Problem counted Solved only with a working, verified feature', 'status at audit f611b46; Phase 0 repaired defects, added no features (UPDATED-COVERAGE.md)', via === 'Phase 0' ? '' : via)); }
     if (hf) ya.push(R(`YA-HF-${c[0].replace('*', 'RC').padStart(2, '0')}`, 'Young-adult problems doc §9-10 (headline features)', 'priority feature ' + c[0], c[1], `${c[1]}. Today (audit): ${c[2]}. Evidence: ${c[3]}.`, c[3], '', '0', stOf(c[2]), 'See build items', 'status at audit', '')); } }
-const HFVIA = { '01': 'P1-05', '02': 'P1-07', '03': 'P2-09', '04': 'P2-01', '05': '', '06': 'P5-01', '07': 'P1-08', '08': 'P2-02', '09': 'P2-01', '10': 'P2-12', '11': 'P1-07', '12': 'P4-04, P4-06', '13': 'FLI-9.15', '14': 'P1-01', '15': 'P2-12', '16': 'P2-13, P2-16', '17': 'P1-07', '18': '', '19': 'P3-11', '20': 'P2-13', 'RC': 'P2-10' };
+const HFVIA = { '01': 'P1-05', '02': 'P1-07', '03': 'P2-09', '04': 'P2-01', '05': '', '06': 'P5-01', '07': 'P1-08', '08': 'P2-02', '09': 'P2-01', '10': 'P2-12', '11': 'P1-07', '12': 'P4-04, P4-06', '13': 'FLI-9.15', '14': 'P1-01', '15': 'P2-12', '16': 'P2-13, P2-16', '17': 'P1-07', '18': '', '19': 'P3-11', '20': 'P2-13', 'RC': 'P2-10', '10RC': 'P2-10' };
 for (const r of ya) if (r.id.startsWith('YA-HF-')) { const k = r.id.slice(6).replace(/^0?RC$/, 'RC'); r.via = HFVIA[k.length === 1 ? '0' + k : k] ?? ''; r.phase = r.via ? r.via.match(/P(\d)/)?.[1] ?? '3' : '0'; }
 const stages = ['Survival: cover necessities and prevent further damage', 'Control: understand spending and manage every paycheck', 'Stability: emergency savings, less borrowing', 'Recovery: reduce expensive debt, rebuild credit', 'Growth: increase income, long-term savings', 'Wealth: investment and retirement strategies', 'Independence: stable and making informed decisions independently']
   .map((t, i) => R('YA-STAGE-' + (i + 1), 'Young-adult problems doc §11', 'transformation path stage ' + (i + 1), t.split(':')[0], t + '. The 7-stage path is re-assessed monthly; premium pig progression may represent stages (owner decision) and never rewards spending or borrowing.', 'transform.roadmapStage (5 stages)', '', '6', 'PARTIAL', 'Stage shown with evidence', 'app has 5 stages', 'P6-03'));
@@ -49,11 +49,17 @@ const defs = parseCsv(fs.readFileSync(here('../phase0/DEFECT-TRACEABILITY.csv'),
 
 const rows = [...core.rules, ...core.decisions, ...core.existing, ...core.build, ...core.concerns, ...require('./data-guide'), ...require('./data-addon'), ...require('./data-dna'), ...ya, ...stages, ...ages, yaPos, ...aud, ...defs];
 
-// ---- derived status: a requirement implemented only by build items is DONE once every one of them is DONE ----
-{ const byId = Object.fromEntries(rows.map(r => [r.id, r]));
-  for (const r of rows) { if (r.id.match(/^P\d-/) || /^AUD-[ABCDELS]\d/.test(r.id) || !r.via || !['NOT BUILT', 'PARTIAL'].includes(r.status)) continue;
-    const refs = String(r.via).split(/,\s*/).filter(x => /^P\d-\d\d$/.test(x)); const all = String(r.via).split(/,\s*/).filter(Boolean);
-    if (refs.length && refs.length === all.length && refs.every(x => byId[x] && byId[x].status === 'DONE')) { r.status = 'DONE'; r.evidence = `built in ${refs.join(', ')} (${refs.map(x => byId[x].evidence.split(';')[0]).join(' | ')})`.slice(0, 600); } } }
+// ---- P6-05: audit questions re-checked against today's code (audit-time status kept in the evidence) ----
+{ const RE = require('./data-reassess'); for (const r of rows) { const m = r.id.match(/^AUD-(.+)$/); if (!m || !RE[m[1]] || !['NOT BUILT', 'PARTIAL'].includes(r.status)) continue; const [st, ev] = RE[m[1]]; r.evidence = `audit f611b46: ${r.status}; re-checked: ${ev}`.slice(0, 700); r.status = st; } }
+// ---- derived status: a requirement implemented by other rows (build items, rules, add-on or guide rows) follows them ----
+// DONE once every reference is DONE; NEEDS OWNER/INFRA when the rest is DONE and what remains needs the owner or infrastructure.
+{ const byId = Object.fromEntries(rows.map(r => [r.id, r])); const tok = x => (x.match(/^(P\d-\d\d|RULE-\d\d|EX-\d\d|DEC-\d\d|FLI-[\d.]+[A-Z]?\d*|GD-[A-Z]+-\d+)/) || [])[1] || null;
+  for (let pass = 0, changed = true; changed && pass < 10; pass++) { changed = false;
+    for (const r of rows) { if (r.id.match(/^P\d-/) || /^AUD-[ABCDELS]\d/.test(r.id) || !r.via || !['NOT BUILT', 'PARTIAL'].includes(r.status)) continue;
+      const toks = String(r.via).split(/,\s*/).filter(Boolean).map(tok); if (!toks.length || toks.some(t => !t || !byId[t])) continue; const sts = toks.map(t => byId[t].status);
+      const done = toks.filter((t, i) => ['DONE', 'CONTAINED'].includes(sts[i])), owner = toks.filter((t, i) => sts[i] === 'NEEDS OWNER/INFRA');
+      if (done.length === toks.length) { r.status = 'DONE'; r.evidence = `built in ${toks.join(', ')} (${toks.map(x => String(byId[x].evidence || '').split(';')[0]).join(' | ')})`.slice(0, 600); changed = true; }
+      else if (done.length + owner.length === toks.length) { r.status = 'NEEDS OWNER/INFRA'; r.evidence = `built: ${done.join(', ') || 'none'}; needs the owner or infrastructure: ${owner.join(', ')}`.slice(0, 600); changed = true; } } } }
 // ---- integrity: unique IDs; every reference resolves ----
 const ids = new Set(); for (const r of rows) { if (ids.has(r.id)) throw new Error('duplicate id ' + r.id); ids.add(r.id); }
 const bad = []; for (const r of rows) for (const ref of String(r.via || '').split(/,\s*/).filter(Boolean)) { const m = ref.match(/^(P\d-\d\d|RULE-\d\d|EX-\d\d|DEC-\d\d|FLI-[\d.]+|GD-[A-Z]+-\d+)/); if (m && !ids.has(m[1])) bad.push(`${r.id} -> ${ref}`); }

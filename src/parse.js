@@ -56,7 +56,7 @@ function categorize(t, opts = {}) {
   const words = String(opts.payrollWords || '').split(',').map(w => w.trim()).filter(Boolean).map(escRe);
   const payRe = new RegExp(['payroll', 'direct dep', 'mypay', 'salary', 'paycheck', 'wages', ...words].join('|'), 'i');
   if (t.type === 'Deposit' && payRe.test(t.description + ' ' + (t.detail || ''))) return 'Income';
-  if (t.type === 'Deposit') return 'Other deposit';
+  if (t.type === 'Deposit') { const h0 = t.description + ' ' + (t.detail || ''); return /loan (proceeds|disbursement|funding|deposit)|personal loan|loan advance|disbursement/i.test(h0) ? 'Loan proceeds' : /brokerage|robinhood|fidelity|vanguard|schwab|e\*?trade|webull|coinbase|sale of (stock|shares)/i.test(h0) ? 'Investment transfer' : /reimburs|expense report/i.test(h0) ? 'Reimbursement' : 'Other deposit'; }
   const hay = t.description + ' ' + (t.detail || '');
   for (const [re, c] of RULES) if (re.test(hay)) return c;
   if (t.type === 'Deposit') return 'Income';

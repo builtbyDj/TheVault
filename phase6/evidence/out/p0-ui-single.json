@@ -1,0 +1,183 @@
+{
+ "url": "file:///home/user/TheVault/dist/the-vault.html",
+ "steps": {
+  "approvePlan": {
+   "approveButton": 1,
+   "approvedCardShown": true,
+   "markedPaid": true,
+   "actionStates": [
+    "paid",
+    "approved",
+    "approved",
+    "approved"
+   ]
+  },
+  "sinking": {
+   "lines": 6,
+   "kinds": [
+    "sinking"
+   ]
+  },
+  "debtForm": {
+   "interestMethod": [
+    "",
+    "monthly",
+    "daily"
+   ],
+   "promoType": [
+    "",
+    "deferred"
+   ]
+  },
+  "billForm": [
+   "monthly",
+   "semimonthly",
+   "weekly",
+   "biweekly",
+   "quarterly",
+   "yearly",
+   "once"
+  ],
+  "alias": [
+   "Its own account",
+   "Same account as Credit union checking"
+  ],
+  "privacy": {
+   "version": "Build 4d456b7 · 2026-11-29",
+   "aiKeyCard": false
+  },
+  "documents": {
+   "docsBefore": {
+    "deleteOne": 1,
+    "deleteAll": true
+   },
+   "docsAfter": {
+    "files": 1,
+    "originalsKept": 0,
+    "transactions": 2
+   }
+  },
+  "a11y": {
+   "home": {
+    "textElements": 166,
+    "lowContrast": 0,
+    "lowExamples": [],
+    "unnamedInputs": 0,
+    "unnamedExamples": [],
+    "unreachableClickables": 0,
+    "unreachableExamples": []
+   },
+   "spend": {
+    "textElements": 28,
+    "lowContrast": 0,
+    "lowExamples": [],
+    "unnamedInputs": 0,
+    "unnamedExamples": [],
+    "unreachableClickables": 0,
+    "unreachableExamples": []
+   },
+   "accts": {
+    "textElements": 39,
+    "lowContrast": 0,
+    "lowExamples": [],
+    "unnamedInputs": 0,
+    "unnamedExamples": [],
+    "unreachableClickables": 0,
+    "unreachableExamples": []
+   },
+   "questions": {
+    "textElements": 36,
+    "lowContrast": 0,
+    "lowExamples": [],
+    "unnamedInputs": 0,
+    "unnamedExamples": [],
+    "unreachableClickables": 0,
+    "unreachableExamples": []
+   },
+   "payday": {
+    "textElements": 148,
+    "lowContrast": 0,
+    "lowExamples": [],
+    "unnamedInputs": 0,
+    "unnamedExamples": [],
+    "unreachableClickables": 0,
+    "unreachableExamples": []
+   },
+   "plan": {
+    "textElements": 49,
+    "lowContrast": 0,
+    "lowExamples": [],
+    "unnamedInputs": 0,
+    "unnamedExamples": [],
+    "unreachableClickables": 0,
+    "unreachableExamples": []
+   },
+   "debt": {
+    "textElements": 84,
+    "lowContrast": 0,
+    "lowExamples": [],
+    "unnamedInputs": 0,
+    "unnamedExamples": [],
+    "unreachableClickables": 0,
+    "unreachableExamples": []
+   },
+   "docs": {
+    "textElements": 27,
+    "lowContrast": 0,
+    "lowExamples": [],
+    "unnamedInputs": 0,
+    "unnamedExamples": [],
+    "unreachableClickables": 0,
+    "unreachableExamples": []
+   },
+   "future": {
+    "textElements": 115,
+    "lowContrast": 0,
+    "lowExamples": [],
+    "unnamedInputs": 0,
+    "unnamedExamples": [],
+    "unreachableClickables": 0,
+    "unreachableExamples": []
+   },
+   "coach": {
+    "textElements": 83,
+    "lowContrast": 0,
+    "lowExamples": [],
+    "unnamedInputs": 0,
+    "unnamedExamples": [],
+    "unreachableClickables": 0,
+    "unreachableExamples": []
+   },
+   "me": {
+    "textElements": 229,
+    "lowContrast": 0,
+    "lowExamples": [],
+    "unnamedInputs": 0,
+    "unnamedExamples": [],
+    "unreachableClickables": 0,
+    "unreachableExamples": []
+   },
+   "priv": {
+    "textElements": 71,
+    "lowContrast": 0,
+    "lowExamples": [],
+    "unnamedInputs": 0,
+    "unnamedExamples": [],
+    "unreachableClickables": 0,
+    "unreachableExamples": []
+   }
+  },
+  "keyboardEnter": {
+   "element": "Calm",
+   "activated": true
+  },
+  "tabWalk": {
+   "presses": 40,
+   "focusedSomething": 40,
+   "distinct": 30
+  }
+ },
+ "external": [],
+ "consoleErrors": [],
+ "pageErrors": []
+}

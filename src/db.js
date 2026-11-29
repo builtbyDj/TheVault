@@ -27,7 +27,7 @@ function ensureDefaultAccount(db, uid) {
 }
 // Schema version of the financial data. 4 = Phase 0 (accounts ledger, card statements, approved plans, merges, bill schedules).
 // A database written by a NEWER version is refused instead of being misread (protects every future downgrade).
-const SCHEMA_VERSION = 9; // 5 = Phase 1 (holds, manual entries, partial payments, cooling-off list); 6 = Phase 2 (facts, credit, old accounts, experiments); 7 = Phase 3 (scenarios, inbox); 8 = Phase 4 (change events, reminder state); 9 = Phase 5 (Financial Memory, coach turns, consent log)
+const SCHEMA_VERSION = 10; // 5 = Phase 1 (holds, manual entries, partial payments, cooling-off list); 6 = Phase 2 (facts, credit, old accounts, experiments); 7 = Phase 3 (scenarios, inbox); 8 = Phase 4 (change events, reminder state); 9 = Phase 5 (Financial Memory, coach turns, consent log); 10 = Phase 6 (decision journal, stage history)
 class NewerSchemaError extends Error { constructor(v) { super(`This data was saved by a newer version of the Vault (data version ${v}; this app understands up to ${SCHEMA_VERSION}). Update the app - nothing was changed.`); this.code = 'NEWER_SCHEMA'; this.version = v; } }
 const schemaVersionOf = db => { try { const r = db.prepare('PRAGMA user_version').get(); return Number(r && (r.user_version ?? Object.values(r)[0])) || 0; } catch { return 0; } };
 function schema(db) {
@@ -104,6 +104,9 @@ function schema(db) {
   db.exec('CREATE TABLE IF NOT EXISTS memory_items(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, layer TEXT NOT NULL, text TEXT NOT NULL, entity_type TEXT, entity_id INTEGER, source TEXT, created TEXT, updated TEXT)');
   db.exec('CREATE TABLE IF NOT EXISTS coach_turns(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, q TEXT, answer TEXT, entities TEXT, created TEXT)');
   db.exec('CREATE TABLE IF NOT EXISTS consent_log(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, feature TEXT NOT NULL, scope TEXT, granted INTEGER NOT NULL, ts TEXT NOT NULL)');
+  // Phase 6 (schema 10): Decision Journal (predicted kept apart from actual) and the monthly 7-stage history
+  db.exec("CREATE TABLE IF NOT EXISTS decisions(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, date TEXT, title TEXT NOT NULL, kind TEXT, source_kind TEXT, source_id INTEGER, predicted TEXT, actual TEXT, review_on TEXT, status TEXT DEFAULT 'open', note TEXT, created TEXT)");
+  db.exec('CREATE TABLE IF NOT EXISTS stage_history(user_id INTEGER NOT NULL, month TEXT NOT NULL, stage INTEGER NOT NULL, updated TEXT, PRIMARY KEY(user_id, month))');
   migrateAccounts(db);
   for (const c of ["source TEXT", 'matched_from INTEGER']) { try { db.exec('ALTER TABLE transactions ADD COLUMN ' + c); } catch {} }
   db.exec("UPDATE bills SET frequency='monthly' WHERE frequency IS NULL OR frequency=''"); // bills made before schedules existed are monthly

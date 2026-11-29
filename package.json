@@ -11,7 +11,7 @@
     "serve:web": "node scripts/serve-dist.js",
     "fixtures": "node scripts/make-fixtures.js",
     "test:e2e": "node scripts/e2e-accounts.js",
-    "spec": "node spec/build.js"
+    "spec": "node spec/build.js && node spec/coverage.js"
   },
   "engines": {
     "node": ">=22.5"

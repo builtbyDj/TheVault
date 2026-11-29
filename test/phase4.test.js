@@ -70,7 +70,7 @@ test.after(() => srv.close());
 const setup = async () => { const t = await signup(); await prof(t, { monthly_income: 3200, pay_schedule: 'biweekly', paycheck_amount: 1476.92, next_payday: day(3) }); await call('/api/bills', 'POST', { name: 'Rent', amount: 1230, due_day: 1 }, t); await call('/api/bills', 'POST', { name: 'Other', amount: 1700, due_day: 10 }, t); return t; };
 
 test('FLI-T13 confirm twice: no duplicate; a raise flows into the plan; undo restores; past transactions untouched', async () => {
-  const t = await setup(); await call('/api/transactions', 'POST', { date: day(-3), description: 'Coffee', amount: -4.5 }, t); const tx0 = db.prepare('SELECT count(*) n FROM transactions').get().n;
+  const t = await setup(); const acct = (await call('/api/accounts', 'GET', null, t)).json.accounts[0]; assert.equal((await call('/api/transactions/manual', 'POST', { accountId: acct.id, date: day(-3), description: 'Coffee', amount: -4.5 }, t)).status, 200); const tx0 = db.prepare('SELECT count(*) n FROM transactions').get().n;
   const body = { type: 'raise', idemKey: 'raise-1', input: { newPaycheck: 2000, effectiveDate: day(0), oldGross: 54000, newGross: 75000 } };
   const a = (await call('/api/changes', 'POST', body, t)).json; assert.equal(a.preview.raise.grossPct, 38.9); assert.equal(a.preview.before.freeMonthly, 270); assert.equal(a.preview.after.freeMonthly, 1403.33);
   assert.equal((await call('/api/changes', 'POST', body, t)).json.duplicate, true, 'same key, same event');

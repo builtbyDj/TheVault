@@ -1,0 +1,24 @@
+{
+ "url": "file:///home/user/TheVault/dist/the-vault.html",
+ "steps": {
+  "intakeReview": true,
+  "saved": true,
+  "simulation": true,
+  "goal": true,
+  "planApproved": true,
+  "reminder": true,
+  "paycheckConfirmed": true,
+  "updatedProjection": {
+   "before": 370,
+   "after": 1070,
+   "moved": true
+  },
+  "roadmapShows": true,
+  "path": true,
+  "journal": true,
+  "manual": true
+ },
+ "external": [],
+ "consoleErrors": [],
+ "pageErrors": []
+}

@@ -6,7 +6,7 @@ const REQUIRED = ['monthly_income', 'emergency_saved', 'pay_schedule'];
 // Same merchant key the recurring detector uses (letters only, first 14) so decisions follow the merchant across months.
 const subKey = d => String(d || '').toLowerCase().replace(/[^a-z]/g, '').slice(0, 14);
 const SUB_CATS = ['Subscriptions', 'Phone/Internet', 'Insurance'];
-const NOT_SUB = ['Housing', 'Utilities', 'Debt payment', 'Car loan', 'Income', 'Other deposit', 'Savings transfer', 'Refund', 'Groceries', 'Dining', 'Gas', 'Cash App (unclassified)'];
+const NOT_SUB = ['Housing', 'Utilities', 'Debt payment', 'Car loan', 'Income', 'Other deposit', 'Loan proceeds', 'Investment transfer', 'Reimbursement', 'Savings transfer', 'Refund', 'Groceries', 'Dining', 'Gas', 'Cash App (unclassified)'];
 // Recurring charges you can review: Keep / Could cancel / Cancel. Monthly cost = average of the months it appeared.
 function subscriptions(db, uid, txs, bills, months) {
   const rev = Object.fromEntries(db.prepare('SELECT * FROM sub_reviews WHERE user_id=?').all(uid).map(r => [r.key, r]));
@@ -20,10 +20,15 @@ function subscriptions(db, uid, txs, bills, months) {
     items.push({ key: k, name: a[a.length - 1].description, category: cat, monthly, months: ms.length, last: a[a.length - 1].date, decision: rev[k] ? rev[k].decision : null, source: 'statements' });
   }
   for (const b of bills) { const k = subKey(b.name); if (items.some(i => i.key === k || i.name.toLowerCase().includes(String(b.name).toLowerCase().split(/\s+/)[0]))) continue; if (/netflix|hulu|spotify|disney|hbo|max\b|prime|apple|youtube|gym|fitness|club|membership|subscription|xbox|playstation|audible|paramount|peacock|icloud|google/i.test(b.name) || rev[k]) items.push({ key: k, name: b.name, category: 'Subscriptions', monthly: b.amount, months: null, last: null, decision: rev[k] ? rev[k].decision : null, source: 'bill', billId: b.id }); }
+  // yearly renewals: the same merchant charged about a year apart at a similar amount; trials: a $0-$1.99 charge followed by a bigger one 6-35 days later
+  const days = (a, b) => (Date.parse(b) - Date.parse(a)) / 864e5; const yearly = [], trials = [];
+  for (const [k, a] of Object.entries(g)) { if (items.some(i => i.key === k)) continue; const s = [...a].sort((x, y) => x.date.localeCompare(y.date));
+    for (let i = 1; i < s.length; i++) { const gap = days(s[i - 1].date, s[i].date), x = -s[i - 1].amount, y = -s[i].amount; if (gap >= 330 && gap <= 400 && Math.abs(x - y) / Math.max(x, y) <= 0.15) { yearly.push({ key: k, name: s[i].description, amount: y, last: s[i].date, nextAbout: new Date(Date.parse(s[i].date) + 365 * 864e5).toISOString().slice(0, 10) }); break; } }
+    for (let i = 1; i < s.length; i++) { const gap = days(s[i - 1].date, s[i].date); if (-s[i - 1].amount <= 1.99 && -s[i].amount >= 4.99 && gap >= 6 && gap <= 35) { trials.push({ key: k, name: s[i].description, trialCharge: -s[i - 1].amount, then: -s[i].amount, on: s[i].date }); break; } } }
   items.sort((x, y) => y.monthly - x.monthly);
   const tot = d => E.r2(items.filter(i => i.decision === d).reduce((s, i) => s + i.monthly, 0));
   const cancelMonthly = tot('cancel'), couldMonthly = tot('could');
-  return { items, cancelMonthly, cancelYearly: E.r2(cancelMonthly * 12), couldMonthly, couldYearly: E.r2(couldMonthly * 12), keepMonthly: tot('keep'), unreviewed: items.filter(i => !i.decision).length };
+  return { yearly, trials, items, cancelMonthly, cancelYearly: E.r2(cancelMonthly * 12), couldMonthly, couldYearly: E.r2(couldMonthly * 12), keepMonthly: tot('keep'), unreviewed: items.filter(i => !i.decision).length };
 }
 function compute(db, uid, asOf = new Date().toISOString().slice(0, 10)) {
   const prof = {}; for (const r of db.prepare('SELECT * FROM profile WHERE user_id=?').all(uid)) if (!/_secret$/.test(r.key)) prof[r.key] = { value: r.value, provenance: r.provenance, source: r.source };
@@ -61,7 +66,7 @@ function compute(db, uid, asOf = new Date().toISOString().slice(0, 10)) {
   const billWords = bills.map(b => ({ amt: b.amount, words: String(b.name || '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length >= 4 && !['bill', 'payment', 'monthly'].includes(w)) }));
   const isBillPayment = t => t.amount < 0 && billWords.some(b => b.words.some(w => t.description.toLowerCase().includes(w)) || (b.amt > 20 && Math.abs(-t.amount - b.amt) <= b.amt * 0.02));
   // Flexible = every outflow category except fixed obligations (so categories you create count too).
-  const fixedCats = ['Housing', 'Utilities', 'Phone/Internet', 'Insurance', 'Debt payment', 'Car loan', 'Savings transfer', 'Refund', 'Income', 'Other deposit'];
+  const fixedCats = ['Housing', 'Utilities', 'Phone/Internet', 'Insurance', 'Debt payment', 'Car loan', 'Savings transfer', 'Refund', 'Income', 'Other deposit', 'Loan proceeds', 'Investment transfer', 'Reimbursement'];
   const flexTx = txs.filter(t => t.amount < 0 && !t.debt_id && !fixedCats.includes(t.category) && months.includes(t.date.slice(0, 7)) && !isBillPayment(t) && !cancelled.has(subKey(t.description)));
   const flexAvg = E.r2(flexTx.reduce((s, t) => s - t.amount, 0) / monthsN);
   const outAvg = E.r2(txs.filter(t => t.amount < 0 && isCashTx(t) && t.category !== 'Savings transfer' && months.includes(t.date.slice(0, 7))).reduce((a, t) => a - t.amount, 0) / monthsN);
@@ -121,4 +126,4 @@ function compute(db, uid, asOf = new Date().toISOString().slice(0, 10)) {
   const spendingBounds = { confirmedMonthly, unresolvedMonthly, upperMonthly: E.r2(confirmedMonthly + unresolvedMonthly), note: unresolved.count ? 'Confirmed spending, and the most it could be if every unanswered item turns out to be spending.' : null };
   return { financingMonthlyAvg, asOf, savingsVerified, bucketPools, netWorth, cashOnHand, cashSource, spendingBounds, unresolved, bucketsTotal, bucketsOver, onboarding, profile: prof, completeness, income: { ...income, monthly: incomeMonthly, provenance: incomeProv }, monthsOfData: months, subscriptions: subs, transactionCount: txs.length + unresolved.count, categoryMonthlyAvg: catAvg, flow, observed, flexAvg, essentials, debts, bills, goals, payoff, debtsNeedApr, emergency: ef, roadmap, week, recurring, util, opportunities: opps, missingPrompts };
 }
-module.exports = { compute, REQUIRED, subKey };
+module.exports = { compute, REQUIRED, subKey, subscriptions };
