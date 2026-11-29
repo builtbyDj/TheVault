@@ -9,21 +9,23 @@ Generated from `spec/MASTER-REQUIREMENTS.csv` by `node spec/coverage.js`. Each r
 | Audit questions (A, D, B, L, C, E, S) | 105 | - | 101 | 0 | 0 | 1 | 0 | 2 | 1 | 0 |
 | Audit scenarios T01-T30 | 30 | 30 | 29 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | Build Guide v3 | 95 | - | 87 | 1 | 2 | 3 | 2 | 0 | 0 | 0 |
-| Financial Life Intelligence add-on | 137 | - | 132 | 0 | 3 | 1 | 0 | 0 | 1 | 0 |
+| Financial Life Intelligence add-on | 137 | - | 133 | 0 | 3 | 1 | 0 | 0 | 0 | 0 |
 | Financial DNA and intake | 128 | - | 128 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| Build items (Phases 1-6) | 78 | - | 71 | 0 | 1 | 3 | 0 | 2 | 1 | 0 |
+| Build items (Phases 1-6) | 78 | - | 72 | 0 | 1 | 3 | 0 | 2 | 0 | 0 |
 | Business risk mitigations | 77 | - | 39 | 0 | 2 | 18 | 0 | 3 | 15 | 0 |
 | Rules, decisions, existing features, defects, concerns | 90 | - | 85 | 2 | 0 | 1 | 0 | 2 | 0 | 0 |
-| Other sources | 38 | - | 37 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| **All** | **867** | | **798** | **5** | **8** | **27** | **2** | **9** | **18** | **0** |
+| Other sources | 59 | - | 55 | 1 | 0 | 1 | 0 | 1 | 1 | 0 |
+| **All** | **888** | | **818** | **5** | **8** | **28** | **2** | **10** | **17** | **0** |
 
 ## Not DONE
 
 | ID | Title | Status | Evidence |
 |---|---|---|---|
 | DEC-08 | Framing: the Anchor MVP said "reason, never instruct"; later specs ask for exact instructions. The Vault follows the later specs with approval and disclaimers. Legal framing to decide before public launch | NEEDS OWNER | Legal framing of instructions vs reasoning to decide before public launch |
+| COACH-B02 | Coach explains Life Simulator outcomes for every decision type | PARTIAL | Moves, raises, rent and habit changes are simulated in the coach; other decision types (car, job offer, business) still open the Simulate a decision screen |
+| COACH-D01 | External AI architecture proposal (NLU, tools, validation, consent, minimization, server-side keys, continuity, read-only, approvals, offline) | NEEDS OWNER | phase5/AI-ARCHITECTURE-PROPOSAL.md; nothing built or enabled; AI_ENABLED = false |
+| COACH-E01 | Independent verification of the coach repair | NOT INDEPENDENTLY VERIFIED | All checks above are developer-written tests and browser runs in this repository; no outside party has tested them |
 | P4-07 | SMS / email / push delivery | EXCLUDED | Excluded from the current release by DEC-09 (in-app reminders only). In-app reminders and the Life Calendar replace it (P4-04, P4-06) |
-| P5-03 | Output validation | PARTIAL | Validation is built and blocks model text (phase5.test), but the AI Coach review (phase5/AI-COACH-REVIEW.md, F1) found that a failed check on the coach's own answer is only recorded: a multi-part question was answered wi |
 | P5-05 | External AI controls | NEEDS OWNER | Controls built and tested with a local stub (phase5.test P5-05); enabling a live provider needs the owner's explicit authorization (DEC-11) and an API key; never tested against a real model |
 | P6-06 | Pilot gates and validation roadmap | NEEDS OWNER | Pilot gates and validation are the owner's business decision |
 | P6-09 | Real-world document compatibility | NOT INDEPENDENTLY VERIFIED | Parsers and readers built and tested on synthetic layouts; the owner's own statements reconcile in the private test (git-ignored); other banks' layouts not yet tested with consent |
@@ -41,7 +43,6 @@ Generated from `spec/MASTER-REQUIREMENTS.csv` by `node spec/coverage.js`. Each r
 | FLI-7.05 | A text reply is unverified until associated with the correct profile and confirmed; never  | EXCLUDED | Text replies need SMS, excluded by DEC-09 |
 | FLI-7.06 | Real SMS/email/push needs backend, provider, consent, verified contact, secure authenticat | EXCLUDED | SMS/email/push infrastructure excluded by DEC-09 |
 | FLI-10.04 | Optional external AI: disclose data leaving the device, minimize/redact, server-side keys, | NEEDS OWNER | Same as P5-05: built, off pending owner authorization |
-| FLI-10.05 | Unsupported requests labelled instead of answered with fabricated numbers; structured tool | PARTIAL | Model text with unsupported figures is withheld and unknown topics are labelled, but the coach's own multi-part answers can still carry a misread number (review F1; see P5-03) |
 | FLI-13.16 | Reminder delivery: consent, opt-out, quiet hours, dedupe, failure handling | EXCLUDED | Outside reminder delivery excluded by DEC-09 |
 | RISK-1.01 | Introduce features progressively based on individual circumstances | PARTIAL | First run offers the assessment or payday planning (DEC-05), but every screen is in the menu from day one; nothing unlocks by circumstance |
 | RISK-1.02 | Personalize the dashboard using the Financial DNA Assessment | PARTIAL | Home shows a DNA card and the next best move; the home layout itself does not change with the DNA profile |
@@ -53,7 +54,7 @@ Generated from `spec/MASTER-REQUIREMENTS.csv` by `node spec/coverage.js`. Each r
 | RISK-2.05 | Independently verify financial calculations | NOT INDEPENDENTLY VERIFIED | Independent-formula fixtures in tests (amortization, SE tax, fixtures in COMPLETION-REPORT section 5), but no outside party has verified them |
 | RISK-2.07 | Qualified financial professionals review calculation methodologies | NEEDS OWNER | Needs the owner to engage reviewers |
 | RISK-2.08 | Error-reporting and correction system | PARTIAL | People can correct any value, resolve conflicts and undo changes; there is no "report a calculation problem" channel |
-| RISK-2.10 | Measure calculation accuracy, forecast accuracy, reconciliation errors and incorrect recommendations | PARTIAL | Forecast error and reconciliation shown (P6-01, statements reconcile); incorrect recommendations are not tracked; the coach review found one (F1) |
+| RISK-2.10 | Measure calculation accuracy, forecast accuracy, reconciliation errors and incorrect recommendations | PARTIAL | Forecast error and reconciliation shown (P6-01, statements reconcile); the coach now withholds any answer whose figures fail validation (COACH-M02) and the review defect F1 is fixed; incorrect recommendations are still n |
 | RISK-3.01 | Target employed young adults with recurring financial difficulties | NEEDS OWNER | Product built for this group (young-adult problems all mapped); targeting is a business activity |
 | RISK-3.03 | Educational content addressing genuine financial problems | PARTIAL | In-app academy of 26 sourced lessons (P2-13); public content is a business activity |
 | RISK-3.04 | Show how The Vault solves problems rather than advertising features | NEEDS OWNER | Marketing: owner |
@@ -82,7 +83,7 @@ Generated from `spec/MASTER-REQUIREMENTS.csv` by `node spec/coverage.js`. Each r
 | RISK-7.10 | Trademark and intellectual property reviews | NEEDS OWNER | Owner |
 | RISK-7.11 | Measure comparative performance, recommendation quality, customer preference, verified outcomes | NEEDS OWNER | Needs users and owner-run studies |
 | AUD-D01 | Formats actually parsed | NOT INDEPENDENTLY VERIFIED | See P6-09 |
-| AUD-C17 | Difficult users and situations | PARTIAL | Single-topic questions in natural wording work; multi-part questions are misread (review F1) and a "that card" follow-up gets the all-debts date (F2). Fixes proposed, awaiting owner go-ahead |
+| AUD-C17 | Difficult users and situations | PARTIAL | Coach repair: multi-part questions about raises, rent, habits, payoff targets, goals, SpotMe, pay-later, windfalls, salary and savings-vs-debt are parsed by role and answered (10 acceptance tests); "that card" gets that  |
 | AUD-C20 | Tokens, latency, cost, logging | NEEDS OWNER | Token, latency and cost logging only matter once AI is on (owner decision DEC-11) |
 | AUD-S08 | Accessibility, avatars, persistence | NOT INDEPENDENTLY VERIFIED | See P6-10 |
 

@@ -1,5 +1,7 @@
 # AI Coach review (for the owner, before any decision on external AI)
 
+> **Update, 2026-11-29:** findings F1 to F3 were repaired, and F4 is improved, under the owner's corrective authorization. See `phase5/COACH-REPAIR-REPORT.md`. The proposed external AI design is in `phase5/AI-ARCHITECTURE-PROPOSAL.md`. The review below is kept as it was written.
+
 Prepared 2026-11-29. **Nothing was changed in the coach for this review, and external AI stays off.** Evidence was produced on a synthetic profile:
 - `phase5/evidence/out/coach-review.json`, from `phase5/evidence/scripts/coach-review.js`
 - browser screenshots in `phase5/evidence/screenshots/review-*.png`, from `coach-review-ui.js`

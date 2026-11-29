@@ -235,6 +235,7 @@ function makePhase1(x) {
     return undefined;
   }
   const affordCash = (uid, amount) => { const r = run(uid, 45); return { ...F.afford({ fc: r.fc, safe: r.safe, amount, method: 'cash', reserve: r.inp.reserve, rerun: rerunner(uid, 45) }), snapshotId: snapshotId(uid) }; };
-  return { handle, applyField, logField, snapshotId, storeHolds, clearPostedHolds, matchManual, forecastView, recovery, run, affordCash };
+  const affordWith = (uid, amount, method, bnpl) => { const days = method === 'bnpl' ? 70 : 45; const r = run(uid, days); return { ...F.afford({ fc: r.fc, safe: r.safe, amount, method, reserve: r.inp.reserve, bnpl, rerun: rerunner(uid, days) }), snapshotId: snapshotId(uid) }; };
+  return { handle, applyField, logField, snapshotId, storeHolds, clearPostedHolds, matchManual, forecastView, recovery, run, affordCash, affordWith };
 }
 module.exports = { makePhase1 };

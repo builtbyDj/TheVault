@@ -23,7 +23,7 @@ test('P5-03: altered units, swapped dates, wrong entity, inconsistent totals, mo
   assert.equal(C2.validate('Visa: $900 at 24%.', facts, { entities: ents }).ok, true);
 });
 test('P5-04: "that card" resolves to the one card just discussed, asks when it is ambiguous, and "no, I meant" corrects', () => {
-  assert.deepEqual(C2.resolveRefs('should I pay that card first?', { q: 'tell me about Visa', entities: [{ type: 'debt', name: 'Visa' }] }), { q: 'should I pay Visa first?', resolved: 'Visa' });
+  assert.deepEqual(C2.resolveRefs('should I pay that card first?', { q: 'tell me about Visa', entities: [{ type: 'debt', name: 'Visa' }] }), { q: 'should I pay Visa first?', resolved: 'Visa', from: 'tell me about Visa' });
   assert.match(C2.resolveRefs('pay that card?', { q: 'x', entities: [{ type: 'debt', name: 'Visa' }, { type: 'debt', name: 'Store card' }] }).ask, /Visa or Store card/);
   assert.match(C2.resolveRefs('what about that card?', null).ask, /Which card do you mean/);
   assert.equal(C2.resolveRefs('no, I meant Store card', { q: 'when is Visa paid off', entities: [{ type: 'debt', name: 'Visa' }] }).q, 'when is Store card paid off');
@@ -47,7 +47,7 @@ const setup = async (b = () => base) => { const t = await signup(b); const c = m
 test('C-T01..C-T11: one coach answers from the tools, with evidence; old route uses the same coach (R-04)', async () => {
   const c = await setup(); const ask = async q => (await c('/api/coach2', 'POST', { q })).json;
   const t1 = await ask('how am I doing?'); assert.equal(t1.perspectives.length, 6); assert.ok(t1.evidence.length >= 3); assert.ok(t1.perspectives.some(p => p.name === 'Cash flow' && /\$310\.00 free/.test(p.view)), JSON.stringify(t1.perspectives[0]));
-  const t2 = await ask('I have an extra $200'); assert.match(t2.answer, /\$200/); assert.equal(t2.source, 'coach engine');
+  const t2 = await ask('I have an extra $200'); assert.match(t2.answer, /\$200/); assert.equal(t2.source, 'coach skill', 'coach repair: the windfall skill answers'); assert.equal(t2.validation, 'passed');
   const t3 = await ask('which card should I pay first?'); assert.match(t3.answer, /Store card/); assert.ok(t3.answer.includes('29% APR'));
   const t5 = await ask('can I afford $50?'); assert.equal(t5.intent, 'afford'); assert.ok(t5.evidence.some(e => e.tool === 'afford')); assert.equal(t5.validation, 'passed');
   const t6 = await ask("what's due this week?"); assert.equal(t6.intent, 'calendar'); assert.match(t6.answer, /Visa/); assert.equal(t6.validation, 'passed');

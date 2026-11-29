@@ -19,14 +19,14 @@ const risks = [
   ['2', 'Financial accuracy', 'Very high', [
     ['One authoritative financial ledger', D, 'P1-01 shared ledger with a data version; P3 baseline feeds every engine'],
     ['Exact financial arithmetic', D, 'Forecast, scenarios, goals and splits in integer cents; cents conserved (phase1.test, phase3.test)'],
-    ['AI must use verified calculation engines', D, 'AI off; when on it may only reword tool results (P5-02, P5-03); review: phase5/AI-COACH-REVIEW.md'],
+    ['AI must use verified calculation engines', D, 'AI off; every coach answer is built from the engines and validated (P5-02, P5-03, COACH-M02); proposal: phase5/AI-ARCHITECTURE-PROPOSAL.md'],
     ['Distinguish confirmed, estimated, missing, conflicting and outdated information', D, 'Six value statuses (P2-07); conflicts kept (P1-11)'],
     ['Independently verify financial calculations', U, 'Independent-formula fixtures in tests (amortization, SE tax, fixtures in COMPLETION-REPORT section 5), but no outside party has verified them'],
     ['Test normal, extreme and unexpected circumstances', D, 'T01-T30 scenarios, property tests (12,000 random paycheck plans), edge dates (Feb 29, 31st), zero income, overdrafts'],
     ['Qualified financial professionals review calculation methodologies', O, 'Needs the owner to engage reviewers'],
     ['Error-reporting and correction system', P, 'People can correct any value, resolve conflicts and undo changes; there is no "report a calculation problem" channel'],
     ['Block releases containing critical financial defects', D, 'Publishing requires the full test suite to pass (.github/workflows/pages.yml deploy needs test)'],
-    ['Measure calculation accuracy, forecast accuracy, reconciliation errors and incorrect recommendations', P, 'Forecast error and reconciliation shown (P6-01, statements reconcile); incorrect recommendations are not tracked; the coach review found one (F1)'],
+    ['Measure calculation accuracy, forecast accuracy, reconciliation errors and incorrect recommendations', P, 'Forecast error and reconciliation shown (P6-01, statements reconcile); the coach now withholds any answer whose figures fail validation (COACH-M02) and the review defect F1 is fixed; incorrect recommendations are still not counted over time'],
   ]],
   ['3', 'Customer acquisition', 'High', [
     ['Target employed young adults with recurring financial difficulties', O, 'Product built for this group (young-adult problems all mapped); targeting is a business activity'],

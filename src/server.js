@@ -252,6 +252,19 @@ function createApp(db, opts = {}) {
     return n;
   }
 
+  function budgetView(uid, monthArg) {
+    const st = compute(db, uid); const txs = db.prepare(`SELECT date,amount,category FROM transactions WHERE user_id=? AND amount<0 AND ${SPEND}`).all(uid);
+    const months = [...new Set(txs.map(t => t.date.slice(0, 7)))].sort(); const month = monthArg || months[months.length - 1] || todayStr().slice(0, 7);
+    const set = Object.fromEntries(db.prepare('SELECT category,amount FROM budgets WHERE user_id=?').all(uid).map(r => [r.category, r.amount]));
+    const actual = {}; for (const t of txs.filter(t => t.date.slice(0, 7) === month)) actual[t.category] = E.r2((actual[t.category] || 0) - t.amount);
+    const skip = ['Savings transfer', 'Refund', 'Income', 'Other deposit', 'Debt payment', 'Car loan']; const cats = [...new Set([...Object.keys(st.categoryMonthlyAvg), ...Object.keys(set), ...Object.keys(actual)])].filter(k => !skip.includes(k));
+    const roll = (st.profile.budget_rollover || {}).value === 'yes'; const pm = (() => { const [yy, mm] = month.split('-').map(Number); return mm === 1 ? `${yy - 1}-12` : `${yy}-${String(mm - 1).padStart(2, '0')}`; })(); const prevAct = {}; if (roll) for (const t of txs.filter(t => t.date.slice(0, 7) === pm)) prevAct[t.category] = E.r2((prevAct[t.category] || 0) - t.amount);
+    const hadPrev = txs.some(t => t.date.slice(0, 7) === pm);
+    const rows = cats.map(k => { const carryIn = roll && set[k] != null && hadPrev ? E.r2(Math.max(0, set[k] - (prevAct[k] || 0))) : 0; const budget = set[k] != null ? E.r2(set[k] + carryIn) : E.r2(st.categoryMonthlyAvg[k] || 0); const act = actual[k] || 0; return { category: k, budget, carryIn, source: set[k] != null ? 'you set' : 'your average', actual: act, left: E.r2(budget - act), pct: budget ? Math.round(act / budget * 100) : null, level: set[k] != null ? (!budget ? (act > 0 ? 'over' : 'ok') : act > budget + 0.005 ? 'over' : act >= budget * 0.8 ? 'warn' : 'ok') : (act > budget * 1.15 && act - budget >= 25 ? 'over' : 'ok') }; }).sort((a, b) => b.budget - a.budget);
+    const daysLeft = month === todayStr().slice(0, 7) ? Math.max(0, new Date(Date.UTC(+month.slice(0, 4), +month.slice(5, 7), 0)).getUTCDate() - +todayStr().slice(8, 10)) : null;
+    const alerts = rows.filter(r => r.level !== 'ok' && r.budget > 0).map(r => ({ category: r.category, level: r.level, text: r.level === 'over' ? `${r.category}: ${TR.money(r.actual)} of ${r.source === 'you set' ? 'your ' : 'your usual '}${TR.money(r.budget)} - ${TR.money(r.actual - r.budget)} over.` : `${r.category}: ${r.pct}% used (${TR.money(r.budget - r.actual)} left)${daysLeft != null ? ` with ${daysLeft} days to go` : ''}.` }));
+    return { month, months, rows, alerts, daysLeft, totalBudget: E.r2(rows.reduce((s, r) => s + r.budget, 0)), totalActual: E.r2(rows.reduce((s, r) => s + r.actual, 0)), rollover: roll, note: 'Actuals come from the statements you uploaded for that month. Categories you have not set default to your monthly average.' + (roll ? ' Unused money from last month carries into the budgets you set.' : '') };
+  }
   function xCtx(uid) {
     const st = compute(db, uid), ds = debtSetup(uid), today = todayStr(); const P = st.profile; const v = k => P[k]?.value; const nv = k => v(k) != null && v(k) !== '' ? Number(v(k)) : null;
     const txs = db.prepare(`SELECT date,description,amount,category FROM transactions WHERE user_id=? AND ${NOTX} ORDER BY date`).all(uid);
@@ -415,7 +428,7 @@ function createApp(db, opts = {}) {
   const P2 = require('./phase2').makePhase2({ db, json, body, compute, accountsOf, todayStr, P1, D, snapshot, xCtx, I, rebaseDiscovered });
   const P3 = require('./phase3').makePhase3({ db, json, body, compute, todayStr, P1, D });
   const P4 = require('./phase4').makePhase4({ db, json, body, compute, todayStr, P3, D, paydayBuild });
-  const P5 = require('./phase5').makePhase5({ db, json, body, todayStr, P1, P2, P3, P4, D, L, xCtx, aiEnabled: AI_ENABLED || !!opts.testModel, askModelFor: opts.testModel ? () => opts.testModel : uid => { const k = aiKey(uid); return k ? (sys, content) => askClaude(k, sys, content) : null; } });
+  const P5 = require('./phase5').makePhase5({ db, json, body, todayStr, P1, P2, P3, P4, D, L, xCtx, paydayBuild, budgetView, aiEnabled: AI_ENABLED || !!opts.testModel, askModelFor: opts.testModel ? () => opts.testModel : uid => { const k = aiKey(uid); return k ? (sys, content) => askClaude(k, sys, content) : null; } });
   const P6 = require('./phase6').makePhase6({ db, json, body, todayStr, P1, P2, P3, P4, P5, D, xCtx, compute });
   async function api(req, res, url) {
     const p = url.pathname, m = req.method;
@@ -938,19 +951,7 @@ function createApp(db, opts = {}) {
       if (cm[2] && m === 'POST') { const gs = gameState(uid); const c2 = gs.capsules.find(x => x.id === row.id); if (!c2 || !c2.ready) return json(res, 400, { error: 'Still sealed. ' + (c2 ? c2.why : '') }); db.prepare('UPDATE capsules SET opened=? WHERE id=?').run(todayStr(), row.id); return json(res, 200, { message: row.message }); }
     } }
     // ---------------- monthly budget vs actual ----------------
-    if (p === '/api/budget' && m === 'GET') {
-      const st = compute(db, uid); const txs = db.prepare(`SELECT date,amount,category FROM transactions WHERE user_id=? AND amount<0 AND ${SPEND}`).all(uid);
-      const months = [...new Set(txs.map(t => t.date.slice(0, 7)))].sort(); const month = url.searchParams.get('month') || months[months.length - 1] || todayStr().slice(0, 7);
-      const set = Object.fromEntries(db.prepare('SELECT category,amount FROM budgets WHERE user_id=?').all(uid).map(r => [r.category, r.amount]));
-      const actual = {}; for (const t of txs.filter(t => t.date.slice(0, 7) === month)) actual[t.category] = E.r2((actual[t.category] || 0) - t.amount);
-      const skip = ['Savings transfer', 'Refund', 'Income', 'Other deposit', 'Debt payment', 'Car loan']; const cats = [...new Set([...Object.keys(st.categoryMonthlyAvg), ...Object.keys(set), ...Object.keys(actual)])].filter(k => !skip.includes(k));
-      const roll = (st.profile.budget_rollover || {}).value === 'yes'; const pm = (() => { const [yy, mm] = month.split('-').map(Number); return mm === 1 ? `${yy - 1}-12` : `${yy}-${String(mm - 1).padStart(2, '0')}`; })(); const prevAct = {}; if (roll) for (const t of txs.filter(t => t.date.slice(0, 7) === pm)) prevAct[t.category] = E.r2((prevAct[t.category] || 0) - t.amount);
-      const hadPrev = txs.some(t => t.date.slice(0, 7) === pm);
-      const rows = cats.map(k => { const carryIn = roll && set[k] != null && hadPrev ? E.r2(Math.max(0, set[k] - (prevAct[k] || 0))) : 0; const budget = set[k] != null ? E.r2(set[k] + carryIn) : E.r2(st.categoryMonthlyAvg[k] || 0); const act = actual[k] || 0; return { category: k, budget, carryIn, source: set[k] != null ? 'you set' : 'your average', actual: act, left: E.r2(budget - act), pct: budget ? Math.round(act / budget * 100) : null, level: set[k] != null ? (!budget ? (act > 0 ? 'over' : 'ok') : act > budget + 0.005 ? 'over' : act >= budget * 0.8 ? 'warn' : 'ok') : (act > budget * 1.15 && act - budget >= 25 ? 'over' : 'ok') }; }).sort((a, b) => b.budget - a.budget);
-      const daysLeft = month === todayStr().slice(0, 7) ? Math.max(0, new Date(Date.UTC(+month.slice(0, 4), +month.slice(5, 7), 0)).getUTCDate() - +todayStr().slice(8, 10)) : null;
-      const alerts = rows.filter(r => r.level !== 'ok' && r.budget > 0).map(r => ({ category: r.category, level: r.level, text: r.level === 'over' ? `${r.category}: ${TR.money(r.actual)} of ${r.source === 'you set' ? 'your ' : 'your usual '}${TR.money(r.budget)} - ${TR.money(r.actual - r.budget)} over.` : `${r.category}: ${r.pct}% used (${TR.money(r.budget - r.actual)} left)${daysLeft != null ? ` with ${daysLeft} days to go` : ''}.` }));
-      return json(res, 200, { month, months, rows, alerts, daysLeft, totalBudget: E.r2(rows.reduce((s, r) => s + r.budget, 0)), totalActual: E.r2(rows.reduce((s, r) => s + r.actual, 0)), rollover: roll, note: 'Actuals come from the statements you uploaded for that month. Categories you have not set default to your monthly average.' + (roll ? ' Unused money from last month carries into the budgets you set.' : '') });
-    }
+    if (p === '/api/budget' && m === 'GET') return json(res, 200, budgetView(uid, url.searchParams.get('month')));
     if (p === '/api/budgets' && m === 'POST') { const b = await body(req); const amt = Number(b.amount); if (!b.category || !(amt >= 0)) return json(res, 400, { error: 'Pick a category and an amount.' }); db.prepare('INSERT INTO budgets(user_id,category,amount) VALUES(?,?,?) ON CONFLICT(user_id,category) DO UPDATE SET amount=excluded.amount').run(uid, String(b.category).slice(0, 40), amt); award(uid, 'budget', String(b.category).slice(0, 40)); return json(res, 200, { ok: true }); }
     if (p === '/api/budgets' && m === 'DELETE') { const cat = url.searchParams.get('category'); db.prepare('DELETE FROM budgets WHERE user_id=? AND category=?').run(uid, cat); return json(res, 200, { ok: true }); }
     // ---------------- sample data (made-up person) ----------------

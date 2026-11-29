@@ -37,6 +37,9 @@ function validate(text, facts, { entities = [] } = {}) {
     const dates = [...s.matchAll(/\b\d{4}-\d{2}(?:-\d{2})?\b/g)].map(m => ({ d: m[0], at: m.index }));
     for (const a of amts) { const hits = near(a.v); if (!hits.length) { problems.push({ kind: 'unverified number', detail: a.raw.trim() }); continue; }
       if (a.unit) { const units = hits.map(h => unitOf(h.path)).filter(Boolean); if (units.length && !units.includes(a.unit)) problems.push({ kind: 'unit', detail: `${a.raw.trim()} (the figure is per ${units[0]})` }); }
+      // a figure printed next to the name of the record that holds it belongs to that record (e.g. a paycheck line "Cash buffer $55.38")
+      const clause = (() => { const st0 = Math.max(-1, ...cuts.filter(c => c < a.at)), en0 = Math.min(low.length, ...cuts.filter(c => c > a.at)); return norm(low.slice(st0 + 1, en0)); })();
+      if (F.records.some(r => r.name.length >= 4 && clause.includes(r.name) && (r.json.includes(String(a.v)) || r.json.includes(a.v.toFixed(2))))) continue;
       for (const e of ownerAt(a.at)) { const recs = F.records.filter(r => r.name.includes(norm(e))); if (recs.length && !recs.some(r => r.json.includes(String(a.v)) || r.json.includes(a.v.toFixed(2)))) problems.push({ kind: 'wrong entity', detail: `${a.raw.trim()} is not ${e}'s figure` }); } }
     for (const p of pcts) if (!near(p, 0.051).length) problems.push({ kind: 'unverified number', detail: p + '%' });
     for (const { d, at } of dates) { if (![...F.dates].some(x => x === d || x.startsWith(d) || d.startsWith(x))) problems.push({ kind: 'unverified date', detail: d });
@@ -48,15 +51,28 @@ function validate(text, facts, { entities = [] } = {}) {
 }
 
 // ---------- P5-04 follow-up references ----------
-const REF = /\b(?:that|this|the same|the other) (card|one|debt|loan|bill|goal|account)\b|\b(?:pay|about|on) it\b/i;
-function resolveRefs(q, last) {
+// turns: the last few turns, newest first ({ q, entities }); a reference is resolved from the most recent turn that named
+// something of the right kind (up to 5 back). Two candidates in that turn -> ask. Nothing earlier -> ask, offering the
+// person's own records of that kind (opts.candidates) instead of guessing.
+const REF = /\b(?:that|this|the same|the other)\s+(?:specific\s+|particular\s+|exact\s+)?(?:credit\s+)?(card|one|debt|loan|bill|goal|account)\b|\b(?:pay|about|on) it\b/i;
+const KIND = { card: 'debt', loan: 'debt', debt: 'debt', bill: 'bill', goal: 'goal', account: 'account' };
+function resolveRefs(q, turns, opts = {}) {
+  const list = (Array.isArray(turns) ? turns : turns ? [turns] : []).filter(Boolean).slice(0, 5); const last = list[0] || null;
   const t = String(q || ''); const corr = t.match(/^\s*no,?\s*(?:i meant|i mean)\s+(?:the\s+)?(.+?)[.!?]?\s*$/i);
-  if (corr && last && last.q) { const ent = corr[1]; const prevEnts = last.entities || []; let nq = last.q; for (const e of prevEnts) nq = nq.replace(new RegExp(e.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'ig'), ent); if (nq === last.q) nq = last.q + ' ' + ent; return { q: nq, correction: ent }; }
+  if (corr && last && last.q) { const ent = corr[1]; const prevEnts = last.entities || []; let nq = last.q; for (const e of prevEnts) nq = nq.replace(new RegExp(e.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'ig'), ent); if (nq === last.q) nq = last.q + ' ' + ent; return { q: nq, correction: ent, from: last.q }; }
   const m = t.match(REF); if (!m) return { q: t };
-  const kind = (m[1] || 'one').toLowerCase(); const ents = (last && last.entities || []).filter(e => kind === 'one' || kind === 'it' || e.type === ({ card: 'debt', loan: 'debt', debt: 'debt', bill: 'bill', goal: 'goal', account: 'account' }[kind] || e.type));
-  if (ents.length === 1) return { q: t.replace(m[0], m[0].replace(/(that|this|the same|the other) \w+|it/i, ents[0].name)), resolved: ents[0].name };
-  if (ents.length > 1) return { ask: `Which one do you mean: ${ents.map(e => e.name).join(' or ')}?`, options: ents.map(e => e.name) };
-  return { ask: `Which ${kind === 'one' ? 'one' : kind} do you mean? Name it and I will answer for that one.` };
+  const kind = (m[1] || 'one').toLowerCase(); const want = KIND[kind];
+  // walk back: a turn about something of the right kind answers it; a turn about something else, or one that only
+  // mentioned such a thing in passing, means it is not clear any more - ask instead of reaching further back
+  const cands = (opts.candidates || []).filter(e => !want || e.type === want);
+  const askOpen = () => ({ ask: `Which ${kind === 'one' ? 'one' : kind} do you mean?${cands.length ? ` You have ${cands.map(e => e.name).join(', ')}.` : ' Name it and I will answer for that one.'}`, options: cands.map(e => e.name) });
+  for (const turn of list) { const all = turn.entities || []; const ents = all.filter(e => !want || e.type === want);
+    if (!ents.length) { if (all.length) return askOpen(); if ((turn.mentions || []).some(x => !want || x.kind === want)) return askOpen(); continue; }
+    const uniq = [...new Map(ents.map(e => [e.name, e])).values()];
+    if (uniq.length === 1) return { q: t.replace(m[0], uniq[0].name), resolved: uniq[0].name, from: turn.q };
+    return { ask: `Which ${kind === 'one' || kind === 'it' ? 'one' : kind} do you mean: ${uniq.map(e => e.name).join(' or ')}?`, options: uniq.map(e => e.name) }; }
+  if (cands.length === 1) return { q: t.replace(m[0], cands[0].name), resolved: cands[0].name, from: 'your only ' + (kind === 'card' ? 'card or debt' : kind) + ' on file' };
+  return askOpen();
 }
 
 // ---------- intents for the systems added in Phases 1-4 ----------
@@ -85,6 +101,8 @@ const SYSTEMS = {
   'credit': { match: /credit|utiliz|score/, text: 'Credit shows utilization per card and overall from your limits and balances (statement balances are what bureaus usually see) and the factors that matter. It never predicts a score.' },
 };
 function explain(q) { const t = String(q || '').toLowerCase(); const hit = Object.entries(SYSTEMS).find(([, v]) => v.match.test(t)); return hit ? { system: hit[0], text: hit[1].text } : null; }
-function memoryLayerOf(text) { const t = String(text || '').toLowerCase(); return /\b(i will|i'll|i promise|i commit|my plan is to|going to)\b/.test(t) ? 'commitment' : /\b(i decided|we decided|decision)\b/.test(t) ? 'decision' : /\b(i prefer|i like|i don't like|never suggest|don't suggest|i want)\b/.test(t) ? 'preference' : /\b(i have|i owe|my .* is|i earn|i make|i pay)\b/.test(t) ? 'fact' : 'context'; }
+// preferences first: "I never want to cut my gym" is a preference, not a commitment or context (review F3)
+const PREF = /\b(?:i prefer|i(?:'d| would) rather|i like|i love|i (?:don't|do not) like|i hate|never suggest|don't suggest|do not suggest|i (?:never|don't ever|do not ever|don't|do not) want|i always want|i want|don't (?:cut|cancel|touch)|never (?:cut|cancel|touch|ask)|important to me|matters to me)\b/;
+function memoryLayerOf(text) { const t = String(text || '').toLowerCase().replace(/[\u2018\u2019]/g, "'"); return /\b(i decided|we decided|my decision)\b/.test(t) ? 'decision' : PREF.test(t) ? 'preference' : /\b(i will|i'll|i promise|i commit|my plan is to|going to)\b/.test(t) ? 'commitment' : /\bdecision\b/.test(t) ? 'decision' : /\b(i have|i owe|my .* is|i earn|i make|i pay)\b/.test(t) ? 'fact' : 'context'; }
 
 module.exports = { validate, resolveRefs, route, explain, SYSTEMS, memoryLayerOf, flatten, GUARANTEE };
