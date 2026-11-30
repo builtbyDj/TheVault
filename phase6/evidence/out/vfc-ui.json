@@ -1,0 +1,33 @@
+{
+  "errors": [],
+  "external": [],
+  "checks": {
+    "previewShown": true,
+    "dayRecorded": 1,
+    "paused": 1,
+    "sinkingTotals": [
+      "Total target$3,700.00",
+      "Set aside$1,380.00",
+      "Remaining$2,320.00"
+    ],
+    "keyboardOpensColumn": true,
+    "columnLabels": [
+      "Car insurance: $240.00 of $600.00, 40 percent. no due date - add one to get a per-paycheck amount",
+      "Dog care: $180.00 of $300.00, 60 percent. no due date - add one to get a per-paycheck amount",
+      "Vacation: $450.00 of $1,500.00, 30 percent. no due date - add one to get a per-paycheck amount",
+      "Christmas: $160.00 of $800.00, 20 percent. no due date - add one to get a per-paycheck amount",
+      "Car repairs: $350.00 of $500.00, 70 percent. no due date - add one to get a per-paycheck amount"
+    ],
+    "debtGridLabel": [
+      "Visa: $315.00 paid down of $500.00, 63 percent. 31 full cells and part of one more, each $10.00."
+    ],
+    "jarLabel": "Emergency fund: $350.00 of $1,000.00, 35 percent, self-reported (you entered it)",
+    "masteryAfterScenario": "Debt and interest: level 3 of 4, Applying",
+    "printHidesNav": true,
+    "noHorizontalScroll": true,
+    "restore": 200,
+    "restoreKeepsChallenges": true,
+    "before": "cardzero:active,nospend15:active",
+    "offlineLoads": true
+  }
+}

@@ -14,8 +14,8 @@ Generated from `spec/MASTER-REQUIREMENTS.csv` by `node spec/coverage.js`. Each r
 | Build items (Phases 1-6) | 78 | - | 72 | 0 | 1 | 3 | 0 | 2 | 0 | 0 |
 | Business risk mitigations | 77 | - | 44 | 0 | 2 | 18 | 0 | 3 | 10 | 0 |
 | Rules, decisions, existing features, defects, concerns | 90 | - | 85 | 2 | 0 | 1 | 0 | 2 | 0 | 0 |
-| Other sources | 59 | - | 55 | 1 | 0 | 1 | 0 | 1 | 1 | 0 |
-| **All** | **888** | | **823** | **5** | **8** | **28** | **2** | **10** | **12** | **0** |
+| Other sources | 111 | - | 101 | 1 | 1 | 2 | 0 | 3 | 3 | 0 |
+| **All** | **940** | | **869** | **5** | **9** | **29** | **2** | **12** | **14** | **0** |
 
 ## Not DONE
 
@@ -77,6 +77,12 @@ Generated from `spec/MASTER-REQUIREMENTS.csv` by `node spec/coverage.js`. Each r
 | RISK-7.09 | Reputation for accuracy, privacy and reliability | NEEDS OWNER | Owner; depends on independent verification above |
 | RISK-7.10 | Trademark and intellectual property reviews | NEEDS OWNER | Owner |
 | RISK-7.11 | Measure comparative performance, recommendation quality, customer preference, verified outcomes | NEEDS OWNER | Needs users and owner-run studies |
+| VFC-04 | Credit card and all-debt payoff grids | PARTIAL | vfc.debtGrid/paymentEffect/milestones; GET /api/vfc/debts; test/vfc.test.js T02, T03; browser phase6/evidence/out/vfc-ui.json + screenshots vfc-*.png (31 full + half cell). Partial: milestone history is computed (vfc.mil |
+| VFC-10 | Shared architecture, financial truth and safety | PARTIAL | schema 12 stores definitions, history and the person's own entries only; export/restore/delete (test/vfc.test.js T13, T14); offline reload and no outside requests (browser phase6/evidence/out/vfc-ui.json + screenshots vf |
+| VFC-11b | Evaluate challenges in consented usability and financial-outcome testing | NEEDS OWNER | Needs real participants, consent and owner-run studies (as RISK-1.07, RISK-5) |
+| VFC-T13 | Acceptance test: Accessibility and export | NOT INDEPENDENTLY VERIFIED | test/vfc.test.js T13 (export totals) + browser phase6/evidence/out/vfc-ui.json + screenshots vfc-*.png (keyboard, labels, print, phone and desktop) pass; a person-run screen-reader check is still needed |
+| VFC-EX1 | Avatar-linked challenge rewards (accessories, environments, animations, badges, trophies, certificates) | EXCLUDED | Not built; existing avatars, XP, quests, streaks and achievements unchanged (test T15) |
+| VFC-IV | Independent verification of the challenge engine | NOT INDEPENDENTLY VERIFIED | All evidence above is developer-written tests and browser runs |
 | AUD-D01 | Formats actually parsed | NOT INDEPENDENTLY VERIFIED | See P6-09 |
 | AUD-C17 | Difficult users and situations | PARTIAL | Coach repair: multi-part questions about raises, rent, habits, payoff targets, goals, SpotMe, pay-later, windfalls, salary and savings-vs-debt are parsed by role and answered (10 acceptance tests); "that card" gets that  |
 | AUD-C20 | Tokens, latency, cost, logging | NEEDS OWNER | Token, latency and cost logging only matter once AI is on (owner decision DEC-11) |

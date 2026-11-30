@@ -27,7 +27,7 @@ function ensureDefaultAccount(db, uid) {
 }
 // Schema version of the financial data. 4 = Phase 0 (accounts ledger, card statements, approved plans, merges, bill schedules).
 // A database written by a NEWER version is refused instead of being misread (protects every future downgrade).
-const SCHEMA_VERSION = 11; // 5 = Phase 1 (holds, manual entries, partial payments, cooling-off list); 6 = Phase 2 (facts, credit, old accounts, experiments); 7 = Phase 3 (scenarios, inbox); 8 = Phase 4 (change events, reminder state); 9 = Phase 5 (Financial Memory, coach turns, consent log); 10 = Phase 6 (decision journal, stage history); 11 = coach repair (memory confidence and confirmation status)
+const SCHEMA_VERSION = 12; // 5 = Phase 1 (holds, manual entries, partial payments, cooling-off list); 6 = Phase 2 (facts, credit, old accounts, experiments); 7 = Phase 3 (scenarios, inbox); 8 = Phase 4 (change events, reminder state); 9 = Phase 5 (Financial Memory, coach turns, consent log); 10 = Phase 6 (decision journal, stage history); 11 = coach repair (memory confidence and confirmation status); 12 = Visual Financial Challenge Engine (challenge definitions, history, day/deposit entries, mastery evidence)
 class NewerSchemaError extends Error { constructor(v) { super(`This data was saved by a newer version of the Vault (data version ${v}; this app understands up to ${SCHEMA_VERSION}). Update the app - nothing was changed.`); this.code = 'NEWER_SCHEMA'; this.version = v; } }
 const schemaVersionOf = db => { try { const r = db.prepare('PRAGMA user_version').get(); return Number(r && (r.user_version ?? Object.values(r)[0])) || 0; } catch { return 0; } };
 function schema(db) {
@@ -109,6 +109,11 @@ function schema(db) {
   // coach repair (schema 11): each remembered item carries its confidence and whether you confirmed it
   for (const c of ['confidence TEXT', 'status TEXT']) { try { db.exec('ALTER TABLE memory_items ADD COLUMN ' + c); } catch {} }
   db.exec("UPDATE memory_items SET status='confirmed by you' WHERE status IS NULL"); db.exec("UPDATE memory_items SET confidence='stated by you' WHERE confidence IS NULL");
+  // Visual Financial Challenge Engine (schema 12): challenges are views over existing records - no balances are stored here
+  db.exec("CREATE TABLE IF NOT EXISTS vfc_challenges(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, template TEXT NOT NULL, title TEXT, status TEXT NOT NULL DEFAULT 'draft', rules TEXT, version INTEGER DEFAULT 1, start TEXT, end TEXT, goal_id INTEGER, debt_id INTEGER, baseline TEXT, created TEXT, updated TEXT)");
+  db.exec('CREATE TABLE IF NOT EXISTS vfc_events(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, challenge_id INTEGER, date TEXT, action TEXT NOT NULL, from_status TEXT, to_status TEXT, version INTEGER, rules_before TEXT, rules_after TEXT, reason TEXT, created TEXT)');
+  db.exec("CREATE TABLE IF NOT EXISTS vfc_entries(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, challenge_id INTEGER NOT NULL, date TEXT NOT NULL, kind TEXT NOT NULL, value TEXT, amount REAL, ref TEXT NOT NULL DEFAULT '', source TEXT, created TEXT, UNIQUE(challenge_id, date, kind, ref))");
+  db.exec('CREATE TABLE IF NOT EXISTS vfc_mastery(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, topic TEXT NOT NULL, kind TEXT NOT NULL, item TEXT, correct INTEGER, date TEXT)');
   db.exec('CREATE TABLE IF NOT EXISTS stage_history(user_id INTEGER NOT NULL, month TEXT NOT NULL, stage INTEGER NOT NULL, updated TEXT, PRIMARY KEY(user_id, month))');
   migrateAccounts(db);
   for (const c of ["source TEXT", 'matched_from INTEGER']) { try { db.exec('ALTER TABLE transactions ADD COLUMN ' + c); } catch {} }

@@ -26,7 +26,7 @@
         {
           "k": "daily",
           "open": false,
-          "n": 7
+          "n": 8
         },
         {
           "k": "short",
@@ -59,8 +59,8 @@
           "n": 4
         }
       ],
-      "count": 43,
-      "unique": 43,
+      "count": 44,
+      "unique": 44,
       "forYou": 4
     }
   },
@@ -91,7 +91,7 @@
         {
           "k": "daily",
           "open": true,
-          "n": 7
+          "n": 8
         },
         {
           "k": "short",
@@ -124,9 +124,9 @@
           "n": 4
         }
       ],
-      "count": 43,
-      "unique": 43,
-      "forYou": 7
+      "count": 44,
+      "unique": 44,
+      "forYou": 8
     }
   },
   "checks": {

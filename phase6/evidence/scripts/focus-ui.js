@@ -4,7 +4,7 @@
 'use strict';
 const { chromium } = require('playwright'); const path = require('path'); const fs = require('fs');
 const [URL0, SHOTS, OUT] = process.argv.slice(2);
-const MENU_BEFORE = 43; // items in the flat menu before this change (counted in the same build without vault-p7.js)
+const MENU_BEFORE = 44; // 43 items in the flat menu before the focus change (counted without vault-p7.js) + The Vault Challenges (added 2026-11-30)
 (async () => { const b = await chromium.launch(); const res = { errors: [] };
   async function person(name, sample) {
     const ctx = await b.newContext({ viewport: { width: 420, height: 900 }, deviceScaleFactor: 2 }); const p = await ctx.newPage(); p.on('pageerror', e => res.errors.push(name + ': ' + e.message)); p.on('dialog', d => d.accept());
