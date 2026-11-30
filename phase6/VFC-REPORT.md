@@ -1,6 +1,6 @@
 # Visual Financial Challenge Engine: report
 
-**Prepared 2026-11-30 from the owner's addendum** (`spec/sources/visual-financial-challenges.md`).
+**Prepared 2026-11-30 from the owner's addendum** (`spec/sources/visual-financial-challenges.md`). Updated the same day, after the two remaining implementation gaps were closed (section 8).
 
 - **Branch only.** The changes are on `claude/hopeful-bohr-ohz0ox`. They are **not merged and not deployed**: the live site still serves `e0e5655`, the coach repair and Home/menu release.
 - **Developer-tested only.** Every check below is a test written in this repository or a browser run on a synthetic person. Nothing is independently verified (VFC-IV).
@@ -68,14 +68,16 @@ The screen has five parts: Challenges, Sinking funds, Debt payoff, Emergency fun
 | T13 export | Exported entries total equals the screen's value; no account numbers | Same |
 | T14 persistence | Restore keeps challenges, status and history; the debt link follows the restored debt; another profile gets 404 | Same |
 | T15 regression | Avatars present; the engine awards no avatar items, XP or keys | Same |
-| T16 outcomes | Income change, uncovered days and yearly bills listed as confounders; "does not prove" note; revision offered | Same |
+| T16 outcomes | Income change, uncovered days and yearly bills listed as confounders; "does not prove" note; revision offered; no statements means the money effect is "missing", confidence "none" | Same |
+| T03b milestones | 1,000 (statement) → 700 typed → 480 (statement) gives 25% and 50% verified; re-borrowing to 900 leaves current at 10% with best 52% and milestones kept; a correction creates none; a withdrawn entry stays withdrawn; restore keeps milestones; deleting the debt keeps history and never adds "paid off" | Same |
+| T16b Phase 6 | /api/outcomes lists every challenge. $100 → $130 typed savings is self-reported, low confidence, with a labelled projection. A literacy target reached shows "not a money measure" plus a caution. Dining $110 in the 10 days before vs $30 during, with statements covering both windows, is "improved (verified)", high confidence | Same |
 
 ## 4. Commands and counts
 
 ```bash
 npm test
 ```
-329 tests, 0 failures. Includes `test/vfc.test.js` (16) and every earlier test.
+331 tests, 0 failures. Includes `test/vfc.test.js` (18) and every earlier test.
 
 ```bash
 npm run build:web && PORT=8093 node scripts/serve-dist.js
@@ -118,29 +120,78 @@ Screenshots (in `phase6/evidence/screenshots/`):
 
 ## 5. Requirements tracker
 
-`npm run spec` gives 940 requirements. The 52 VFC rows are in `spec/data-vfc.js`:
+`npm run spec` gives 943 requirements. The VFC rows are in `spec/data-vfc.js`:
 
 | Status | Rows |
 |---|---|
-| DONE (developer-tested) | VFC-01, 02, 03, 05, 06, 07, 08, 09, 11; C01 to C22; T01 to T12 and T14 to T16 |
-| PARTIAL | VFC-04 (milestone history computed but not stored or shown; write-offs cannot be told apart), VFC-10 (results not yet fed into the Phase 6 outcome screen) |
-| NOT INDEPENDENTLY VERIFIED | VFC-T13 (person-run screen-reader check), VFC-IV |
-| NEEDS OWNER | VFC-11b (consented usability and outcome testing) |
+| DONE (developer-tested) | VFC-01 to VFC-11; C01 to C22; T01 to T12, T03b, T14 to T16, T16b |
+| NOT INDEPENDENTLY VERIFIED (pending independent validation) | VFC-HSR (human screen-reader testing), VFC-T13, VFC-IV (independent review) |
+| NEEDS OWNER (pending independent validation) | VFC-11b (real-user, consented usability and outcome testing) |
 | EXCLUDED | VFC-EX1 (avatar rewards) |
 
-## 6. Known gaps
+## 6. Known gaps and limits
 
-1. **Debt milestones** are computed (`vfc.milestones`) but not yet stored or shown as a history on screen.
-2. **Phase 6 outcomes.** Challenge results do not yet appear on the outcome screen.
-3. **Sinking fund allocations** come from set-asides confirmed on Payday and from goal balances. A transfer to savings is not automatically attributed to a specific fund.
-4. **Goals without a due date** get no per-paycheck amount; the screen says so.
-5. **Overdraft and withdrawal detection** read statement descriptions such as "overdraft", "NSF" or "insufficient funds". A bank that words fees differently will be missed until the person tells the app.
-6. **Mastery scenarios** are two per topic. The rubric is generic across topics, and the topic-specific content is in the scenarios.
-7. **Accessibility** has passed only automated checks and keyboard use. No person has tested it with a screen reader.
-8. **Visuals** are original: CSS blocks, card cells, a calendar and a jar. No third-party worksheet art was copied. The reference images were not added to the repository.
+1. **Sinking fund allocations** come from set-asides confirmed on Payday and from goal balances. A transfer to savings is not automatically attributed to a specific fund.
+2. **Goals without a due date** get no per-paycheck amount; the screen says so.
+3. **Overdraft and withdrawal detection** read statement descriptions such as "overdraft", "NSF" or "insufficient funds". A bank that words fees differently will be missed until the person tells the app.
+4. **Mastery scenarios** are two per topic. The rubric is generic across topics, and the topic-specific content is in the scenarios.
+5. **Typed corrections.** A balance change counts as a correction only when the person flags it ("Fix a wrong balance", or "That was a correction" on a milestone). An unflagged typed drop is self-reported progress.
+6. **Pending independent validation:** human screen-reader testing (VFC-HSR) and real-user testing (VFC-11b).
+7. **Visuals** are original: CSS blocks, card cells, a calendar and a jar. No third-party worksheet art was copied. The reference images were not added to the repository.
 
 ## 7. Rollback
 
 - **Code.** Revert the commit that adds `src/vfc.js`, `src/phase7.js` and `public/vault-p8.js`.
 - **Data.** Schema 12 only adds four tables. An older build would refuse data saved by this one (a newer schema), which is the existing downgrade protection. Rolling back therefore means restoring a backup made before upgrading, or keeping this build.
 - **Removing challenge data.** Delete each challenge from the screen. Transactions, goals and balances are never changed.
+
+## 8. The two gaps closed before publishing
+
+**Historical debt milestones (VFC-04)**
+
+How milestones are built:
+- Thresholds are 25%, 50% and 75% of the highest balance paid down, plus paid off. Each counts once per debt.
+- They are rebuilt from every recorded balance change for the debt (`field_log`), whenever and however it was entered. So no change is missed between visits to the screen.
+- They are kept in `vfc_milestones` with the first date reached, the basis, the balance and the peak. They are exported, restored (with remapped debt links) and deleted with the profile.
+
+What counts:
+- **Verified** means the balance came from a statement or document, the same rule as the existing Phase 6 outcomes.
+- **Typed balances** give self-reported milestones.
+- **A correction** never counts. A balance change can be flagged as a correction ("Fix a wrong balance"), and a past milestone can be withdrawn ("That was a correction"). A withdrawn milestone stays in the history, struck through with its reason. Its source entry is then treated as a correction, so it is never recreated.
+- **Deleting a debt** adds no balance entry, so it can never create a milestone. The debt's milestones stay under "Removed debts".
+- **New borrowing** lowers current progress ("Now"). "Best so far" and the milestones stay.
+- The Phase 6 self-reported debt reduction also ignores corrections now.
+
+Code: `src/vfc.js` `debtMilestones`; `src/phase7.js` `syncMilestones`, `/api/vfc/milestones`, `/api/vfc/milestones/:id/withdraw`; the correction flag on debt edits in `src/server.js`; the Debt payoff screen in `public/vault-p8.js`.
+
+**Challenge results in Financial Outcome Intelligence (VFC-10, VFC-11)**
+
+Every started challenge gets a summary in `/api/outcomes` (`challenges`, `challengeSummary`) and on the Your path screen. Each summary holds:
+- the baseline at the start
+- the strategy (template, rules, version, adjustments)
+- adherence (target reached / in progress / ended before the target)
+- the money measure, with before and after values
+- the basis: verified, verified but incomplete, self-reported, linked account, missing, or not a money measure
+- data confidence (high, medium, low or none, from statement coverage)
+- a projection, labelled as a pace and not a result
+- confounders
+- the next recommendation
+
+**Reaching a target is never counted as improvement.** The summary counts "target reached without a measured improvement" separately and shows a caution. The Decision Journal timeline also lists milestones and challenge starts and ends.
+
+Code: `src/phase7.js` `summarize`/`outcomes`; `src/phase6.js` `outcomesView` and `timeline`.
+
+**Re-verification:**
+- `npm test`: 331 tests pass.
+- `npm run test:e2e`: passes.
+- The challenge, Home/menu and coach browser checks all pass with 0 page errors and 0 outside requests.
+
+Browser results:
+- After borrowing again, the 25% and 50% milestones stay. "Best so far" and the borrowing note are shown.
+- Correcting the balance creates no new milestone.
+- Withdrawing a milestone marks it withdrawn.
+- Your path shows "Challenges: results" with each result's basis and confidence.
+
+New screenshots (in `phase6/evidence/screenshots/`): `vfc-debt-milestones-phone.png`, `vfc-path-results-phone.png`.
+
+External AI stays off (`AI_ENABLED = false`).

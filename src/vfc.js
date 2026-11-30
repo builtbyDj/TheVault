@@ -50,6 +50,31 @@ function milestones(prev = [], grid, { basis, kind = 'balance' } = {}) {
   if (kind !== 'balance' || basis !== 'verified') return prev; return [...prev, { cells: grid.full, reduction: grid.reduction, asOf: grid.asOf, basis }];
 }
 
+// ---------- VFC-04 debt milestones from the balance history (persisted by phase7) ----------
+// history: one debt's balance entries [{ value, as_of, source }] (field_log). Thresholds are the share of the highest balance
+// paid down: 25, 50, 75 and 100 (paid off). Each threshold counts once per debt, first time reached.
+// - verified only from statement or document balances (the same rule as Phase 6 outcomes); typed balances are self-reported
+// - a correction (source "correction", or an entry the person withdrew) is never progress: it resets the starting point
+// - new borrowing raises the highest balance; current progress falls, milestones already reached stay
+// - deleting a debt adds no entry, so it can never create a milestone
+const VERIFIED_SRC = /statement|document|report|loan|lease|import|reader|card statement|auto loan|student loan|retirement/i;
+const MS = [25, 50, 75, 100];
+const fpOf = h => `${h.as_of}|${Number(h.value)}|${h.source || ''}`;
+function debtMilestones(history, { withdrawn = [] } = {}) {
+  const rows = [...history].filter(h => h.value != null && h.value !== '' && Number.isFinite(Number(h.value))).sort((a, b) => String(a.as_of).localeCompare(String(b.as_of)) || (a.id || 0) - (b.id || 0));
+  const isCorr = h => /correction/i.test(h.source || '') || withdrawn.includes(fpOf(h));
+  const pass = list => { let peak = null; const got = {}; let best = null;
+    for (const h of list) { const v = C(h.value); if (isCorr(h)) { peak = v; continue; } if (peak == null || v > peak) { peak = v; continue; }
+      const red = peak - v; if (peak > 0 && (!best || red / peak > best.share)) best = { share: red / peak, pct: Math.round(red / peak * 1000) / 10, date: h.as_of, balance: D(v), peak: D(peak), basis: VERIFIED_SRC.test(h.source || '') ? 'verified' : 'self-reported' }; for (const t of MS) if (!got[t] && peak > 0 && (t === 100 ? v <= 0 : red * 100 >= t * peak)) got[t] = { threshold: t, date: h.as_of, balance: D(v), peak: D(peak), source: h.source || null, fp: fpOf(h) }; }
+    return { got, peak, best }; };
+  const ver = pass(rows.filter(h => VERIFIED_SRC.test(h.source || '') || isCorr(h))); const all = pass(rows);
+  const out = MS.map(t => ver.got[t] ? { ...ver.got[t], basis: 'verified' } : all.got[t] ? { ...all.got[t], basis: 'self-reported' } : null).filter(Boolean);
+  const peak = all.peak, cur = rows.length ? C(rows[rows.length - 1].value) : null;
+  const best = all.best ? { pct: all.best.pct, date: all.best.date, balance: all.best.balance, peak: all.best.peak, basis: all.best.basis } : null;
+  const curPct = peak > 0 && cur != null ? Math.max(0, Math.round((peak - cur) / peak * 1000) / 10) : null;
+  return { milestones: out, peak: peak == null ? null : D(peak), current: cur == null ? null : D(cur), currentPct: curPct, best, belowBest: best && curPct != null && curPct < best.pct };
+}
+
 // ---------- VFC-05 no-spend calendar ----------
 const ESSENTIAL = /^(rent|housing|mortgage|utilities|groceries|gas|fuel|medical|health|pharmacy|medication|pet|pet care|insurance|bills?|phone\/internet|phone|internet|transportation|transit|child ?care|education|debt payment|car loan|savings transfer)$/i;
 function noSpend({ start, days = 30, target = 15, consecutive = false, restricted = [], exceptions = [], today, txs = [], manual = {}, covered = () => false }) {
@@ -245,4 +270,4 @@ function outcome(ch, ev, { incomeBefore, incomeAfter, coverageDays, windowDays, 
     note: 'Keeping to a challenge and money getting better are measured separately. A drop in spending during a challenge does not prove the challenge caused it.', revise: !ev.done && ev.end && ev.end < (ch.today || '9') ? 'This did not reach its target. Try a smaller target, a longer window, or a different challenge - nothing is lost.' : null };
 }
 
-module.exports = { sinkingColumns, debtGrid, paymentEffect, milestones, noSpend, emergencyJar, allocation, affordability, transition, mastery, masteryLevel, TOPICS, LEVELS, SCENARIOS, CATALOG, byKey, evaluate, recommend, outcome, addDays, daysBetween, biweeklyFrom, niceCell, ESSENTIAL };
+module.exports = { debtMilestones, fpOf, VERIFIED_SRC, MS, sinkingColumns, debtGrid, paymentEffect, milestones, noSpend, emergencyJar, allocation, affordability, transition, mastery, masteryLevel, TOPICS, LEVELS, SCENARIOS, CATALOG, byKey, evaluate, recommend, outcome, addDays, daysBetween, biweeklyFrom, niceCell, ESSENTIAL };

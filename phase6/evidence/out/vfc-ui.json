@@ -21,6 +21,25 @@
     "debtGridLabel": [
       "Visa: $315.00 paid down of $500.00, 63 percent. 31 full cells and part of one more, each $10.00."
     ],
+    "milestonesAfterBorrowing": [
+      "25:self-reported:achieved",
+      "50:self-reported:achieved"
+    ],
+    "bestSoFarShown": true,
+    "belowBestNote": true,
+    "afterCorrection": [
+      "25:achieved",
+      "50:achieved"
+    ],
+    "afterWithdraw": [
+      "25:withdrawn",
+      "50:achieved"
+    ],
+    "pathShowsChallengeResults": true,
+    "pathLabels": [
+      "15-day no-spend | in progress | unknown - missing evidence | none",
+      "Credit card elimination | in progress | improved (self-reported) | low"
+    ],
     "jarLabel": "Emergency fund: $350.00 of $1,000.00, 35 percent, self-reported (you entered it)",
     "masteryAfterScenario": "Debt and interest: level 3 of 4, Applying",
     "printHidesNav": true,

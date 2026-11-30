@@ -15,7 +15,7 @@ function outcomes(x) {
   const per = {}; for (const f of (x.fieldLog || []).filter(f => f.entity === 'debt' && f.field === 'balance')) { const k = f.entity_id; (per[k] = per[k] || []).push(f); }
   let ver = 0, self = 0; const detail = [];
   for (const [id, rows] of Object.entries(per)) { const d = (x.debts || []).find(z => String(z.id) === String(id)); const name = d ? d.name : 'a debt'; const sorted = rows.sort((a, b) => String(a.as_of).localeCompare(String(b.as_of)));
-    const v = sorted.filter(r => VERIFIED_SRC.test(r.source || '')); const s = sorted.filter(r => !VERIFIED_SRC.test(r.source || ''));
+    const v = sorted.filter(r => VERIFIED_SRC.test(r.source || '')); const s = sorted.filter(r => !VERIFIED_SRC.test(r.source || '') && !/correction/i.test(r.source || ''));
     if (v.length >= 2) { const ch = C(v[0].value) - C(v[v.length - 1].value); ver += ch; detail.push({ debt: name, from: Number(v[0].value), to: Number(v[v.length - 1].value), between: [v[0].as_of, v[v.length - 1].as_of], verified: true }); }
     if (s.length >= 2) self += C(s[0].value) - C(s[s.length - 1].value); }
   out.verified.principalReduction = { amount: D(ver), detail, basis: 'first and latest balance from a statement or document, per debt' };

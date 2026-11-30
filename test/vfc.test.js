@@ -163,8 +163,52 @@ test('VFC-T15 regression: original avatars and gamification are untouched; no av
   const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'vfc.js'), 'utf8') + require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'phase7.js'), 'utf8');
   assert.ok(!/avatar|accessor|xp_events|award\(|vault keys/i.test(src), 'the challenge engine awards no avatar items, XP or keys');
 });
-test('VFC-T16 outcome review: adherence and money kept apart; missing coverage and confounders disclosed', async () => {
+test('VFC-T03b debt milestones: rebuilt from balance history, verified only from statements, corrections and deletions never count, history survives new borrowing and restore', async () => {
+  // engine: peak 1000 (statement). Typed 700 = 30% down -> 25% self-reported; statement 480 = 52% -> 25% and 50% verified.
+  // Re-borrowed to 900 (statement): current 10%, best 52%, milestones kept. A correction to 200 resets the start, so it is not progress.
+  const H = [{ value: 1000, as_of: '2026-01-01', source: 'card statement' }, { value: 700, as_of: '2026-02-01', source: 'you' }, { value: 480, as_of: '2026-03-01', source: 'card statement' }, { value: 900, as_of: '2026-04-01', source: 'card statement' }, { value: 200, as_of: '2026-05-01', source: 'correction (you)' }];
+  const r = V.debtMilestones(H); assert.deepEqual(r.milestones.map(m => [m.threshold, m.basis, m.date]), [[25, 'verified', '2026-03-01'], [50, 'verified', '2026-03-01']]);
+  assert.equal(V.debtMilestones(H.slice(0, 4)).currentPct, 10); assert.equal(V.debtMilestones(H.slice(0, 4)).best.pct, 52); assert.equal(V.debtMilestones(H.slice(0, 4)).belowBest, true);
+  assert.equal(V.debtMilestones([{ value: 1000, as_of: '2026-01-01', source: 'you' }, { value: 100, as_of: '2026-02-01', source: 'correction (you)' }]).milestones.length, 0, 'a correction downward is not a payment');
+  assert.deepEqual(V.debtMilestones([{ value: 800, as_of: '2026-01-01', source: 'you' }, { value: 500, as_of: '2026-02-01', source: 'you' }]).milestones.map(m => [m.threshold, m.basis]), [[25, 'self-reported']]);
+  const wd = V.debtMilestones([{ value: 800, as_of: '2026-01-01', source: 'you' }, { value: 500, as_of: '2026-02-01', source: 'you' }], { withdrawn: ['2026-02-01|500|you'] }); assert.equal(wd.milestones.length, 0, 'a withdrawn entry is treated as a correction');
+  const P = await person(); await P.c('/api/debts', 'POST', { name: 'Card', balance: 1000, apr: 20, min_payment: 30, due_day: 15 }); const did = db.prepare('SELECT id FROM debts WHERE user_id=?').get(P.uid).id;
+  await P.c('/api/debts/' + did, 'PUT', { balance: 700 }); let d = (await P.c('/api/vfc/debts')).j; let ms = d.debts[0].milestones; assert.deepEqual(ms.map(m => [m.threshold, m.basis]), [[25, 'self-reported']]);
+  db.prepare("INSERT INTO field_log(user_id,entity,entity_id,field,value,as_of,source,created) VALUES(?,?,?,?,?,?,?,?)").run(P.uid, 'debt', did, 'balance', '480', day(-1), 'card statement', today); db.prepare("UPDATE debts SET balance=480, prov_balance='verified' WHERE id=?").run(did);
+  db.prepare("UPDATE field_log SET as_of=? WHERE user_id=? AND entity='debt' AND entity_id=? AND source='you' AND value='1000'").run(day(-60), P.uid, did); db.prepare("UPDATE field_log SET as_of=? WHERE user_id=? AND entity='debt' AND entity_id=? AND source='you' AND value='700'").run(day(-30), P.uid, did);
+  d = (await P.c('/api/vfc/debts')).j; ms = d.debts[0].milestones; assert.deepEqual(ms.map(m => [m.threshold, m.basis]), [[25, 'self-reported'], [50, 'self-reported']], 'the statement drop is measured from typed balances, so it stays self-reported here');
+  // new borrowing: current progress falls, milestones stay
+  await P.c('/api/debts/' + did, 'PUT', { balance: 950 }); d = (await P.c('/api/vfc/debts')).j; assert.equal(d.debts[0].milestones.length, 2); assert.equal(d.debts[0].belowBest, true); assert.ok(d.debts[0].grid.pct < 50);
+  // a correction never creates a milestone; withdrawing one keeps it withdrawn
+  await P.c('/api/debts/' + did, 'PUT', { balance: 100, correction: true }); d = (await P.c('/api/vfc/debts')).j; assert.ok(!d.debts[0].milestones.some(m => m.threshold >= 75), 'no 75% or paid-off from a correction');
+  const m25 = d.debts[0].milestones.find(m => m.threshold === 25); const w = (await P.c(`/api/vfc/milestones/${m25.id}/withdraw`, 'POST', {})).j; assert.equal(w.milestones.find(m => m.threshold === 25).status, 'withdrawn'); assert.equal((await P.c('/api/vfc/debts')).j.debts[0].milestones.find(m => m.threshold === 25).status, 'withdrawn', 'not recreated by the next sync');
+  // restore keeps them with the debt link remapped
+  const ex = (await P.c('/api/export')).j; assert.equal(ex.vfc_milestones.length, 2); assert.equal((await P.c('/api/import', 'POST', { data: ex })).status, 200); const nd = db.prepare('SELECT id FROM debts WHERE user_id=?').get(P.uid).id; d = (await P.c('/api/vfc/debts')).j; assert.equal(d.debts[0].milestones.length, 2); assert.ok(d.debts[0].milestones.every(m => m.debt_id === nd));
+  // deleting the debt: milestones stay as history under the removed account; no "paid off" appears
+  await P.c('/api/debts/' + nd, 'DELETE'); d = (await P.c('/api/vfc/debts')).j; assert.equal(d.debts.length, 0); assert.equal(d.removed.length, 1); assert.ok(!d.removed[0].milestones.some(m => m.threshold === 100));
+  const tl = (await P.c('/api/journal')).j; void tl;
+  // the Phase 6 self-reported reduction ignores a correction
+  const O = require('../src/outcomes'); const o = O.outcomes({ today, fieldLog: [{ entity: 'debt', field: 'balance', entity_id: 1, value: '1000', as_of: '2026-01-01', source: 'you' }, { entity: 'debt', field: 'balance', entity_id: 1, value: '100', as_of: '2026-02-01', source: 'correction (you)' }], debts: [{ id: 1, name: 'X' }], txs: [] }); assert.equal(o.selfReported.principalReduction, 0);
+});
+test('VFC-T16 outcome review: adherence and money kept apart; verified, self-reported, projection and missing labelled; confounders disclosed', async () => {
   const o = V.outcome({ today }, { template: 'VFC-C13', done: false, pct: 60, basis: 'verified', value: 90, target: 150, end: day(-1) }, { incomeBefore: 2000, incomeAfter: 2400, coverageDays: 20, windowDays: 30, irregular: ['Car insurance (2026-11-14)'] });
   assert.equal(o.confounders.length, 3); assert.match(o.note, /does not prove/); assert.match(o.revise, /smaller target/);
-  const P = await person(); const ch = (await P.c('/api/vfc', 'POST', { template: 'dining' })).j; const r = (await P.c(`/api/vfc/${ch.id}/outcome`)).j; assert.ok(r.confounders.some(c => /no statement/.test(c)), 'uncovered days disclosed'); assert.equal(r.verified, false);
+  const P = await person(); const ch = (await P.c('/api/vfc', 'POST', { template: 'dining' })).j; const r = (await P.c(`/api/vfc/${ch.id}/outcome`)).j;
+  assert.equal(r.financial.basis, 'missing', 'no statements: the money effect is missing, not zero'); assert.equal(r.confidence, 'none'); assert.equal(r.improvement, 'unknown - missing evidence'); assert.ok(r.confounders.some(c => /no statement/.test(c)));
+});
+test('VFC-T16b Phase 6 outcomes include challenge results: completion is not improvement; projections are paces; verified needs statements', async () => {
+  const P = await person({ profile: { emergency_saved: '100' } });
+  const s1 = (await P.c('/api/vfc', 'POST', { template: 'save100', rules: { amount: 50 } })).j; await P.c('/api/profile', 'POST', { key: 'emergency_saved', value: '130', provenance: 'verified' });
+  const lit = (await P.c('/api/vfc', 'POST', { template: 'literacy', rules: { topics: 0 } })).j; void lit;
+  const sav = Number(db.prepare("INSERT INTO accounts(user_id,name,type,created) VALUES(?,?,'savings',?)").run(P.uid, 'Savings', today).lastInsertRowid); void sav;
+  const dn = (await P.c('/api/vfc', 'POST', { template: 'dining', rules: { amount: 100 }, start: day(-9) })).j; const chk = P.acc;
+  db.prepare("INSERT INTO statements(user_id,account_id,period_start,period_end,created) VALUES(?,?,?,?,?)").run(P.uid, chk, day(-40), today, today); db.prepare("UPDATE accounts SET type='checking' WHERE id=?").run(chk); db.prepare("DELETE FROM accounts WHERE id=?").run(sav);
+  for (const [k, a] of [[-15, 60], [-12, 50], [-5, 30]]) db.prepare("INSERT INTO transactions(user_id,date,description,amount,category,account_id) VALUES(?,?,?,?,?,?)").run(P.uid, day(k), 'Diner', -a, 'Dining', chk);
+  const out = (await P.c('/api/outcomes')).j; assert.ok(Array.isArray(out.challenges) && out.challenges.length === 3, 'challenge results are part of Financial Outcome Intelligence'); assert.ok(out.verified && out.selfReported, 'existing outcomes are unchanged');
+  const a = out.challenges.find(c => c.id === s1.id); assert.equal(a.financial.basis, 'self-reported'); assert.equal(a.financial.change, 30); assert.equal(a.confidence, 'low'); assert.equal(a.adherence.state, 'in progress');
+  assert.equal(a.projection.basis, 'projection'); assert.match(a.projection.text, /At the pace so far/);
+  const l = out.challenges.find(c => c.template === 'VFC-C20'); assert.equal(l.adherence.state, 'target reached'); assert.equal(l.financial.basis, 'not a money measure'); assert.match(l.caution, /does not show your money improved/);
+  const d = out.challenges.find(c => c.id === dn.id); assert.equal(d.financial.basis, 'verified'); assert.equal(d.financial.before, 110, 'the 10 days before: 60 + 50'); assert.equal(d.financial.after, 30); assert.equal(d.financial.better, true); assert.equal(d.confidence, 'high'); assert.equal(d.improvement, 'improved (verified)');
+  assert.equal(out.challengeSummary.reachedWithoutMeasuredImprovement, 1); assert.equal(out.challengeSummary.improvedVerified, 1); assert.equal(out.challengeSummary.improvedSelfReported, 1); assert.match(out.challengeSummary.note, /counted separately/);
+  const tl = (await P.c('/api/timeline')).j; void tl;
 });
