@@ -98,7 +98,7 @@ All in `test/coach-repair.test.js`:
 | Memory | Layers, source, date, confidence and status |
 | Systems | Accounts, payday plan, budget, emergency fund, journal, roadmap, profile, knowledge, changes, patterns and the all-debts date each report their own system's figures |
 
-**Regression:** the full suite runs (`npm test`, 310 tests, 0 failures). One earlier expectation was updated on purpose:
+**Regression:** the full suite passes (`npm test`: 313 tests including the Home/menu tests, 0 failures), and the browser end-to-end accounts test passes (`npm run test:e2e`). One earlier expectation was updated on purpose:
 - "I have an extra $200" is now answered by the windfall skill instead of the original engine (`test/phase5.test.js`).
 - Reference results now also say which earlier question they came from.
 
@@ -142,17 +142,17 @@ Nothing was built, enabled, purchased or transmitted.
 
 ## 6. Requirements coverage (tracker)
 
-`npm run spec` gives 888 requirements:
+`npm run spec` gives 888 requirements. Counts include the Home and menu change in `phase6/FEATURE-OVERLOAD.md`:
 
 | Status | Count | Meaning |
 |---|---|---|
-| DONE | 818 | Developer-tested: automated tests and browser runs here, **not** independent verification |
+| DONE | 823 | Developer-tested: automated tests and browser runs here, **not** independent verification |
 | CONTAINED | 5 | Superseded by a later repair |
 | EXCLUDED | 8 | Owner decisions: in-app reminders only, no bank connectivity |
 | NEEDS OWNER | 28 | Owner approval required |
 | NEEDS INFRA | 2 | External infrastructure required |
 | NOT INDEPENDENTLY VERIFIED | 10 | Implemented, but needs real-world data or an outside party |
-| PARTIAL | 17 | Incomplete |
+| PARTIAL | 12 | Incomplete |
 | NOT BUILT | 0 | |
 
 Coach rows:

@@ -12,10 +12,10 @@ Generated from `spec/MASTER-REQUIREMENTS.csv` by `node spec/coverage.js`. Each r
 | Financial Life Intelligence add-on | 137 | - | 133 | 0 | 3 | 1 | 0 | 0 | 0 | 0 |
 | Financial DNA and intake | 128 | - | 128 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | Build items (Phases 1-6) | 78 | - | 72 | 0 | 1 | 3 | 0 | 2 | 0 | 0 |
-| Business risk mitigations | 77 | - | 39 | 0 | 2 | 18 | 0 | 3 | 15 | 0 |
+| Business risk mitigations | 77 | - | 44 | 0 | 2 | 18 | 0 | 3 | 10 | 0 |
 | Rules, decisions, existing features, defects, concerns | 90 | - | 85 | 2 | 0 | 1 | 0 | 2 | 0 | 0 |
 | Other sources | 59 | - | 55 | 1 | 0 | 1 | 0 | 1 | 1 | 0 |
-| **All** | **888** | | **818** | **5** | **8** | **28** | **2** | **10** | **17** | **0** |
+| **All** | **888** | | **823** | **5** | **8** | **28** | **2** | **10** | **12** | **0** |
 
 ## Not DONE
 
@@ -44,12 +44,7 @@ Generated from `spec/MASTER-REQUIREMENTS.csv` by `node spec/coverage.js`. Each r
 | FLI-7.06 | Real SMS/email/push needs backend, provider, consent, verified contact, secure authenticat | EXCLUDED | SMS/email/push infrastructure excluded by DEC-09 |
 | FLI-10.04 | Optional external AI: disclose data leaving the device, minimize/redact, server-side keys, | NEEDS OWNER | Same as P5-05: built, off pending owner authorization |
 | FLI-13.16 | Reminder delivery: consent, opt-out, quiet hours, dedupe, failure handling | EXCLUDED | Outside reminder delivery excluded by DEC-09 |
-| RISK-1.01 | Introduce features progressively based on individual circumstances | PARTIAL | First run offers the assessment or payday planning (DEC-05), but every screen is in the menu from day one; nothing unlocks by circumstance |
-| RISK-1.02 | Personalize the dashboard using the Financial DNA Assessment | PARTIAL | Home shows a DNA card and the next best move; the home layout itself does not change with the DNA profile |
-| RISK-1.03 | Display no more than three prioritized financial actions at a time | PARTIAL | Home shows up to 6 action-center items (public/vault-p1.js:23) plus reminders and other cards |
-| RISK-1.06 | Organize navigation around user needs rather than technical systems | PARTIAL | "How The Vault works" groups everything by need (Start here, Every payday, Big decisions...), but the Me menu is a long flat list |
 | RISK-1.07 | Usability testing with financially inexperienced individuals | NEEDS OWNER | Needs real participants and the owner to run sessions |
-| RISK-1.08 | Preserve advanced functionality without overwhelming the user | PARTIAL | All advanced tools are kept; see the three rows above for overload |
 | RISK-1.09 | Measure navigation difficulties, onboarding completion, task completion, time to first useful action | NEEDS OWNER | No analytics by design (nothing leaves the device); measuring needs an owner decision on consented, privacy-preserving analytics or usability sessions |
 | RISK-2.05 | Independently verify financial calculations | NOT INDEPENDENTLY VERIFIED | Independent-formula fixtures in tests (amortization, SE tax, fixtures in COMPLETION-REPORT section 5), but no outside party has verified them |
 | RISK-2.07 | Qualified financial professionals review calculation methodologies | NEEDS OWNER | Needs the owner to engage reviewers |

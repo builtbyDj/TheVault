@@ -1,0 +1,138 @@
+{
+  "errors": [],
+  "newUser": {
+    "home": {
+      "next3": 3,
+      "seeAll": null,
+      "quests": 0,
+      "reminderCards": 0,
+      "cards": [
+        "Your next 3 moves",
+        "Tools for where you are"
+      ]
+    },
+    "todo": 3,
+    "dash": {
+      "command": true,
+      "quests": true
+    },
+    "menu": {
+      "groups": [
+        {
+          "k": "update",
+          "open": true,
+          "n": 10
+        },
+        {
+          "k": "daily",
+          "open": false,
+          "n": 7
+        },
+        {
+          "k": "short",
+          "open": false,
+          "n": 4
+        },
+        {
+          "k": "debt",
+          "open": false,
+          "n": 3
+        },
+        {
+          "k": "decide",
+          "open": false,
+          "n": 6
+        },
+        {
+          "k": "grow",
+          "open": false,
+          "n": 5
+        },
+        {
+          "k": "me",
+          "open": false,
+          "n": 4
+        },
+        {
+          "k": "help",
+          "open": false,
+          "n": 4
+        }
+      ],
+      "count": 43,
+      "unique": 43,
+      "forYou": 4
+    }
+  },
+  "sampleUser": {
+    "home": {
+      "next3": 3,
+      "seeAll": "See all 20 next steps",
+      "quests": 0,
+      "reminderCards": 0,
+      "cards": [
+        "Safe to spend",
+        "Your next 3 moves",
+        "Tools for where you are"
+      ]
+    },
+    "todo": 20,
+    "dash": {
+      "command": true,
+      "quests": true
+    },
+    "menu": {
+      "groups": [
+        {
+          "k": "update",
+          "open": true,
+          "n": 10
+        },
+        {
+          "k": "daily",
+          "open": true,
+          "n": 7
+        },
+        {
+          "k": "short",
+          "open": true,
+          "n": 4
+        },
+        {
+          "k": "debt",
+          "open": true,
+          "n": 3
+        },
+        {
+          "k": "decide",
+          "open": false,
+          "n": 6
+        },
+        {
+          "k": "grow",
+          "open": false,
+          "n": 5
+        },
+        {
+          "k": "me",
+          "open": false,
+          "n": 4
+        },
+        {
+          "k": "help",
+          "open": false,
+          "n": 4
+        }
+      ],
+      "count": 43,
+      "unique": 43,
+      "forYou": 7
+    }
+  },
+  "checks": {
+    "homeAtMost3": true,
+    "nothingRemovedFromMenu": true,
+    "dashboardKeepsOldHome": true,
+    "errors": 0
+  }
+}

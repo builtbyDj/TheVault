@@ -6,14 +6,14 @@ const S = 'Business risk mitigation strategy';
 const D = 'DONE', P = 'PARTIAL', N = 'NOT BUILT', O = 'NEEDS OWNER', I = 'NEEDS INFRA', U = 'NOT INDEPENDENTLY VERIFIED', X = 'EXCLUDED';
 const risks = [
   ['1', 'Feature overload', 'Very high', [
-    ['Introduce features progressively based on individual circumstances', P, 'First run offers the assessment or payday planning (DEC-05), but every screen is in the menu from day one; nothing unlocks by circumstance'],
-    ['Personalize the dashboard using the Financial DNA Assessment', P, 'Home shows a DNA card and the next best move; the home layout itself does not change with the DNA profile'],
-    ['Display no more than three prioritized financial actions at a time', P, 'Home shows up to 6 action-center items (public/vault-p1.js:23) plus reminders and other cards'],
+    ['Introduce features progressively based on individual circumstances', D, 'Home suggests up to 4 tools for the situation (new, short on money, debts, goals, open questions, confirmed DNA); the menu opens only the groups that fit and keeps the rest one tap away; nothing is locked or removed (public/vault-p7.js; test/focus.test.js; browser phase6/evidence/out/focus-ui.json)'],
+    ['Personalize the dashboard using the Financial DNA Assessment', D, 'A confirmed DNA pattern brings its own tool forward on Home and in For you now (e.g. Intentional Spending Journey -> Can I afford it?); unconfirmed suggestions do not (public/vault-p7.js; test/focus.test.js; browser phase6/evidence/out/focus-ui.json)'],
+    ['Display no more than three prioritized financial actions at a time', D, 'Home shows the three most urgent next steps, ranked from shortages, bills, conflicts, the next best move, questions, reminders and budget alerts with duplicates dropped; all of them are on All your next steps; the former Home is the Full dashboard (public/vault-p7.js; test/focus.test.js; browser phase6/evidence/out/focus-ui.json)'],
     ['Make comprehensive onboarding optional', D, 'Start or Skip to payday planning (DEC-05, P2 first-run card)'],
     ['Provide a simplified payday-planning experience', D, 'Payday tab: one plan per paycheck, approve, tick off (P0-G8); straight from first run'],
-    ['Organize navigation around user needs rather than technical systems', P, '"How The Vault works" groups everything by need (Start here, Every payday, Big decisions...), but the Me menu is a long flat list'],
+    ['Organize navigation around user needs rather than technical systems', D, 'The menu is 8 need groups (Update my numbers, Day to day and payday, When money is short, Debt and credit, Big decisions and goals, Grow over time, Understand myself, Coach, privacy and help) with For you now on top; all 43 items kept, each once (public/vault-p7.js; test/focus.test.js; browser phase6/evidence/out/focus-ui.json)'],
     ['Usability testing with financially inexperienced individuals', O, 'Needs real participants and the owner to run sessions'],
-    ['Preserve advanced functionality without overwhelming the user', P, 'All advanced tools are kept; see the three rows above for overload'],
+    ['Preserve advanced functionality without overwhelming the user', D, 'Every tool and former Home card is kept (menu count 43 before and after; Full dashboard renders the former Home); closed groups and the dashboard hold the advanced tools (public/vault-p7.js; test/focus.test.js; browser phase6/evidence/out/focus-ui.json). Whether this feels less overwhelming needs usability testing (RISK-1.07)'],
     ['Measure navigation difficulties, onboarding completion, task completion, time to first useful action', O, 'No analytics by design (nothing leaves the device); measuring needs an owner decision on consented, privacy-preserving analytics or usability sessions'],
   ]],
   ['2', 'Financial accuracy', 'Very high', [
