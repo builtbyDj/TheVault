@@ -188,7 +188,7 @@ test('FRE-T29 backup and restore keep decisions, rules and plan changes with rem
   const dd = (await P.c('/api/ripple/decisions')).j.decisions[0]; const tx = db.prepare("SELECT id FROM transactions WHERE user_id=? AND description='Bistro'").get(P.uid).id; assert.equal(dd.matched_tx_id, tx, 'the match follows the restored transaction'); assert.equal(db.prepare('SELECT decision_id FROM rfx_plan_changes WHERE user_id=?').get(P.uid).decision_id, dd.id);
   const Q = await person(); assert.equal((await Q.c(`/api/ripple/decisions/${dd.id}`, 'PUT', { status: 'declined' })).status, 404);
   assert.equal((await P.c(`/api/ripple/decisions/${dd.id}`, 'DELETE')).status, 200); assert.equal(cnt('rfx_decisions', P.uid), 0); assert.equal(db.prepare("SELECT count(*) n FROM transactions WHERE user_id=? AND description='Bistro'").get(P.uid).n, 1, 'the transaction stays');
-  assert.equal(D.SCHEMA_VERSION, 13);
+  assert.equal(D.SCHEMA_VERSION, 14);
 });
 test('FRE-T29b edge cases: zero, negative and huge amounts refused; rounding exact; missing hours; repeated confirmation', async () => {
   const P = await person(); for (const a of [0, -5, 1e9]) assert.equal((await P.pv({ amount: a, item: 'X' })).status, 400);

@@ -6,7 +6,7 @@
     "ruleSaved": true,
     "homeActions": 2,
     "homeQuickEntry": true,
-    "quick": "Lunch: $35.00\nThe quick answer\nCost\n$35.00\nVersus what you planned (your rule: Dining up to $15.00 each)\n$20.00 over\nSafe to spend now\n$1,372.69 left after\nYour bills and minimums stay covered on the dated forecast.\nNext paycheck 2026-12-03 (estimated from your pay schedule)\n$92.31 more is due than this paycheck brings\nCash you already have covers the difference on the dated forecast.\nConfidence: good\nYour agreement\nDining up to $15.00 each\nYour own rule - the choice is still yours.\nWas this useful? Yes · No\nRipple: your balance over the next 90 days\nWhen\tWithout\tWith\nToday\n2026-11-30\n\t$1,500.",
+    "quick": "Lunch: $35.00\nThe quick answer\nCost\n$35.00\nVersus what you planned (your rule: Dining up to $15.00 each)\n$20.00 over\nSafe to spend now\n$1,372.69 left after\nYour bills and minimums stay covered on the dated forecast.\nNext paycheck 2026-12-03 (estimated from your pay schedule)\n$92.31 more is due than this paycheck brings\nCash you already have covers the difference on the dated forecast.\nApartment (proposed contribution)\n+1 month(s) unless made up\nConfidence: good\nYour agreement\nDining up to $15.00 each\nYour own rule - the choice is still yours.\nWas this useful? Yes · No\nRipple: your balance over",
     "ruleShownAtDecision": true,
     "recurring": [
       175,
@@ -18,7 +18,8 @@
     "apartment": {
       "baseline": {
         "months": 5,
-        "date": "2027-04-30"
+        "date": "2027-04-30",
+        "pastTargetMonths": 0
       },
       "oneTime": {
         "reduction": 20,
@@ -26,9 +27,15 @@
         "originalDate": "2027-04-30",
         "ifNotMadeUp": {
           "months": 6,
-          "date": "2027-05-30"
+          "date": "2027-05-30",
+          "delayMonths": 1,
+          "pastTargetMonths": 0
         },
-        "note": "One $20.00 shortfall leaves $20.00 still to save at the original date - adding it to any later contribution keeps the date."
+        "keepDate": {
+          "extraPerMonth": 5,
+          "months": 4
+        },
+        "note": "One $20.00 shortfall leaves $20.00 still to save at the original date - adding it to any later contribution keeps the date (about $5.00 more a month for 4 months); otherwise it finishes 1 month later."
       },
       "recurring": {
         "reduction": 400,
@@ -36,7 +43,9 @@
         "months": null,
         "date": null,
         "delayMonths": null,
-        "note": "The pattern would use the whole contribution - there is no funded date until something changes."
+        "pastTargetMonths": 0,
+        "unfundable": true,
+        "note": "$400.00 a month is all of the $400.00 this goal gets, so it becomes unfundable - there is no completion date until the spending or the contribution changes."
       },
       "beyond": 33.33
     },
@@ -114,7 +123,7 @@
       ],
       [
         "rebuild",
-        true,
+        false,
         null
       ]
     ],

@@ -129,10 +129,13 @@ function generatePlans(inp) {
       const bufTarget = r2(Math.min(left, income * 0.05)); take('buffer', 'buffer', 'Cash buffer (stay above $0)', bufTarget);
       let R = left; const efNeed = Math.max(0, (inp.emergency?.target ?? 0) - (inp.emergency?.saved ?? 0));
       const hi = debts.find(x => x.name === inp.priorityDebt && x.balance > 0) || debts.filter(x => x.apr != null && x.balance > 0).sort((a, b) => b.apr - a.apr)[0];
-      const goal = (inp.goals || []).find(g => (g.saved || 0) < g.target);
-      let w = { emergency: efNeed > 0 ? 0.35 : 0, debt: hi ? 0.25 : 0, goal: goal ? 0.15 : 0, personal: 0.25 };
+      // a goal with a monthly contribution the person confirmed gets that amount (per paycheck) before the shares; otherwise the first open goal gets a share
+      const goal = (inp.goals || []).find(g => g.monthly > 0 && (g.saved || 0) < g.target) || (inp.goals || []).find(g => (g.saved || 0) < g.target);
+      const fixedGoal = goal && goal.monthly > 0 ? Math.min(r2(goal.target - (goal.saved || 0)), r2(perCheck(goal.monthly))) : 0;
+      if (fixedGoal > 0) take('goal', 'goal', goal.name, fixedGoal, { note: 'the ' + '$' + Number(goal.monthly).toFixed(2) + ' a month you confirmed' });
+      let w = { emergency: efNeed > 0 ? 0.35 : 0, debt: hi ? 0.25 : 0, goal: goal && !fixedGoal ? 0.15 : 0, personal: 0.25 };
       const tw = w.emergency + w.debt + w.goal + w.personal; for (const k in w) w[k] /= tw;
-      const pool = R;
+      const pool = fixedGoal > 0 ? left : R;
       if (w.emergency) take('emergency', 'emergency', 'Emergency fund', Math.min(efNeed, r2(pool * w.emergency)));
       if (w.debt) take('extra_debt', 'extra_debt', `Extra toward ${hi.name}` + (inp.strategyLabel ? ` (${inp.strategyLabel})` : ' (highest APR)'), Math.min(hi.balance, r2(pool * w.debt)), { debt: hi.name });
       if (w.goal) take('goal', 'goal', goal.name, Math.min(goal.target - (goal.saved || 0), r2(pool * w.goal)));

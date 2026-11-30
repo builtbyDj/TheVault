@@ -1,0 +1,133 @@
+{
+  "build": "single",
+  "errors": [],
+  "external": [],
+  "checks": {
+    "proposedLabelled": true,
+    "confirmed": {
+      "id": 1,
+      "name": "Apartment",
+      "target": 3000,
+      "saved": 1000,
+      "priority": 5,
+      "targetDate": null,
+      "monthly": 400,
+      "basis": "confirmed",
+      "basisNote": "the monthly contribution you confirmed",
+      "proposedMonthly": 400,
+      "neededMonthly": 400,
+      "uncovered": 0,
+      "pending": 0,
+      "confirmedOn": "2026-11-30"
+    },
+    "goalTimeline": {
+      "basis": "confirmed",
+      "monthly": 400,
+      "baseline": 5,
+      "oneTime": [
+        5,
+        6,
+        1
+      ],
+      "recurring": [
+        108.33,
+        291.67,
+        7,
+        2
+      ],
+      "combined": 7
+    },
+    "goalText": "Your goal\nApartment\n$1,000.00 of $3,000.00\n$400.00 a month: the monthly contribution you confirmed\nFinishes now\n2027-04-30 (5 months)\nThis once ($5.00 less)\n2027-05-30 (6 months) · +1 mo\nOne $5.00 shortfall leaves $5.00 still to save at the original date - adding it to any later contribution keeps the date (about $1.25 more a month for 4 months); otherwise it finishes 1 month later.\nIf it repeats ($291.67 a month instead of $400.00)\n2027-06-30 (7 months) · +2 mo\n$400.00 a month becomes $291.67: 5 months becomes 7.\nOnce and repeating together\n2027-06-30 (7 months) · +2 mo\nThe goal you picked gives up this money first. Other goals are not assumed to give anything up.\nApartment · $400.00/mo\nWas",
+    "txAfterDecision": 0,
+    "recoveryCarried": {
+      "planned": 75,
+      "actual": 175,
+      "decisionId": true,
+      "over": 100,
+      "item": "Concert tickets",
+      "inRecords": false,
+      "bills": [
+        [
+          "Rent",
+          1200,
+          true
+        ]
+      ],
+      "debts": [
+        [
+          "Visa minimum",
+          35
+        ]
+      ],
+      "balances": [
+        [
+          "Checking",
+          1500
+        ]
+      ],
+      "goals": [
+        [
+          "Apartment",
+          5,
+          6
+        ]
+      ],
+      "plan": "2026-12-03",
+      "options": [
+        [
+          "trim",
+          false
+        ],
+        [
+          "goal",
+          true
+        ],
+        [
+          "rebuild",
+          true
+        ]
+      ]
+    },
+    "onPayday": true,
+    "paydayCardCarries": {
+      "item": true,
+      "over": true,
+      "rent": true,
+      "visa": true,
+      "balance": true,
+      "recalculated": true
+    },
+    "rebuild": {
+      "personalBefore": 216.34,
+      "personalAfter": 116.34,
+      "cut": 100,
+      "unallocatedUp": 100,
+      "adjusted": true
+    },
+    "undoShown": true,
+    "undone": true,
+    "ruleTooEarly": "too early",
+    "restore": 200,
+    "ruleComparison": {
+      "status": "compared",
+      "before": [
+        5,
+        35,
+        175
+      ],
+      "after": [
+        5,
+        15,
+        75
+      ],
+      "change": -100,
+      "observed": "lower",
+      "attribution": "not established",
+      "text": "Observed: about $100.00 a week less on Dining than in the 28 days before 2026-11-02. Purchases a week 5 -> 5; average purchase $35.00 -> $15.00.",
+      "causeNote": "This shows a change in your records, not that the rule caused it.",
+      "confounders": []
+    },
+    "pathComparison": "Before and after your rules and decisions\nEach line compares the same number of days just before and after. Lower spending afterwards is an observed change, not proof the rule or decision caused it - income, workdays, refunds, missing statements and other changes are listed when they could explain it.\nLower / about the same / higher / not comparable yet\n1 / 0 / 0 / 0\nYour rule \"Dining up to $15.00 each\": Observed: about $100.00 a week less on dining than in the 28 days before 2026-11-02. Purchases a week 5 -> 5; average purchase $35.00 -> $15.00. This shows a change in your records, not that the rule caused i",
+    "homeActions": 3
+  }
+}
