@@ -1,0 +1,138 @@
+{
+  "build": "single",
+  "errors": [],
+  "external": [],
+  "checks": {
+    "ruleSaved": true,
+    "homeActions": 2,
+    "homeQuickEntry": true,
+    "quick": "Lunch: $35.00\nThe quick answer\nCost\n$35.00\nVersus what you planned (your rule: Dining up to $15.00 each)\n$20.00 over\nSafe to spend now\n$1,372.69 left after\nYour bills and minimums stay covered on the dated forecast.\nNext paycheck 2026-12-03 (estimated from your pay schedule)\n$92.31 more is due than this paycheck brings\nCash you already have covers the difference on the dated forecast.\nConfidence: good\nYour agreement\nDining up to $15.00 each\nYour own rule - the choice is still yours.\nWas this useful? Yes · No\nRipple: your balance over the next 90 days\nWhen\tWithout\tWith\nToday\n2026-11-30\n\t$1,500.",
+    "ruleShownAtDecision": true,
+    "recurring": [
+      175,
+      100,
+      433.33,
+      5200,
+      2166.67
+    ],
+    "apartment": {
+      "baseline": {
+        "months": 5,
+        "date": "2027-04-30"
+      },
+      "oneTime": {
+        "reduction": 20,
+        "gapAtOriginalDate": 20,
+        "originalDate": "2027-04-30",
+        "ifNotMadeUp": {
+          "months": 6,
+          "date": "2027-05-30"
+        },
+        "note": "One $20.00 shortfall leaves $20.00 still to save at the original date - adding it to any later contribution keeps the date."
+      },
+      "recurring": {
+        "reduction": 400,
+        "monthly": 0,
+        "months": null,
+        "date": null,
+        "delayMonths": null,
+        "note": "The pattern would use the whole contribution - there is no funded date until something changes."
+      },
+      "beyond": 33.33
+    },
+    "alternatives": [
+      [
+        "Lunch",
+        35,
+        175,
+        758.33,
+        0
+      ],
+      [
+        "Budget option",
+        15,
+        75,
+        325,
+        20
+      ],
+      [
+        "Packed lunch",
+        5,
+        25,
+        108.33,
+        30
+      ]
+    ],
+    "methods": [
+      "Debit or cash",
+      "Pay later",
+      "Overdraft or SpotMe",
+      "Personal loan",
+      "From savings"
+    ],
+    "bnpl": [
+      [
+        "2026-11-30",
+        30,
+        0
+      ],
+      [
+        "2026-12-14",
+        30,
+        0
+      ],
+      [
+        "2026-12-28",
+        30,
+        0
+      ],
+      [
+        "2027-01-11",
+        30,
+        1
+      ]
+    ],
+    "txAfterPreviewsAndDecision": 0,
+    "txAfterReconcile": 1,
+    "decision": {
+      "status": "purchased",
+      "reconciled": 1,
+      "actual": 35,
+      "predicted": 35,
+      "overrode": 1
+    },
+    "recoveryOptions": [
+      [
+        "trim",
+        true,
+        25
+      ],
+      [
+        "goal",
+        true,
+        100
+      ],
+      [
+        "rebuild",
+        true,
+        null
+      ]
+    ],
+    "planChangeUndoable": true,
+    "pathShowsDecisions": true,
+    "homeActionsAfter": 3,
+    "missingData": {
+      "gate": "blocked",
+      "ripple": false,
+      "safe": null,
+      "withheld": true
+    },
+    "misclassified": {
+      "gate": "limited",
+      "quarantined": [
+        "Chime"
+      ],
+      "newShortage": false
+    }
+  }
+}

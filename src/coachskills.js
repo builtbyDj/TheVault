@@ -32,7 +32,8 @@ function makeSkills(x) {
       const d = Dd(C(a.value) - C(rent.amount)); delta -= C(d); facts.rent = { name: rent.name, current: rent.amount, new: a.value, change: d }; read.push(`rent going from ${money(rent.amount)} to ${money(a.value)} (${d >= 0 ? '+' : ''}${money(d)} a month)`);
       assumptions.push('Moving costs and a deposit are not included - add them in Simulate a decision if you know them.'); }
     if (p.intents.includes('habit_cost')) { const s = amt(p, 'spendPerUnit')[0], bu = amt(p, 'budgetPerUnit')[0]; if (!s) return { ask: ask('How much do you spend each time?') }; if (!p.perWeek) return { ask: ask('How many days a week?') };
-      const per = bu ? C(s.value) - C(bu.value) : C(s.value); const weekly = per * p.perWeek; const monthly = Dd(Math.round(weekly * 52 / 12)); delta -= C(monthly);
+      // the same pattern calculation the Ripple Effect uses (no second calculator in the coach)
+      const pt = require('./ripple').pattern({ amount: s.value, allowance: bu ? bu.value : 0, perWeek: p.perWeek, horizonMonths: (p.horizon && p.horizon.months) || 5 }); const weekly = C(pt.weekly.excess); const monthly = pt.averageMonth.excess; delta -= C(monthly); const horizonEx = pt.horizon.excess;
       facts.habit = { name: 'Lunch', perDay: s.value, budgetPerDay: bu ? bu.value : null, daysPerWeek: p.perWeek, weeklyOver: Dd(weekly), monthlyOver: monthly };
       read.push(bu ? `${money(s.value)} a day against a ${money(bu.value)} budget, ${p.perWeek} days a week = ${money(Dd(weekly))} a week over (${money(monthly)} a month)` : `${money(s.value)} a day, ${p.perWeek} days a week = ${money(monthly)} a month`); }
     const F2 = Dd(C(F) + delta); facts.after = { freeMonthly: F2 };
@@ -54,7 +55,7 @@ function makeSkills(x) {
       lines.push(`${g.name}: it needs ${money(gb.neededMonthly)} a month to finish in ${H.label}. ${same ? `It gets ${money(ga.funded)} a month either way, so ${money(facts.goal.byHorizonAfter)} is saved by then${ga.onTrack ? ' and it stays on track' : ''}.` : `It gets ${money(gb.funded)} a month now and ${money(ga.funded)} after - ${money(facts.goal.byHorizonAfter)} saved by then instead of ${money(facts.goal.byHorizonNow)}${ga.onTrack ? ', still on track' : gb.onTrack ? ', so it would no longer be on track' : ''}.`}`);
       const others = after.goals.filter(z => z.name !== g.name).map(z => ({ name: z.name, now: before.goals.find(y => y.name === z.name).funded, after: z.funded })).filter(z => C(z.now) !== C(z.after)); facts.otherGoals = others;
       if (others.length) lines.push(`Other goals change too: ${others.map(z => `${z.name} gets ${money(z.after)} a month instead of ${money(z.now)}`).join('; ')}.`);
-      if (facts.habit) lines.push(`Over ${H.months} months the extra lunch spending adds up to about ${money(Dd(C(facts.habit.monthlyOver) * H.months))}.`); if (facts.habit) facts.habit.overHorizon = Dd(C(facts.habit.monthlyOver) * H.months); }
+      if (facts.habit) { facts.habit.overHorizon = Dd(Math.round(C(facts.habit.weeklyOver) * 52 * H.months / 12)); lines.push(`Over ${H.months} average months the extra lunch spending adds up to about ${money(facts.habit.overHorizon)}.`); } }
     const entities = [...(facts.debt ? [{ type: 'debt', name: facts.debt.name }] : []), ...(facts.goal ? [{ type: 'goal', name: facts.goal.name }] : [])];
     return { answer: `How I read it: ${read.join('; ')}. ${lines.join(' ')}`, facts, assumptions, entities, link: p.intents.includes('payoff') ? 'debt' : p.intents.includes('goal_impact') ? 'architect' : 'sim' };
   }

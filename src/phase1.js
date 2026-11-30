@@ -24,7 +24,7 @@ function makePhase1(x) {
   }
 
   // Everything that will move money in or out of each account, with its source and confidence.
-  function buildInputs(uid, days) {
+  function buildInputs(uid, days, opts = {}) {
     const st = compute(db, uid); const today = todayStr(); const end = F.addDays(today, days); const accts = cashAccounts(uid, st);
     const dep = Number(P(uid, 'deposit_account_id')) || (accts[0] && accts[0].id); const spend = Number(P(uid, 'spending_account_id')) || dep;
     const has = id => accts.some(a => a.id === id); const acctFor = id => (id && has(id) ? id : spend);
@@ -54,7 +54,7 @@ function makePhase1(x) {
       else { let d = PD.nextDue({ frequency: f, dueMonth: b.due_month, dueDay: b.due_day, dueDate: b.due_date }, from); for (let k = 0; d && d <= end && k < 12; k++) { push({ ...base, date: d }); if (f === 'once') break; d = PD.nextDue({ frequency: f, dueMonth: b.due_month, dueDay: b.due_day, dueDate: b.due_date }, F.addDays(d, 1)); } }
     }
     // contractual debt minimums
-    for (const d of st.debts.filter(d => d.min_payment > 0 && d.due_day && (d.balance || 0) > 0))
+    for (const d of st.debts.filter(d => d.min_payment > 0 && d.due_day && (d.balance || 0) > 0 && !(opts.excludeDebts || []).includes(d.id)))
       for (const o of PD.occurrences([{ name: d.name, amount: d.min_payment, dueDay: d.due_day, freq: 'monthly' }], from, F.addDays(end, 1))) push({ date: o.due, accountId: acctFor(d.paid_from_account_id), amount: -d.min_payment, kind: 'min', name: d.name + ' minimum', confidence: 'scheduled', source: 'your debts' });
     // anything already past due
     for (const a of arrearsOf(uid)) push({ date: today, accountId: spend, amount: -a.amount, kind: 'arrears', name: 'Past due: ' + a.name, confidence: 'scheduled', source: 'approved plan' });
@@ -65,8 +65,8 @@ function makePhase1(x) {
     return { st, today, accts, events, holds, reserve, dep, spend, days };
   }
 
-  function run(uid, days = 30, extra = []) {
-    const inp = buildInputs(uid, days); const gate = F.dataGate(inp.accts, inp.today);
+  function run(uid, days = 30, extra = [], opts = {}) {
+    const inp = buildInputs(uid, days, opts); const gate = F.dataGate(inp.accts, inp.today);
     const fc = F.project({ today: inp.today, days, accounts: inp.accts, events: [...inp.events, ...extra], holds: inp.holds });
     const safe = F.safeToSpend(fc, { reserve: inp.reserve, gate });
     const perAccount = fc.accounts.map(a => ({ id: a.id, name: a.name, ...F.safeToSpend(fc, { reserve: 0, accountId: a.id, gate }) }));

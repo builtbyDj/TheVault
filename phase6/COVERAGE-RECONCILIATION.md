@@ -14,8 +14,8 @@ Generated from `spec/MASTER-REQUIREMENTS.csv` by `node spec/coverage.js`. Each r
 | Build items (Phases 1-6) | 78 | - | 72 | 0 | 1 | 3 | 0 | 2 | 0 | 0 |
 | Business risk mitigations | 77 | - | 44 | 0 | 2 | 18 | 0 | 3 | 10 | 0 |
 | Rules, decisions, existing features, defects, concerns | 90 | - | 85 | 2 | 0 | 1 | 0 | 2 | 0 | 0 |
-| Other sources | 114 | - | 105 | 1 | 1 | 2 | 0 | 4 | 1 | 0 |
-| **All** | **943** | | **873** | **5** | **9** | **29** | **2** | **13** | **12** | **0** |
+| Other sources | 170 | - | 156 | 1 | 1 | 3 | 1 | 6 | 2 | 0 |
+| **All** | **999** | | **924** | **5** | **9** | **30** | **3** | **15** | **13** | **0** |
 
 ## Not DONE
 
@@ -82,6 +82,11 @@ Generated from `spec/MASTER-REQUIREMENTS.csv` by `node spec/coverage.js`. Each r
 | VFC-T13 | Acceptance test: Accessibility and export | NOT INDEPENDENTLY VERIFIED | test/vfc.test.js T13 (export totals) + browser phase6/evidence/out/vfc-ui.json + screenshots vfc-*.png (keyboard, labels, print, phone and desktop) pass; a person-run screen-reader check is still needed |
 | VFC-EX1 | Avatar-linked challenge rewards (accessories, environments, animations, badges, trophies, certificates) | EXCLUDED | Not built; existing avatars, XP, quests, streaks and achievements unchanged (test T15) |
 | VFC-IV | Independent verification of the challenge engine | NOT INDEPENDENTLY VERIFIED | All evidence above is developer-written tests and browser runs |
+| FRE-14 | Behavioral Intervention Learning | PARTIAL | ripple.interventionOrder; rfx_feedback; /api/outcomes purchaseDecisions; test/fre.test.js T28. Partial: predicted vs actual is per decision; comparing spending across comparable periods for decisions (with coverage and c |
+| FRE-16b | Run It Through The Vault: share from other apps (web share target) | NOT INDEPENDENTLY VERIFIED | public/manifest.webmanifest share_target + vault-p9.js rxShareIn. Works only where the browser supports Web Share Target for an installed web app; not tested on a phone |
+| FRE-16c | Native iPhone share sheet | NEEDS INFRA | Blocked: iOS Safari does not support Web Share Target for home-screen web apps; a native share extension needs an app package and App Store work, which is not authorized. Paste and screenshot work instead |
+| FRE-HSR | Human screen-reader testing of Before I Buy | NOT INDEPENDENTLY VERIFIED | Pending independent validation: labels, keyboard and text alternatives in place; no person-run session |
+| FRE-RW | Real-world data: the failed 16-document intake | NEEDS OWNER | Pending independent investigation. Not resolved or diagnosed by this expansion; the gate holds back contradictory liabilities, but the ingestion cause is unknown |
 | AUD-D01 | Formats actually parsed | NOT INDEPENDENTLY VERIFIED | See P6-09 |
 | AUD-C17 | Difficult users and situations | PARTIAL | Coach repair: multi-part questions about raises, rent, habits, payoff targets, goals, SpotMe, pay-later, windfalls, salary and savings-vs-debt are parsed by role and answered (10 acceptance tests); "that card" gets that  |
 | AUD-C20 | Tokens, latency, cost, logging | NEEDS OWNER | Token, latency and cost logging only matter once AI is on (owner decision DEC-11) |

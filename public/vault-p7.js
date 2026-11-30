@@ -68,7 +68,7 @@ window.homeV3 = function () {
 /* ---------- menu by need; groups open for your situation; nothing removed ---------- */
 const FO_GROUPS = [
   ['update', 'Update my numbers', ['Add a month', 'Add statements', 'Plan & numbers', 'Accounts', 'Cash & pending', 'Questions', 'A few questions', 'What I\'ve learned', 'Your financial assessment', 'Categories & rules']],
-  ['daily', 'Day to day and payday', ['The Vault Challenges', 'Forecast & safe to spend', 'Can I afford it?', 'Reminders', 'Life Calendar', 'Where my paycheck goes', 'Spending & budget', 'Subscriptions']],
+  ['daily', 'Day to day and payday', ['Before I Buy', 'My financial agreement', 'Decisions I made', 'The Vault Challenges', 'Forecast & safe to spend', 'Can I afford it?', 'Reminders', 'Life Calendar', 'Where my paycheck goes', 'Spending & budget', 'Subscriptions']],
   ['short', 'When money is short', ['Recovery plan', 'Income center', 'Insights', 'Invoices']],
   ['debt', 'Debt and credit', ['Balance transfer check', 'Credit', 'Loan math']],
   ['decide', 'Big decisions and goals', ['Simulate a decision', 'Goal Architect', 'Something changed?', 'Financial inbox', 'Money tools', 'Your roadmap']],
@@ -90,6 +90,7 @@ function foForYou(s) {
   if (s.questions) add('questions', 'Questions');
   if (s.hasData) { add('forecast', 'Safe to spend'); add('afford', 'Can I afford it?'); }
   if (s.debts) add('debt', 'Debt');
+  if (s.hasData) add('ripple', 'Before I Buy');
   if (s.hasData) add('challenges', 'Challenges');
   if (s.hasData && !s.short) add(s.goals ? 'architect' : 'sim', s.goals ? 'Goal Architect' : 'Simulate a decision');
   add('coach', 'Ask the coach'); return t;
@@ -103,7 +104,7 @@ function foGroupMenu(items, s) {
 }
 const _moreP7 = moreMenu;
 moreMenu = function () {
-  const h = _moreP7().replace('<div class="card more">', '<div class="card more"><a onclick="tab=\'challenges\';render()"><span>The Vault Challenges<div class="mut" style="font-weight:400">Visual savings, debt and no-spend trackers, challenges and money skills</div></span><span>›</span></a>'); const box = document.createElement('div'); box.innerHTML = h; const card = box.querySelector('.card.more'); if (!card) return h;
+  const h = _moreP7().replace('<div class="card more">', '<div class="card more"><a onclick="tab=\'ripple\';render()"><span>Before I Buy<div class="mut" style="font-weight:400">The ripple of a purchase on bills, payday and goals - before you decide</div></span><span>›</span></a><a onclick="tab=\'ragree\';render()"><span>My financial agreement<div class="mut" style="font-weight:400">Your own spending rules, shown when they matter</div></span><span>›</span></a><a onclick="tab=\'rdec\';render()"><span>Decisions I made<div class="mut" style="font-weight:400">What you previewed, waited on, chose - and what really happened</div></span><span>›</span></a><a onclick="tab=\'challenges\';render()"><span>The Vault Challenges<div class="mut" style="font-weight:400">Visual savings, debt and no-spend trackers, challenges and money skills</div></span><span>›</span></a>'); const box = document.createElement('div'); box.innerHTML = h; const card = box.querySelector('.card.more'); if (!card) return h;
   const items = [...card.querySelectorAll(':scope > a')].map(a => ({ html: a.outerHTML, label: (a.querySelector('span') ? a.querySelector('span').childNodes[0].textContent : a.textContent).trim() }));
   const s = foSituation(); const groups = foGroupMenu(items, s); const fy = foForYou(s);
   return `<div class="card"><h3>For you now</h3><div class="mut">Picked from your situation. Every tool is still below, grouped by what you need.</div><div class="lifechips" style="margin-top:8px">${fy.map(t => `<a onclick="tab='${t.k}';render()">${esc(t.l)}</a>`).join('')}</div></div>`

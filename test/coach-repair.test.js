@@ -47,7 +47,7 @@ test('A2 lunch over budget five days a week: monthly cost and the moving goal in
   const P = await S.person(); const r = await P.ask('If I spend $35 on lunch five days a week instead of my $15 a day budget, what happens to my moving goal in five months?');
   assert.equal(r.validation, 'passed'); const weekly = (35 - 15) * 5, monthly = Math.round(weekly * 52 / 12 * 100) / 100; const F2 = Math.round((FREE - monthly) * 100) / 100;
   const emergNeed = 3600 / 12, moveNeed = 1200 / 5; const moveNow = Math.min(moveNeed, Math.max(0, FREE - emergNeed)), moveAfter = Math.min(moveNeed, Math.max(0, F2 - emergNeed)), emergAfter = Math.min(emergNeed, F2);
-  for (const x of [weekly, monthly, F2, moveNeed, moveNow, moveAfter, Math.min(1200, moveAfter * 5), emergAfter, Math.round(monthly * 5 * 100) / 100]) assert.ok(r.answer.includes(money(x)), `${money(x)} in: ${r.answer}`);
+  for (const x of [weekly, monthly, F2, moveNeed, moveNow, moveAfter, Math.min(1200, moveAfter * 5), emergAfter, Math.round(weekly * 52 * 5 / 12 * 100) / 100]) assert.ok(r.answer.includes(money(x)), `${money(x)} in: ${r.answer}`);
   assert.match(r.answer, /Moving fund/); assert.match(r.answer, /no longer be on track/);
 });
 test('A3 SpotMe: asks for the amount, then shows the next paycheck after repayment from the payday plan', async () => {

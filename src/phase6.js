@@ -15,7 +15,7 @@ function makePhase6(x) {
   const savingsStatements = uid => db.prepare("SELECT s.period_end date, s.closing balance FROM statements s JOIN accounts a ON a.id=s.account_id WHERE s.user_id=? AND a.type='savings' AND s.closing IS NOT NULL ORDER BY s.period_end").all(uid);
   const approvedActions = uid => db.prepare("SELECT a.* FROM plan_actions a JOIN plan_versions v ON v.id=a.version_id WHERE a.user_id=? AND v.status='approved'").all(uid);
 
-  function outcomesView(uid) { const base = outcomesCore(uid); const ch = x.challengeOutcomes ? x.challengeOutcomes(uid) : null; return ch ? { ...base, challenges: ch.items, challengeSummary: ch.summary } : base; }
+  function outcomesView(uid) { const base = outcomesCore(uid); const ch = x.challengeOutcomes ? x.challengeOutcomes(uid) : null; const rp = x.rippleOutcomes ? x.rippleOutcomes(uid) : null; return { ...base, ...(ch ? { challenges: ch.items, challengeSummary: ch.summary } : {}), ...(rp ? { purchaseDecisions: rp } : {}) }; }
   function outcomesCore(uid) {
     const today = todayStr(); const pcs = db.prepare("SELECT p.pay_date, p.actual, v.income expected FROM paychecks p JOIN plan_versions v ON v.user_id=p.user_id AND v.pay_date=p.pay_date AND v.status='approved' WHERE p.user_id=? AND p.actual IS NOT NULL").all(uid);
     const q = db.prepare('SELECT overall FROM quiz_results WHERE user_id=? ORDER BY id').all(uid);
@@ -65,6 +65,7 @@ function makePhase6(x) {
     for (const a of db.prepare('SELECT key, ts FROM achievements WHERE user_id=?').all(uid)) items.push({ date: String(a.ts).slice(0, 10), kind: 'milestone', title: a.key.replace(/_/g, ' ') });
     for (const p of db.prepare('SELECT d.name, d.defeated FROM debt_peaks d WHERE d.user_id=? AND d.defeated IS NOT NULL').all(uid)) items.push({ date: String(p.defeated).slice(0, 10), kind: 'milestone', title: `${p.name} paid off` });
     for (const m of db.prepare("SELECT * FROM vfc_milestones WHERE user_id=? AND status='achieved'").all(uid)) items.push({ date: m.date, kind: 'debt milestone', title: `${m.debt_name}: ${m.threshold === 100 ? 'paid off' : m.threshold + '% paid down'} (${m.basis})`, basis: m.basis });
+    for (const d of db.prepare('SELECT * FROM rfx_decisions WHERE user_id=?').all(uid)) items.push({ date: String(d.created).slice(0, 10), kind: 'purchase decision', title: `${d.item || 'Purchase'} ${d.amount != null ? '$' + Number(d.amount).toFixed(2) : ''}: ${d.status}${d.option ? ' (' + d.option + ')' : ''}`, predicted: JSON.parse(d.summary || 'null'), actual: d.reconciled ? { amount: d.actual_amount, date: d.actual_date } : null, status: d.reconciled ? 'reconciled' : d.status });
     for (const e of db.prepare("SELECT e.date, e.action, c.title FROM vfc_events e JOIN vfc_challenges c ON c.id=e.challenge_id WHERE e.user_id=? AND e.action IN ('approved','complete','end')").all(uid)) items.push({ date: e.date, kind: 'challenge', title: `${e.title}: ${e.action === 'approved' ? 'started' : e.action === 'complete' ? 'marked complete' : 'ended'}` });
     return items.sort((a, b) => String(b.date).localeCompare(String(a.date)));
   }

@@ -7,6 +7,7 @@
       "quests": 0,
       "reminderCards": 0,
       "cards": [
+        "Before I buy",
         "Your next 3 moves",
         "Tools for where you are"
       ]
@@ -26,7 +27,7 @@
         {
           "k": "daily",
           "open": false,
-          "n": 8
+          "n": 11
         },
         {
           "k": "short",
@@ -59,8 +60,8 @@
           "n": 4
         }
       ],
-      "count": 44,
-      "unique": 44,
+      "count": 47,
+      "unique": 47,
       "forYou": 4
     }
   },
@@ -72,6 +73,7 @@
       "reminderCards": 0,
       "cards": [
         "Safe to spend",
+        "Before I buy",
         "Your next 3 moves",
         "Tools for where you are"
       ]
@@ -91,7 +93,7 @@
         {
           "k": "daily",
           "open": true,
-          "n": 8
+          "n": 11
         },
         {
           "k": "short",
@@ -124,9 +126,9 @@
           "n": 4
         }
       ],
-      "count": 44,
-      "unique": 44,
-      "forYou": 8
+      "count": 47,
+      "unique": 47,
+      "forYou": 9
     }
   },
   "checks": {
