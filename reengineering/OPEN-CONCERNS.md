@@ -5,7 +5,7 @@ This file was recorded on 2026-12-01 at the owner's direction. It is a record, n
 ## Baseline
 
 - **Development baseline:** commit `08aab62`, which is on `main` and deployed to GitHub Pages on 2026-11-30.
-- **It is tagged** `baseline-2026-12-01`.
+- **Tag:** the commit hash itself is the reference. A tag `baseline-2026-12-01` was created in the working session but could not be pushed to GitHub (the connection was cut on every attempt). The owner can add it on GitHub if wanted.
 - **Tests at the baseline:** 379 automated tests pass. The browser journeys pass in the hosted and single-file builds.
 - **Tracker at the baseline:** 1,002 requirements, `npm run spec`:
 
