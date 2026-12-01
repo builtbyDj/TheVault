@@ -26,7 +26,7 @@ function debtFor(t, debts) {
  * accounts: [{id, type, active}]; rules: {pattern: 'yes'|'no'}; debts: [{id, name}]
  */
 function detect({ txs, accounts, rules = {}, ownNames = [], debts = [] }) {
-  const cash = new Set(accounts.filter(a => ['checking', 'savings', 'debit card', 'cash'].includes(a.type || 'checking')).map(a => a.id));
+  const cash = new Set(accounts.filter(a => require('./accounts').CASH_TYPES.includes(a.type || 'checking')).map(a => a.id));
   const free = t => !t.pair_id && t.xfer !== 'no' && !t.debt_id && cash.has(t.account_id);
   const outs = txs.filter(t => t.amount < 0 && free(t)), ins = txs.filter(t => t.amount > 0 && free(t));
   const used = new Set(); const autoPairs = [], askPairs = [];

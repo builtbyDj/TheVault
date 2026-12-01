@@ -103,6 +103,8 @@ function createApp(db, opts = {}) {
   function ingestText(uid, docId, text, opts = {}) {
     const st = ST.readStatement(text, opts); let acct = opts.accountId ? (ownAccount(uid, opts.accountId) || {}).id : null;
     if (acct) { const det0 = AC.detectAccount(text, opts.name, st); const clash = roleClash(acct, det0); if (clash) return { found: st.transactions.length, added: 0, needsAccount: true, roleClash: clash, detection: det0, format: st.format, warnings: [clash] }; }
+    // a document with no rows read is stored and reported; it is never offered to an account
+    if (!st.transactions.length) return { found: 0, added: 0, format: st.format, reconciles: st.reconciles, warnings: st.warnings || [], identity: st.identity || null };
     if (!acct) { const { det, m } = pickAccount(uid, text, opts.name, st);
       if (m.confidence === 'high') { fillAccount(m.match, det); acct = (ownAccount(uid, m.match) || { id: m.match }).id; }
       else return { found: st.transactions.length, added: 0, needsAccount: true, detection: det, match: m, question: QN.accountQuestion(det, m, opts.name || 'this statement'), format: st.format, reconciles: st.reconciles, warnings: st.warnings }; }
@@ -467,7 +469,7 @@ function createApp(db, opts = {}) {
   const P5 = require('./phase5').makePhase5({ db, json, body, todayStr, P1, P2, P3, P4, D, L, xCtx, paydayBuild, budgetView, aiEnabled: AI_ENABLED || !!opts.testModel, askModelFor: opts.testModel ? () => opts.testModel : uid => { const k = aiKey(uid); return k ? (sys, content) => askClaude(k, sys, content) : null; } });
   const P6 = require('./phase6').makePhase6({ db, json, body, todayStr, P1, P2, P3, P4, P5, D, xCtx, compute, challengeOutcomes: uid => P7.outcomes(uid), rippleOutcomes: uid => P8.outcomes(uid) });
   const P7 = require('./phase7').makePhase7({ db, json, body, todayStr, D, compute, xCtx, paydayBuild, P1, P2 });
-  const RP = require('./repair').makeRepair({ db, D, X, todayStr, applyTransfers });
+  const RP = require('./repair').makeRepair({ db, D, X, todayStr, applyTransfers }); const RPG = require('./repair');
   const P8 = require('./phase8').makePhase8({ db, json, body, todayStr, D, compute, xCtx, paydayBuild, budgetView, P1, P2, P3, P4 });
   async function api(req, res, url) {
     const p = url.pathname, m = req.method;
@@ -531,10 +533,33 @@ function createApp(db, opts = {}) {
       const e = D.encrypt(a.dek, buf);
       const r = db.prepare('INSERT INTO documents(user_id,name,mime,iv,tag,data,sha,created) VALUES(?,?,?,?,?,?,?,?)').run(uid, b.name, b.mime || '', e.iv, e.tag, e.data, sha, new Date().toISOString());
       const pre = ST.readStatement(text); const res2 = isExtractDoc(text, pre) ? { found: 0, added: 0, format: 'document', warnings: [] } : ingestText(uid, Number(r.lastInsertRowid), text, { name: b.name, accountId: b.accountId }); D.audit(db, uid, 'upload', `${b.name} +${res2.added}`);
-      if (res2.needsAccount) return json(res, 409, { ...res2, error: `Not filed yet - ${res2.roleClash || (res2.match && res2.match.reason) || 'it does not say which account it is'}. Use Add a month to choose the account or create a new one; nothing was guessed.` });
+      const idn = pre.identity || null; const ident = idn ? { kind: idn.kind, role: idn.role, layout: idn.layout, institution: idn.institution, last4: idn.last4, evidence: idn.evidence, confidence: idn.confidence } : null;
+      if (res2.needsAccount) return json(res, 409, { ...res2, docId: Number(r.lastInsertRowid), identity: ident, error: `Not filed yet - ${res2.roleClash || (res2.match && res2.match.reason) || 'it does not say which account it is'}. Use Add a month to choose the account or create a new one; nothing was guessed.` });
       if (!res2.found) { const ex = await X.extractDocument(text, { key: aiKey(uid) }); return json(res, 200, { ...res2, extraction: ex, warning: ex.type === 'unknown' ? 'Stored, but I could not tell what this document is, and no transactions were recognized. Nothing was guessed.' : null }); }
-      return json(res, 200, { ...res2, state: snapshot(uid) });
+      return json(res, 200, { ...res2, docId: Number(r.lastInsertRowid), identity: ident, state: snapshot(uid) });
     }
+    // ---------------- upload report and one confirmation pass (re-engineering Phase 1, RE-20) ----------------
+    // files that could not be filed are grouped by what they are (role, issuer, last four, balances that carry from one statement to the
+    // next); each group gets one proposed account - an existing one when the evidence is clear, otherwise a new one, pre-filled - and the
+    // person confirms all of it at once. Nothing is created or filed until then.
+    if (p === '/api/upload/plan' && m === 'POST') { const b = await body(req); const items = (Array.isArray(b.docs) ? b.docs : []).slice(0, 60).map(x => { const d0 = db.prepare('SELECT id, name FROM documents WHERE id=? AND user_id=?').get(Number(x.docId), uid); if (!d0) return null; const text = String(x.text || ''); const st = ST.readStatement(text, { name: d0.name }); const det = AC.detectAccount(text, d0.name, st);
+        return { docId: d0.id, name: d0.name, text, st, det, period_start: st.period && st.period.start, period_end: st.period && st.period.end || (st.transactions.length ? st.transactions.map(t => t.date).sort().slice(-1)[0] : null), opening: st.beginning, closing: st.ending }; }).filter(Boolean);
+      const accts = accountsOf(uid); for (const a2 of accts) a2.stmts = db.prepare('SELECT opening, closing FROM statements WHERE account_id=?').all(a2.id); const groups = [];
+      for (const role of ['liability', 'asset', 'unknown']) for (const kind of [...new Set(items.filter(i => i.det.role === role).map(i => (i.st.identity || {}).kind || 'unknown'))]) { const its = items.filter(i => i.det.role === role && ((i.st.identity || {}).kind || 'unknown') === kind);
+        const gs = RPG.groupCardStatements(its.map(i => ({ id: i.docId, doc_id: i.docId, period_start: i.period_start, period_end: i.period_end || '0000-00-00', opening: i.opening, closing: i.closing, format: i.st.format })), s2 => { const it = its.find(i => i.docId === s2.id); return { institution: it.det.institution, last4: it.det.last4 }; });
+        for (const g of gs) { const first = its.find(i => i.docId === g.statements[0].id); const word = kind === 'wallet_statement' ? 'wallet' : kind === 'card_statement' ? 'card' : kind === 'loan_statement' ? 'loan' : role === 'asset' ? 'checking' : 'account'; const m0 = AC.matchAccount({ ...first.det, opening: first.opening, ending: first.closing }, accts);
+          const type = kind === 'wallet_statement' ? 'wallet' : kind === 'card_statement' ? 'credit card' : kind === 'loan_statement' ? 'loan' : first.det.type || (role === 'asset' ? 'checking' : null);
+          groups.push({ key: 'g' + (groups.length + 1), role, kind, type, files: g.statements.map(s2 => ({ docId: s2.id, name: its.find(i => i.docId === s2.id).name, period: [s2.from, s2.to], reconciles: its.find(i => i.docId === s2.id).st.reconciles, rows: its.find(i => i.docId === s2.id).st.transactions.length })),
+            existing: m0.match && m0.confidence !== 'none' ? { id: m0.match, confidence: m0.confidence, reason: m0.reason } : null, suggestedName: (g.institution ? `${g.institution} ${word}` : `${word[0].toUpperCase() + word.slice(1)} ${groups.filter(x => x.kind === kind).length + 1}`) + (g.last4 ? ` ending ${g.last4}` : ''), institution: g.institution, last4: g.last4,
+            identifiedBy: g.identifiedBy, needsConfirmation: g.needsConfirmation, note: g.note, unreadable: its.filter(i => g.statements.some(s2 => s2.id === i.docId) && !i.st.transactions.length).map(i => ({ name: i.name, why: (i.st.warnings || [])[0] || 'no rows could be read' })) }); } }
+      return json(res, 200, { groups, accounts: accts.filter(a2 => a2.active !== 0).map(a2 => ({ id: a2.id, name: a2.name, type: a2.type })), note: 'Nothing has been filed yet. Check each group, then file them all at once.' }); }
+    if (p === '/api/upload/confirm' && m === 'POST') { const b = await body(req); const out = [];
+      for (const g of (Array.isArray(b.groups) ? b.groups : []).slice(0, 30)) { let acct = g.accountId && ownAccount0(uid, g.accountId) ? Number(g.accountId) : null;
+        if (!acct && g.newAccount && String(g.newAccount.name || '').trim()) { const na = g.newAccount; acct = Number(db.prepare("INSERT INTO accounts(user_id,name,type,institution,last4,balance_prov,active,created,identity_set) VALUES(?,?,?,?,?,'missing',1,?,'you')").run(uid, String(na.name).trim().slice(0, 40), AC.TYPES.includes(na.type) ? na.type : 'checking', String(na.institution || '').slice(0, 40) || null, /^\d{4}$/.test(String(na.last4 || '')) ? String(na.last4) : null, new Date().toISOString()).lastInsertRowid); }
+        if (!acct) { for (const f of g.files || []) out.push({ docId: f.docId, status: 'skipped', note: 'No account chosen.' }); continue; }
+        const fs2 = (g.files || []).map(f => ({ ...f, d0: db.prepare('SELECT id, name FROM documents WHERE id=? AND user_id=?').get(Number(f.docId), uid) })).filter(f => f.d0).map(f => ({ ...f, st: ST.readStatement(String(f.text || ''), { name: f.d0.name }) })).sort((x, y) => String((x.st.period || {}).end || '').localeCompare(String((y.st.period || {}).end || '')));
+        for (const f of fs2) { const r0 = ingestText(uid, f.d0.id, String(f.text || ''), { name: f.d0.name, accountId: acct }); out.push({ docId: f.d0.id, name: f.d0.name, accountId: acct, status: r0.needsAccount ? 'not filed' : r0.found ? 'filed' : 'not read', added: r0.added, found: r0.found, reconciles: r0.reconciles, note: r0.needsAccount ? (r0.roleClash || 'the account does not fit this document') : r0.found ? null : ((r0.warnings || [])[0] || 'no rows could be read') }); } }
+      D.audit(db, uid, 'upload_confirm', `${out.filter(x => x.status === 'filed').length} filed`); return json(res, 200, { results: out, state: snapshot(uid) }); }
     if (p === '/api/paste' && m === 'POST') {
       const b = await body(req); const e = D.encrypt(a.dek, Buffer.from(String(b.text || '')));
       const r = db.prepare('INSERT INTO documents(user_id,name,mime,iv,tag,data,sha,created) VALUES(?,?,?,?,?,?,?,?)').run(uid, 'pasted-statement.txt', 'text/plain', e.iv, e.tag, e.data, crypto.randomBytes(8).toString('hex'), new Date().toISOString());

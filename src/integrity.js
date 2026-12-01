@@ -18,7 +18,7 @@ const FRESHNESS = { cashBalance: { estimateAfterDays: 7, holdAfterDays: STALE_DA
   terms: { note: 'APR, limit, minimum and loan terms stay valid until a newer statement, a promotion end date or a change you enter' }, income: { note: 'the pay schedule stays valid until a paycheck is missed or changes' }, bills: { note: 'stay valid until you change or cancel them' } };
 const dayNo = d => Math.round(Date.parse(String(d).slice(0, 10) + 'T00:00:00Z') / 864e5);
 const money = n => (n < 0 ? '-$' : '$') + Math.abs(Number(n)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const CASH_LEDGER_FORMATS = ['chime'];
+const CASH_LEDGER_FORMATS = ['chime', 'wallet'];
 
 // input: plain records, so the rules can be tested without a database
 function check({ today, accounts = [], statements = [], txAgg = {}, debts = [], billCount = 0, noBills = false, openConflicts = 0, balances = [], debtAges = [] }) {

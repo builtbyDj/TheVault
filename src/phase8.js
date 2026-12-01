@@ -17,7 +17,7 @@ function makePhase8(x) {
     // a liability is quarantined when the records contradict it: it is tied to (or named like) a cash account with a positive balance and has no terms of its own
     const r0 = P1.run(uid, 30); const cashPos = r0.fc.accounts.filter(a => a.start > 0);
     for (const d of st.debts.filter(d => (d.balance || 0) > 0)) {
-      const linked = accts.find(a => a.debt_id === d.id && ['checking', 'savings', 'cash'].includes(a.type)); const sameName = cashPos.find(a => String(a.name).toLowerCase().split(/\s+/)[0] === String(d.name).toLowerCase().split(/\s+/)[0] && d.apr == null && !d.card_limit);
+      const linked = accts.find(a => a.debt_id === d.id && require('./accounts').CASH_TYPES.includes(a.type)); const sameName = cashPos.find(a => String(a.name).toLowerCase().split(/\s+/)[0] === String(d.name).toLowerCase().split(/\s+/)[0] && d.apr == null && !d.card_limit);
       const conflict = db.prepare("SELECT 1 FROM conflicts WHERE user_id=? AND entity='debt' AND entity_id=? AND status='open'").get(uid, d.id);
       if (linked || sameName || conflict) quarantined.push({ id: d.id, name: d.name, balance: d.balance, why: linked ? `it is linked to ${linked.name}, a ${linked.type} account` : sameName ? `${sameName.name} is a cash account with a positive balance and this debt has no APR or limit of its own` : 'a document disagrees with it - see Conflicts' }); }
     const g = r0.gate; if (g.level === 'blocked') reasons.push(...g.notes); else if (g.level === 'conditional') reasons.push(...g.notes);
@@ -161,7 +161,7 @@ function makePhase8(x) {
   // ---------- FRE-14 comparable periods: what changed after a rule, a decision or a challenge ----------
   const dnaOf = uid => db.prepare("SELECT key FROM facts WHERE user_id=? AND area='dna' AND value='confirmed'").all(uid).map(f2 => f2.key.replace('profile:', ''));
   function cmpCtx(uid) { const txs = db.prepare('SELECT date,amount,category,description,xfer,debt_id FROM transactions WHERE user_id=?').all(uid).map(t => ({ ...t, xfer: ['auto', 'yes', 'mark', 'maybe'].includes(t.xfer) ? t.xfer : null }));
-    const sts = db.prepare('SELECT account_id,period_start,period_end FROM statements WHERE user_id=? AND period_start IS NOT NULL').all(uid); const accts = db.prepare("SELECT id FROM accounts WHERE user_id=? AND active IS NOT 0 AND type IN ('checking','savings','credit card')").all(uid);
+    const sts = db.prepare('SELECT account_id,period_start,period_end FROM statements WHERE user_id=? AND period_start IS NOT NULL').all(uid); const accts = db.prepare("SELECT id FROM accounts WHERE user_id=? AND active IS NOT 0 AND type IN ('checking','savings','credit card','wallet')").all(uid);
     return { txs, today: todayStr(), covered: d => accts.length > 0 && accts.every(a => sts.some(s2 => s2.account_id === a.id && s2.period_start <= d && s2.period_end >= d)) }; }
   // everything that was meant to change spending, so a comparison can say what else was in place at the same time
   function interventions(uid) { const out = []; const lc = x => String(x || '').toLowerCase();

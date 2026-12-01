@@ -23,11 +23,16 @@ const KINDS = [
 function classifyDoc(text, name = '') {
   const t = String(text || '').slice(0, 20000), n = String(name || '');
   if (/^[^\n]*,[^\n]*\n/.test(t) && /date/i.test(t.split('\n')[0]) && /(amount|debit|credit)/i.test(t.split('\n')[0])) return { type: 'csv_export', label: 'Bank or card export (CSV)', confidence: 'high', signals: ['CSV header with date and amount'] };
+  // statements are identified from their own structure (re-engineering RE-10): header and summary only, never payee names
+  const idn = require('./identify').identify(t, n); const MAP = { bank_statement: 'Bank statement', card_statement: 'Credit card statement', wallet_statement: 'Wallet statement', loan_statement: 'Loan statement', paystub: 'Paystub' };
+  if (MAP[idn.kind] && idn.kind !== 'loan_statement') return { type: idn.kind, label: MAP[idn.kind], confidence: idn.confidence, signals: idn.evidence, role: idn.role, layout: idn.layout, institution: idn.institution, alternatives: idn.alternatives || [] };
   const scored = KINDS.map(([type, label, res, need]) => { const hits = res.filter(re => re.test(t) || re.test(n)); return { type, label, score: hits.length, need, signals: hits.map(re => (t.match(re) || n.match(re) || [''])[0].trim().slice(0, 30)) }; })
     .filter(k => k.score >= k.need).sort((a, b) => b.score - a.score || KINDS.findIndex(k => k[0] === a.type) - KINDS.findIndex(k => k[0] === b.type));
-  if (!scored.length) return { type: 'unknown', label: 'Not recognized', confidence: 'none', signals: [] };
+  if (!scored.length) return idn.kind === 'loan_statement' ? { type: 'loan_statement', label: 'Loan statement', confidence: idn.confidence, signals: idn.evidence, role: 'liability' } : { type: 'unknown', label: 'Not recognized', confidence: 'none', signals: [] };
   const top = scored[0], tie = scored[1] && scored[1].score === top.score;
-  return { type: top.type, label: top.label, confidence: top.score >= 3 && !tie ? 'high' : 'medium', signals: top.signals, alternatives: scored.slice(1, 3).map(s => s.label) };
+  // a tie is never broken by list order: the person chooses
+  if (tie) return { type: 'unknown', label: 'Not sure - it fits more than one kind', confidence: 'none', signals: top.signals, alternatives: scored.filter(s => s.score === top.score).map(s => s.label) };
+  return { type: top.type, label: top.label, confidence: top.score >= 3 ? 'high' : 'medium', signals: top.signals, alternatives: scored.slice(1, 3).map(s => s.label) };
 }
 const ROUTE = { bank_statement: 'import', csv_export: 'import', card_statement: 'import', paystub: 'extract' };
 const READER_PHASE = { credit_report: 2, credit_score: 2, student_loan: 2, auto_loan: 2, lease: 2, insurance: 2, retirement: 2, job_offer: 2, utility_bill: 2 };
@@ -35,7 +40,7 @@ function routeFor(type) { return ROUTE[type] || (READER_PHASE[type] ? 'store' : 
 
 // ---------- P1-12: data confidence and the recommended-documents checklist ----------
 function coverage({ today, accounts, statements, txs, debts, profile }) {
-  const cash = accounts.filter(a => ['checking', 'savings', 'debit card', 'cash'].includes(a.type || 'checking') && a.active !== 0 && !a.alias_of);
+  const cash = accounts.filter(a => require('./accounts').CASH_TYPES.includes(a.type || 'checking') && a.active !== 0 && !a.alias_of);
   const monthsOf = id => { const set = new Set(); for (const s of statements.filter(s => s.account_id === id && s.period_start && s.period_end)) { let d = s.period_start.slice(0, 7); for (let k = 0; k < 24 && d <= s.period_end.slice(0, 7); k++) { set.add(d); const [y, m] = d.split('-').map(Number); d = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`; } }
     for (const t of txs.filter(t => t.account_id === id)) set.add(t.date.slice(0, 7)); return [...set].sort(); };
   const per = cash.map(a => { const ms = monthsOf(a.id); const last = txs.filter(t => t.account_id === a.id).reduce((m, t) => (t.date > m ? t.date : m), ''); return { id: a.id, name: a.name, months: ms.length, monthList: ms, latest: last || null, ageDays: last ? dDiff(last, today) : null }; });
@@ -69,7 +74,7 @@ const CONVENIENCE = /doordash|uber ?eats|grubhub|postmates|instacart|seamless|ca
 const SHORT_TERM = [[/overdraft|nsf|insufficient funds|od fee/i, 'overdraft fees'], [/cash advance/i, 'cash advances'], [/advance america|check ?n ?go|ace cash|speedy cash|payday loan/i, 'payday loans'], [/dave\b|earnin|brigit|moneylion|cleo|klover|floatme/i, 'cash-advance apps'], [/afterpay|klarna|affirm|sezzle|zip ?pay|quadpay/i, 'buy now, pay later']];
 function analyses({ today, txs, accounts, statements, bills, debts, incomeMonthly, cashOnHand, essentialsMonthly }) {
   const acctType = id => (accounts.find(a => a.id === id) || {}).type || 'checking';
-  const cash = txs.filter(t => ['checking', 'savings', 'debit card', 'cash'].includes(acctType(t.account_id)));
+  const cash = txs.filter(t => require('./accounts').CASH_TYPES.includes(acctType(t.account_id)));
   const own = t => ['auto', 'yes', 'mark'].includes(t.xfer);
   const spend = cash.filter(t => t.amount < 0 && !own(t) && t.xfer !== 'maybe' && !t.debt_id && !CONSUMPTION_SKIP.includes(t.category));
   const income = cash.filter(t => t.amount > 0 && t.category === 'Income');

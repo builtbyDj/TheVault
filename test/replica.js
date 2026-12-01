@@ -24,6 +24,21 @@ function cardStatement({ issuer, start, end, previous, rows, minDue, dueDate, ap
     `Previous Balance ${usd(previous)}`, `New Balance ${usd(nb)}`, `Credit Limit ${usd(limit)}`, `Minimum Payment Due ${usd(minDue)}`, `Payment Due Date ${mdY(dueDate)}`, `Purchases APR ${apr}%`, '', 'Transactions',
     ...rows.map(r => `${Number(r.date.slice(5, 7))}/${Number(r.date.slice(8, 10))}  ${r.desc}  ${r.amount < 0 ? '-' : ''}$${Math.abs(r.amount).toFixed(2)}`), ''].join('\n');
 }
+
+const MONS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const mon = d => `${MONS[Number(d.slice(5, 7)) - 1]} ${Number(d.slice(8, 10))}`; const monY = d => `${mon(d)}, ${d.slice(0, 4)}`;
+// a wallet (P2P / stored-value) statement: "Balance on" lines, money in and out totals, rows "<Mon> <day>  description  details  fee  amount" with money in marked "+"
+function walletStatement({ provider = 'Pocketpay', holder = 'Alex Example', start, end, beginning, rows }) {
+  const inn = rows.filter(r => r.amount > 0).reduce((s, r) => s + r.amount, 0), out = rows.filter(r => r.amount < 0).reduce((s, r) => s - r.amount, 0), fees = rows.reduce((s, r) => s + (r.fee || 0), 0); const endBal = r2(beginning + inn - out - fees);
+  return [provider, 'Monthly Statement', 'SYNTHETIC REPLICA - NOT A REAL STATEMENT', holder, `${monY(start)} - ${monY(end)}`, '', `Balance on ${long(start)}   ${usd(beginning)}`, `Money In   + ${usd(r2(inn))}`, `Money Out   - ${usd(r2(out))}`, `Fees   ${usd(r2(fees))}`, `Balance on ${long(end)}   ${usd(endBal)}`, '', 'Transactions', 'Date    Description    Details    Fee    Amount',
+    ...rows.map(r => `${mon(r.date)}    ${r.desc}    ${r.details || 'Transfer'}    ${usd(r.fee || 0)}    ${r.amount > 0 ? '+ ' : ''}${usd(Math.abs(r.amount))}`), ''].join('\n');
+}
+// a card statement written with month names: "Trans Date  Post Date  Description  Amount", credits as "- $40.00", a period "Sep 20, 2026 - Oct 20, 2026"
+function monthCard({ issuer, last4, start, end, previous, rows, minDue, dueDate, pastDue = 0, apr, limit, holder = 'Alex Example' }) {
+  const nb = r2(previous + rows.reduce((s, r) => s + r.amount, 0));
+  return [`${issuer}`, 'Platinum Card', 'SYNTHETIC REPLICA - NOT A REAL STATEMENT', holder, `Account ending in ${last4}`, `${monY(start)} - ${monY(end)} | 31 days in Billing Cycle`, '', `Previous Balance ${usd(previous)}`, `New Balance ${usd(nb)}`, `Credit Limit ${usd(limit)}`, `Minimum Payment Due ${usd(minDue)}`, `Payment Due Date ${monY(dueDate)}`, ...(pastDue ? [`Past Due Amount ${usd(pastDue)}`] : []), '',
+    'Trans Date  Post Date  Description  Amount', ...rows.map(r => `${mon(r.date)}  ${mon(r.date)}  ${r.desc}  ${r.amount < 0 ? '- ' : ''}${usd(Math.abs(r.amount))}`), '', 'Interest Charge Calculation', `Purchases  ${apr}%(V)`, ''].join('\n');
+}
 // the case-shaped set: 3 months of checking (biweekly pay, a negative month-end), and two cards from issuers whose names are
 // not in any bank list, with masked numbers, different closing days, balances that chain, and an APR that changes
 function caseSet() {
@@ -43,6 +58,16 @@ function caseSet() {
     cardStatement({ issuer: 'Lumen Credit', start: '2026-08-22', end: '2026-09-21', previous: 270.05, rows: [{ date: '2026-09-03', desc: 'Fuel Stop', amount: 20 }, { date: '2026-09-21', desc: 'Interest Charge on Purchases', amount: 6 }], minDue: 52, dueDate: '2026-10-16', apr: 27.49, limit: 450 }),
     cardStatement({ issuer: 'Lumen Credit', start: '2026-09-22', end: '2026-10-22', previous: 296.05, rows: [{ date: '2026-10-01', desc: 'Annual Fee', amount: 25 }, { date: '2026-10-16', desc: 'Late Fee', amount: 15 }, { date: '2026-10-22', desc: 'Interest Charge on Purchases', amount: 6.4 }, { date: '2026-10-05', desc: 'Payment - Thank You', amount: -25.8 }], minDue: 52, dueDate: '2026-11-16', apr: 27.49, limit: 450 }),
     cardStatement({ issuer: 'Lumen Credit', start: '2026-10-23', end: '2026-11-21', previous: 316.65, rows: [{ date: '2026-11-21', desc: 'Interest Charge on Purchases', amount: 7.25 }], minDue: 78, dueDate: '2026-12-16', apr: 27.49, limit: 450 })];
-  return { checking, cardA, cardB };
+  // a wallet account: rent paid from it, money moved in from checking, small borrow draws repaid on paydays (invented amounts)
+  const wallet = [
+    walletStatement({ start: '2026-08-01', end: '2026-08-31', beginning: 210.4, rows: [{ date: '2026-08-02', desc: 'Rent - Maple Court', details: 'Wallet Pay', amount: -1180 }, { date: '2026-08-01', desc: 'From Example Checking', amount: 1200 }, { date: '2026-08-12', desc: 'Borrow advance', details: 'Borrow', amount: 40 }, { date: '2026-08-19', desc: 'Borrow repayment', details: 'Borrow', amount: -42 }, { date: '2026-08-21', desc: 'Corner Deli', details: 'Card', amount: -18.4 }] }),
+    walletStatement({ start: '2026-09-01', end: '2026-09-30', beginning: 210, rows: [{ date: '2026-09-01', desc: 'From Example Checking', amount: 1180 }, { date: '2026-09-02', desc: 'Rent - Maple Court', details: 'Wallet Pay', amount: -1180 }, { date: '2026-09-09', desc: 'Borrow advance', details: 'Borrow', amount: 35 }, { date: '2026-09-16', desc: 'Borrow repayment', details: 'Borrow', amount: -36.75 }, { date: '2026-09-20', desc: 'Instant transfer', details: 'Transfer', fee: 1.25, amount: -50 }] }),
+    walletStatement({ start: '2026-10-01', end: '2026-10-31', beginning: 157, rows: [{ date: '2026-10-01', desc: 'From Example Checking', amount: 1180 }, { date: '2026-10-02', desc: 'Rent - Maple Court', details: 'Wallet Pay', amount: -1180 }, { date: '2026-10-29', desc: 'From Example Checking', amount: 1200 }] })];
+  // card C: month-name rows, prints its last four, over its limit and past due on the last statement, a returned payment and fees
+  const cardC = [
+    monthCard({ issuer: 'Harborline Bank', last4: '7720', start: '2026-08-20', end: '2026-09-19', previous: 470.2, rows: [{ date: '2026-08-25', desc: 'FOOD MART', amount: 46.3 }, { date: '2026-09-05', desc: 'PAYMENT - THANK YOU', amount: -30 }, { date: '2026-09-19', desc: 'INTEREST CHARGE:PURCHASES', amount: 11.2 }], minDue: 25, dueDate: '2026-10-14', apr: 29.24, limit: 500 }),
+    monthCard({ issuer: 'Harborline Bank', last4: '7720', start: '2026-09-20', end: '2026-10-20', previous: 497.7, rows: [{ date: '2026-09-28', desc: 'PAYMENT - THANK YOU', amount: -40 }, { date: '2026-09-30', desc: 'RETURNED PAYMENT', amount: 40 }, { date: '2026-10-14', desc: 'PAST DUE FEE', amount: 25 }, { date: '2026-10-20', desc: 'INTEREST CHARGE:PURCHASES', amount: 12.3 }], minDue: 55, dueDate: '2026-11-14', pastDue: 25, apr: 29.24, limit: 500 }),
+    monthCard({ issuer: 'Harborline Bank', last4: '7720', start: '2026-10-21', end: '2026-11-19', previous: 535, rows: [{ date: '2026-11-02', desc: 'PAYMENT - THANK YOU', amount: -30 }, { date: '2026-11-04', desc: 'RETURNED PAYMENT', amount: 30 }, { date: '2026-11-14', desc: 'PAST DUE FEE', amount: 40 }, { date: '2026-11-19', desc: 'INTEREST CHARGE:PURCHASES', amount: 13.4 }], minDue: 90, dueDate: '2026-12-14', pastDue: 52, apr: 29.24, limit: 500 })];
+  return { checking, cardA, cardB, wallet, cardC };
 }
-module.exports = { bankStatement, cardStatement, caseSet, usd };
+module.exports = { bankStatement, cardStatement, walletStatement, monthCard, caseSet, usd };

@@ -3,14 +3,15 @@
 // person's accounts, and say why. Anything less than a clear match is a question, never a silent assignment.
 // Only the LAST FOUR digits of an account number are ever kept.
 const BANKS = [[/\bchime\b/i, 'Chime'], [/\bchase\b/i, 'Chase'], [/\bbank of america\b/i, 'Bank of America'], [/\bwells fargo\b/i, 'Wells Fargo'], [/\bcapital one\b/i, 'Capital One'], [/\bcitibank\b|\bciti\b/i, 'Citi'], [/\bu\.?s\.? bank\b/i, 'U.S. Bank'], [/\bpnc\b/i, 'PNC'], [/\btd bank\b/i, 'TD Bank'], [/\btruist\b/i, 'Truist'], [/\bnavy federal\b/i, 'Navy Federal'], [/\bfifth third\b/i, 'Fifth Third'], [/\bally\b/i, 'Ally'], [/\bvaro\b/i, 'Varo'], [/\bsofi\b/i, 'SoFi'], [/\bhuntington\b/i, 'Huntington'], [/\bregions\b/i, 'Regions'], [/\bcash ?app\b/i, 'Cash App'], [/\bpaypal\b/i, 'PayPal'], [/\bcredit union\b/i, 'Credit union'], [/\bdiscover\b/i, 'Discover'], [/\bamerican express\b|\bamex\b/i, 'American Express']];
-const TYPES = ['checking', 'savings', 'debit card', 'cash', 'credit card', 'loan'];
-const CASH_TYPES = ['checking', 'savings', 'debit card', 'cash'];
+// one definition of what counts as cash for every engine (re-engineering Phase 1: a P2P or stored-value wallet holds cash too)
+const TYPES = ['checking', 'savings', 'debit card', 'cash', 'wallet', 'credit card', 'loan'];
+const CASH_TYPES = ['checking', 'savings', 'debit card', 'cash', 'wallet'];
 
 function detectAccount(text, fileName = '', read = {}) {
   // Only the statement header counts (before the first transaction line), so a payee like "savings ending 9999" is never mistaken for this account.
   const all = String(text || ''); const firstTx = all.search(/^\s*(?:\d{1,2}\/\d{1,2}(?:\/\d{2,4})?|\d{4}-\d{2}-\d{2}|[A-Z][a-z]{2}\s+\d{1,2})\s+\S/m);
   const head = all.slice(0, Math.min(2500, firstTx > 0 ? firstTx : 2500)); const fn = String(fileName || ''); const evidence = [];
-  let institution = read.format === 'chime' ? 'Chime' : read.bank || null;
+  const idn = read.identity || null; let institution = (idn && idn.institution) || (read.format === 'chime' ? 'Chime' : read.bank || null);
   if (!institution) { const m = BANKS.find(([re]) => re.test(head)) || BANKS.find(([re]) => re.test(fn.replace(/[_-]/g, ' '))); if (m) institution = m[1]; }
   if (institution) evidence.push(institution);
   let last4 = null, m;
@@ -20,7 +21,9 @@ function detectAccount(text, fileName = '', read = {}) {
   if (last4) evidence.push('ending ' + last4);
   let type = /minimum payment|credit limit|card ending|credit card/i.test(head) ? 'credit card' : /savings/i.test(head.slice(0, 600)) && !/checking/i.test(head.slice(0, 600)) ? 'savings' : /checking/i.test(head) ? 'checking' : null;
   // the document's role from its own structure: a card or loan statement is a liability, a bank or wallet statement an asset
-  const role = read.format === 'card' || type === 'credit card' ? 'liability' : ['chime'].includes(read.format) || ['checking', 'savings'].includes(type) ? 'asset' : 'unknown';
+  if (!last4 && idn && idn.last4) { last4 = idn.last4; evidence.push('ending ' + last4); }
+  if (idn && idn.kind === 'wallet_statement') type = 'wallet'; if (idn && idn.kind === 'loan_statement') type = 'loan'; if (idn && idn.kind === 'card_statement') type = 'credit card';
+  const role = idn && ['asset', 'liability'].includes(idn.role) ? idn.role : read.format === 'card' || type === 'credit card' ? 'liability' : ['chime', 'wallet'].includes(read.format) || ['checking', 'savings', 'wallet'].includes(type) ? 'asset' : 'unknown';
   if (role === 'liability' && !type) type = 'credit card';
   return { institution, last4, type, role, format: read.format || null, opening: read.beginning ?? null, ending: read.ending ?? null, evidence };
 }

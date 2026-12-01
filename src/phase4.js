@@ -75,7 +75,7 @@ function makePhase4(x) {
   const PD_add = (s, n) => new Date(Date.parse(s) + n * 864e5).toISOString().slice(0, 10);
   const prefsOf = uid => { const r = db.prepare("SELECT data FROM reminder_state WHERE user_id=? AND key='_prefs'").get(uid); try { return r ? JSON.parse(r.data) : {}; } catch { return {}; } };
   function remindersView(uid) { const c = calendar(uid, 120, PD_add(todayStr(), -30)); const state = Object.fromEntries(db.prepare("SELECT * FROM reminder_state WHERE user_id=? AND key<>'_prefs'").all(uid).map(r => [r.key, { snoozedUntil: r.snoozed_until, dismissed: !!r.dismissed }]));
-    return LC.reminders({ entries: c.entries, today: c.today, prefs: prefsOf(uid), state, balances: c.accounts.filter(a => ['checking', 'savings', 'debit card', 'cash', null].includes(a.type)) }); }
+    return LC.reminders({ entries: c.entries, today: c.today, prefs: prefsOf(uid), state, balances: c.accounts.filter(a => [...require('./accounts').CASH_TYPES, null].includes(a.type)) }); }
 
   async function handle(uid, p, m, url, req, res) {
     if (p === '/api/changes/types' && m === 'GET') return json(res, 200, Object.fromEntries(Object.entries(CH.TYPES).map(([k, v]) => [k, { label: v.label, fields: v.fields, optional: v.optional }])));

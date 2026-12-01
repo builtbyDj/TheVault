@@ -3,7 +3,7 @@
   "errors": [],
   "external": [],
   "checks": {
-    "uploadMessage": "card-statement.txt: Not filed yet - this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Use Add a month to choose the account or create a new one; nothing was guessed.",
+    "uploadMessage": "",
     "afterCard": {
       "types": [
         "checking"

@@ -15,7 +15,8 @@ function parseStatement(text) {
     txs.push({
       date: `${y}-${mo.padStart(2, '0')}-${d.padStart(2, '0')}`,
       description: desc.trim(), type, amount: money(amt),
-      detail: (lines[i + 1] || '').trim()
+      // the row's own detail line: the line under it, but only when that line is not the next transaction (re-engineering RE-13)
+      detail: /^\s*\d{1,2}\/\d{1,2}\/\d{4}\s/.test(lines[i + 1] || '') ? '' : (lines[i + 1] || '').trim()
     });
   }
   const summary = {};

@@ -9,7 +9,7 @@
 // (each one opens at the balance the previous one closed at) and close on about the same day of the month. Where the
 // document text is available, the issuer and the last four digits it prints are used as well.
 const AC = require('./accounts');
-const CASH_LEDGER_FORMATS = ['chime'];
+const CASH_LEDGER_FORMATS = ['chime', 'wallet'];
 const DEBT_REF_TABLES = [['transactions', 'debt_id'], ['goals', 'debt_id'], ['vfc_challenges', 'debt_id'], ['vfc_milestones', 'debt_id'], ['debt_peaks', 'debt_id']];
 const r2 = n => Math.round(n * 100) / 100;
 const dom = d => Number(String(d).slice(8, 10));

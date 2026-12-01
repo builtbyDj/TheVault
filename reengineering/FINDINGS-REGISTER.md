@@ -15,16 +15,16 @@ This register lists every actionable finding of the 25-page investigation (2026-
 
 | F | Report § | Finding (sanitized) | Defect | RE | AT | Tracker rows | Status after Phase 0 |
 |---|---|---|---|---|---|---|---|
-| F-01 | 1, 3 | A card statement with no bank name or last four was attached to the only account (checking), and the account was retyped to a credit card | VLT-001, VLT-002 | RE-01, RE-03 | AT-01 | EX-03, R-MA-1 | Done (Phase 0) |
+| F-01 | 1, 3 | A card statement with no bank name or last four was attached to the only account (checking), and the account was retyped to a credit card | VLT-001, VLT-002 | RE-01, RE-03 | AT-01 | EX-03, R-MA-1 | Done (Phase 0-1) |
 | F-02 | code review | An uncertain ("medium") match was committed without asking; an untouched first account counted as a sure match | VLT-021 | RE-02 | AT-01 | R-MA-1 | Done (Phase 0) |
 | F-03 | 1, 3 | A debt and its overdue reminder were named after the checking account; the reminder belonged to a card | VLT-003 | RE-04 | AT-03 | EX-03 | Done (Phase 0) |
-| F-04 | 3 | Two cards' statements collapsed into one debt; the APR was never refreshed from newer statements | VLT-023, VLT-011 | RE-04, RE-05 | AT-04 | DNA2-D05 | Done for readable layouts; the third card layout is Phase 1 |
+| F-04 | 3 | Two cards' statements collapsed into one debt; the APR was never refreshed from newer statements | VLT-023, VLT-011 | RE-04, RE-05 | AT-04 | DNA2-D05 | Done (Phase 1 for the third card layout) |
 | F-05 | 1, 4 | Once checking was retyped, every cash-only analysis saw no data: "0 months covered", "not enough history" | VLT-010 | RE-08 | AT-13 | P1-12, DNA1-S02 | Integrity error done; real coverage Phase 2 |
-| F-06 | 1, 2 | 3 wallet statements had no reader (0 rows, "unknown") | VLT-006 | RE-11 | AT-01, AT-02 | EX-03 | Open (Phase 1) |
-| F-07 | 1, 2 | 3 card statements with month-name dates went to "proposal only" and nothing was saved | VLT-007 | RE-12 | AT-02, AT-04 | EX-03, DNA2-D05 | Open (Phase 1); INV-1 open |
-| F-08 | 1, 3 | The checking parser took the next line as each row's detail: savings transfers became Income and Subscriptions | VLT-008 | RE-13 | AT-06 | DNA2-D01 | Open (Phase 1) |
+| F-06 | 1, 2 | 3 wallet statements had no reader (0 rows, "unknown") | VLT-006 | RE-11 | AT-01, AT-02 | EX-03 | Done (Phase 1): wallet reader; replica layouts only |
+| F-07 | 1, 2 | 3 card statements with month-name dates went to "proposal only" and nothing was saved | VLT-007 | RE-12 | AT-02, AT-04 | EX-03, DNA2-D05 | Done (Phase 1): month-name card reader; INV-1 (how files went missing in the live UI) still open |
+| F-08 | 1, 3 | The checking parser took the next line as each row's detail: savings transfers became Income and Subscriptions | VLT-008 | RE-13 | AT-06 | DNA2-D01 | Done (Phase 1) |
 | F-09 | 1, 3 | A category rule filed transfers to the person's own wallet as Housing (several times the real rent) | VLT-013 | RE-14 | AT-05 | EX-04, R-MA-2 | Open (Phase 2) |
-| F-10 | 3 | A bank statement was classified as a utility bill or an auto loan; payee words voted | VLT-009 | RE-10 | AT-01 | P1-10 | Open (Phase 1); INV-5 open |
+| F-10 | 3 | A bank statement was classified as a utility bill or an auto loan; payee words voted | VLT-009 | RE-10 | AT-01 | P1-10 | Done (Phase 1): identification from structure; INV-5 settled by the replica test |
 | F-11 | 3 | Monthly income was a calendar-month average, overstated for biweekly pay | VLT-015 | RE-17 | AT-07 | DNA1-S03 | Open (Phase 2) |
 | F-12 | 3 | Projected paydays were one day late | VLT-016 | RE-17 | AT-07 | - | Open; INV-2: the date math is UTC-consistent, so the cause is not yet known |
 | F-13 | 3 | A car-loan debt existed with no balance, APR or minimum, but was labelled verified | VLT-018 | RE-06 | - | RULE-03, AUD-A05, P2-04 | Done (Phase 0); INV-4 settled |
@@ -44,7 +44,7 @@ This register lists every actionable finding of the 25-page investigation (2026-
 | F-27 | 4 | Integration: ingestion -> classification -> extraction -> account -> reconciliation -> profile -> engines; every link weak or missing | ARC-1..5 | RE-10..16 | - | GD-SYS-01, DNA2-U9 | Integrity layer done; pipeline Phase 1-2 |
 | F-28 | 4 | Bills were never fed into every plan | VLT-012 | RE-15, RE-16 | AT-08 | - | Open (Phase 2) |
 | F-29 | 5 | Stale data was treated as current (data a month old shown with no warning) | VLT-019 | RE-09 | AT-12 | DNA2-F09, P1-05 | Done (Phase 0) |
-| F-30 | 5 | No per-file upload report: a file could silently fail to be stored | VLT-020 | RE-20 | AT-01 | - | A message now says why each file wasn't filed; the report itself is Phase 1/3 |
+| F-30 | 5 | No per-file upload report: a file could silently fail to be stored | VLT-020 | RE-20 | AT-01 | - | Done (Phase 1): per-file report and one confirmation pass |
 | F-31 | 6 | Root cause: the architecture can't reach the goal by adding rules (classification, in-place writes, no cross-document reconciliation, engines computing independently) | ARC-1..5 | RE-10, RE-14, RE-16 | - | - | Plan approved; phases 1-3 |
 | F-32 | 6 | Keep: deterministic money math, the evidence check, statement reconciliation, encrypted storage, provenance labels | - | - | - | - | Kept, nothing removed |
 | F-33 | 6 | Testing deficiencies: single-layout fixtures, unit-only tests, existence-only assertions, no invariants, real-world items graded on synthetic evidence | - | RE-25, RE-26 | all AT | EX-03, P2-07, GD-SYS-01, GD-CARD-4.2 + 26 more | Replica corpus, invariants and workflow tests added; tracker re-graded (30 defective, 32 not independently verified); held-out documents pending D5 |
@@ -65,7 +65,7 @@ This register lists every actionable finding of the 25-page investigation (2026-
 | F-48 | owner | Unknown is not zero (car-loan balance, savings balance) | VLT-018 | RE-06, RE-07 | - | - | Done (Phase 0): unknown values stay unknown and hold dependent advice |
 | F-49 | owner | Historical balances must not pose as current | VLT-019 | RE-09 | AT-12 | - | Done (Phase 0) |
 | F-50 | owner | The picture must keep confirmed manual information, corrections, goals, budgets and preferences | - | RE-16, RE-24 | - | - | Repair and re-import keep them (tested); the picture is Phase 2 |
-| F-51 | owner | Supporting five institutions is not universal compatibility; report unsupported formats safely | - | RE-10, RE-20 | - | - | Unfiled files say why (Phase 0); identification Phase 1 |
+| F-51 | owner | Supporting five institutions is not universal compatibility; report unsupported formats safely | - | RE-10, RE-20 | - | - | Phase 1: unknown structure -> unknown, reported; supported layouts listed in PHASE1-EVIDENCE.md |
 | F-52 | owner | Confirmation must not become manual data entry | - | RE-20 | - | - | Design rule for Phase 1/3 |
 | F-53 | Phase 0 | Restore dropped the link from rows to statements, so a restored profile could not be repaired | new | RE-24 | - | - | Done (Phase 0): the link is kept as a negative key (test P0-17) |
 | F-54 | Phase 0 | Two tests failed on the 1st of the month (a bill due "today" is ambiguous) | new | RE-25 | - | - | The tests were fixed; this was not a product change |

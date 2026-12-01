@@ -1,0 +1,251 @@
+{
+  "build": "hosted",
+  "errors": [],
+  "external": [],
+  "checks": {
+    "report": {
+      "lines": [
+        [
+          "checking-8.txt",
+          "filed",
+          "bank statement"
+        ],
+        [
+          "checking-9.txt",
+          "filed",
+          "bank statement"
+        ],
+        [
+          "checking-10.txt",
+          "filed",
+          "bank statement"
+        ],
+        [
+          "statement-a0.txt",
+          "needs your confirmation",
+          "card statement from Northwind Bank"
+        ],
+        [
+          "statement-a1.txt",
+          "needs your confirmation",
+          "card statement from Northwind Bank"
+        ],
+        [
+          "statement-a2.txt",
+          "needs your confirmation",
+          "card statement from Northwind Bank"
+        ],
+        [
+          "wallet-0.txt",
+          "needs your confirmation",
+          "wallet statement"
+        ],
+        [
+          "wallet-1.txt",
+          "needs your confirmation",
+          "wallet statement"
+        ],
+        [
+          "wallet-2.txt",
+          "needs your confirmation",
+          "wallet statement"
+        ],
+        [
+          "statement-b0.txt",
+          "needs your confirmation",
+          "card statement from Lumen Credit"
+        ],
+        [
+          "statement-b1.txt",
+          "needs your confirmation",
+          "card statement from Lumen Credit"
+        ],
+        [
+          "statement-b2.txt",
+          "needs your confirmation",
+          "card statement from Lumen Credit"
+        ],
+        [
+          "statement-c0.txt",
+          "needs your confirmation",
+          "card statement from Harborline Bank ending 7720"
+        ],
+        [
+          "statement-c1.txt",
+          "needs your confirmation",
+          "card statement from Harborline Bank ending 7720"
+        ],
+        [
+          "statement-c2.txt",
+          "needs your confirmation",
+          "card statement from Harborline Bank ending 7720"
+        ]
+      ],
+      "groups": [
+        [
+          "card_statement",
+          3,
+          "Northwind Bank card",
+          null,
+          "the issuer it names; balances that carry from one statement to the next and the same closing day"
+        ],
+        [
+          "card_statement",
+          3,
+          "Harborline Bank card ending 7720",
+          null,
+          "the last four digits it prints; the issuer it names; balances that carry from one statement to the next and the same closing day"
+        ],
+        [
+          "card_statement",
+          3,
+          "Lumen Credit card",
+          null,
+          "the issuer it names; balances that carry from one statement to the next and the same closing day"
+        ],
+        [
+          "wallet_statement",
+          3,
+          "Wallet 1",
+          "medium",
+          "balances that carry from one statement to the next and the same closing day"
+        ]
+      ]
+    },
+    "allIdentified": true,
+    "results": [
+      [
+        "statement-a0.txt",
+        "filed",
+        3,
+        true
+      ],
+      [
+        "statement-a1.txt",
+        "filed",
+        3,
+        true
+      ],
+      [
+        "statement-a2.txt",
+        "filed",
+        3,
+        true
+      ],
+      [
+        "statement-c0.txt",
+        "filed",
+        3,
+        true
+      ],
+      [
+        "statement-c1.txt",
+        "filed",
+        4,
+        true
+      ],
+      [
+        "statement-c2.txt",
+        "filed",
+        4,
+        true
+      ],
+      [
+        "statement-b0.txt",
+        "filed",
+        2,
+        true
+      ],
+      [
+        "statement-b1.txt",
+        "filed",
+        4,
+        true
+      ],
+      [
+        "statement-b2.txt",
+        "filed",
+        1,
+        true
+      ],
+      [
+        "wallet-0.txt",
+        "filed",
+        5,
+        true
+      ],
+      [
+        "wallet-1.txt",
+        "filed",
+        6,
+        true
+      ],
+      [
+        "wallet-2.txt",
+        "filed",
+        3,
+        true
+      ]
+    ],
+    "after": {
+      "accounts": [
+        [
+          1,
+          "Chime checking",
+          "checking"
+        ],
+        [
+          2,
+          "Northwind Bank card",
+          "credit card"
+        ],
+        [
+          3,
+          "Harborline Bank card ending 7720",
+          "credit card"
+        ],
+        [
+          4,
+          "Lumen Credit card",
+          "credit card"
+        ],
+        [
+          5,
+          "Wallet 1",
+          "wallet"
+        ]
+      ],
+      "debts": [
+        [
+          "Lumen Credit card",
+          323.9,
+          27.49,
+          78,
+          450
+        ],
+        [
+          "Harborline Bank card ending 7720",
+          588.4,
+          29.24,
+          90,
+          500
+        ],
+        [
+          "Northwind Bank card",
+          590.25,
+          28.24,
+          37,
+          750
+        ]
+      ],
+      "integrity": "limited",
+      "issues": [
+        "STALE_DATA",
+        "OVERDRAWN",
+        "OBLIGATIONS_UNKNOWN"
+      ]
+    },
+    "noTypeChange": true,
+    "homeActions": 3
+  }
+}

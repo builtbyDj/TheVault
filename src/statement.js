@@ -5,7 +5,7 @@
 // statement's own beginning and ending balances; if it does not reconcile, the person is told and can fix
 // individual rows before anything is saved. Nothing is invented: lines without a readable date and amount are skipped.
 const { parseStatement } = require('./parse');
-const CSV = require('./csv'); const CARD = require('./card');
+const CSV = require('./csv'); const CARD = require('./card'); const ID = require('./identify'); const WALLET = require('./wallet');
 const r2 = n => Math.round(n * 100) / 100;
 const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, sept: 9, oct: 10, nov: 11, dec: 12 };
 const MONEY = /(?<![\w.])(\(?-?\$?\s?\d{1,3}(?:,\d{3})*\.\d{2}\)?|\(?-?\$?\s?\d+\.\d{2}\)?)(\s?(?:CR|DR|-)(?![\w]))?/g;
@@ -106,11 +106,18 @@ function parseGeneric(text) {
 // the statement's own period, from its "Beginning balance on <date>" and "Ending balance on <date>" lines (null when it does not print them)
 function balancePeriod(text) { const d = re => { const m = String(text || '').match(re); if (!m) return null; const mo = MON[m[1].slice(0, 3).toLowerCase()]; return mo ? `${m[3]}-${String(mo).padStart(2, '0')}-${String(m[2]).padStart(2, '0')}` : null; };
   const start = d(/Beginning balance on ([A-Za-z]+)\.? (\d{1,2}), (\d{4})/i), end = d(/Ending balance on ([A-Za-z]+)\.? (\d{1,2}), (\d{4})/i); return start && end ? { start, end } : null; }
+// Identification first (re-engineering Phase 1, RE-10): the document's own structure chooses the reader. A card statement is never
+// read by a bank reader (or the reverse), and a wallet statement has its own. Unknown documents fall back to the readers in a
+// fixed order as before - but a reader's output is only used for the role its layout belongs to.
 function readStatement(text, opts = {}) {
+  const id = ID.identify(text, opts.name); const withId = r => ({ ...r, identity: id });
+  if (id.kind === 'card_statement') { const card = CARD.parseCard(text); if (card) return withId({ ...card, bank: card.bank || id.institution || null }); const g = parseGeneric(text); return withId({ ...g, transactions: [], warnings: ['This is a card statement, but its rows are in a layout I cannot read yet. Nothing was read from it - you can review its balance and terms, or add the account by hand.'] }); }
+  if (id.kind === 'wallet_statement') { const w = WALLET.parseWallet(text); if (w && w.reconciles) return withId({ ...w, bank: id.institution || null }); return withId({ format: 'wallet', bank: id.institution || null, period: w ? w.period : null, beginning: w ? w.beginning : null, ending: w ? w.ending : null, computedEnding: w ? w.computedEnding : null, reconciles: false, transactions: [], warnings: w ? w.warnings : ['This is a wallet statement, but its rows are in a layout I cannot read yet. Nothing was read from it.'] }); }
   const chime = parseStatement(text);
-  if (chime.transactions.length) return { format: 'chime', bank: 'Chime', period: balancePeriod(text), beginning: chime.beginning, ending: chime.ending, computedEnding: chime.computedEnding, reconciles: chime.reconciles, transactions: chime.transactions, warnings: chime.reconciles ? [] : ['This statement did not reconcile to its own totals. Check the rows.'] };
-  const card = CARD.parseCard(text); if (card) return card; // a credit-card statement with its own rows: a liability ledger
-  if (CSV.looksLikeCsv(text) || opts.isCsv || CSV.looksTabular(text)) { const c = CSV.parseCsv(text, opts.csvMap); if (c.pending) c.error = [c.error, `${c.pending} pending row${c.pending === 1 ? ' was' : 's were'} kept apart as pending holds - they count against the cash you can spend now and are replaced when they post.`].filter(Boolean).join(' '); return { format: 'csv', bank: null, period: null, beginning: null, ending: null, computedEnding: null, reconciles: null, transactions: c.transactions, skipped: c.skipped, pendingRows: c.pendingRows || [], csv: { headers: c.headers, map: c.map }, warnings: [c.error, 'CSV exports have no statement totals, so I could not double-check them against a balance. Spot-check a few rows.'].filter(Boolean) }; }
-  return parseGeneric(text);
+  // the bank-ledger layout reader; the institution comes from the header, or from the layout family when the header names none
+  if (chime.transactions.length) return withId({ format: 'chime', bank: id.institution || 'Chime', institutionBasis: id.institution ? 'header' : 'layout', period: balancePeriod(text), beginning: chime.beginning, ending: chime.ending, computedEnding: chime.computedEnding, reconciles: chime.reconciles, transactions: chime.transactions, warnings: chime.reconciles ? [] : ['This statement did not reconcile to its own totals. Check the rows.'] });
+  if (id.kind !== 'bank_statement') { const card = CARD.parseCard(text); if (card) return withId(card); } // a card layout the identification could not confirm
+  if (CSV.looksLikeCsv(text) || opts.isCsv || CSV.looksTabular(text)) { const c = CSV.parseCsv(text, opts.csvMap); if (c.pending) c.error = [c.error, `${c.pending} pending row${c.pending === 1 ? ' was' : 's were'} kept apart as pending holds - they count against the cash you can spend now and are replaced when they post.`].filter(Boolean).join(' '); return withId({ format: 'csv', bank: null, period: null, beginning: null, ending: null, computedEnding: null, reconciles: null, transactions: c.transactions, skipped: c.skipped, pendingRows: c.pendingRows || [], csv: { headers: c.headers, map: c.map }, warnings: [c.error, 'CSV exports have no statement totals, so I could not double-check them against a balance. Spot-check a few rows.'].filter(Boolean) }); }
+  return withId(parseGeneric(text));
 }
 module.exports = { readStatement, parseGeneric, period, balances, leadDate };

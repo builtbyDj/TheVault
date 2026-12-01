@@ -12,7 +12,7 @@ function makePhase7(x) {
 
   // ---------- context from existing records ----------
   function coverageFn(uid) {
-    const accts = db.prepare("SELECT id,type FROM accounts WHERE user_id=? AND active IS NOT 0 AND type IN ('checking','savings','credit card','cash')").all(uid).filter(a => a.type !== 'cash');
+    const accts = db.prepare("SELECT id,type FROM accounts WHERE user_id=? AND active IS NOT 0 AND type IN ('checking','savings','credit card','cash','wallet')").all(uid).filter(a => a.type !== 'cash');
     const st = db.prepare('SELECT account_id,period_start,period_end FROM statements WHERE user_id=? AND period_start IS NOT NULL AND period_end IS NOT NULL').all(uid);
     if (!accts.length) return () => false; return d => accts.every(a => st.some(s => s.account_id === a.id && s.period_start <= d && s.period_end >= d));
   }
