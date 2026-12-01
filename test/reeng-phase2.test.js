@@ -21,23 +21,7 @@ async function load(Pp, files = FILES()) { const res = []; for (const [name, tex
   const groups = plan.groups.map(g => ({ files: g.files.map(f => ({ docId: f.docId, text: texts[f.docId] })), accountId: g.existing && g.existing.confidence === 'high' ? g.existing.id : null, newAccount: g.existing && g.existing.confidence === 'high' ? null : { name: g.suggestedName, type: g.type, institution: g.institution, last4: g.last4 } }));
   const conf = (await Pp.c('/api/upload/confirm', 'POST', { groups })).j; assert.ok(conf.results.every(x => x.status === 'filed'), JSON.stringify(conf.results)); return res; }
 
-// HAND: worked out from the replica's lists only
-const HAND = (() => {
-  const pays = H.pays.map(p => p[1]); const payMean = sum(pays) / pays.length; // 7 biweekly paychecks
-  const incomeMonthly = r2(payMean * 26 / 12); // frequency first: 26 paychecks a year / 12 months
-  const calendarAvg = r2(sum(pays) / 3); // what the old calendar-month average gives (2, 3 and 2 paychecks in Sep, Oct, Nov)
-  const power = r2(sum(H.power.map(p => p[1])) / 3);
-  const obligations = { rent: 1180, car: 410.6, power, phone: 82.1, insurance: 128 }; const oblMonthly = r2(sum(Object.values(obligations)));
-  const minimums = { northwind: 38, lumen: 52 }; // newest statements
-  const pastDue = 40; // Lumen's newest statement: past due
-  const flexByMonth = ['2026-09', '2026-10', '2026-11'].map(m => r2(sum([...H.groceries, ...H.dining, ...H.gas, ...H.deli].filter(([d]) => d.startsWith(m)).map(x => x[1])) + (H.zelle[0].startsWith(m) ? H.zelle[1] : 0)));
-  const flexMonthly = r2(sum(flexByMonth) / 3);
-  const margin = r2(incomeMonthly - oblMonthly - minimums.northwind - minimums.lumen - flexMonthly);
-  const marginLow = r2(incomeMonthly - oblMonthly - minimums.northwind - minimums.lumen - Math.max(...flexByMonth));
-  const marginHigh = r2(incomeMonthly - oblMonthly - minimums.northwind - minimums.lumen - Math.min(...flexByMonth));
-  return { payMean, incomeMonthly, calendarAvg, obligations, oblMonthly, minimums, pastDue, flexByMonth, flexMonthly, margin, marginLow, marginHigh, nextPayday: '2026-12-11', savingsOut: r2(25 * 7), savingsIn: 90 };
-})();
-module.exports = { HAND };
+const { HAND } = require('./replica-hand'); // worked out by hand from the replica's own lists, never by the app's code
 
 test('P2-01 transfers between your own accounts pair across documents and are never spending or income, even with a category rule (RE-14, AT-05)', async () => {
   const Pp = await person();
@@ -106,6 +90,65 @@ test('P2-04 regular payments are proposed from every cash account with their row
   const bills = db.prepare('SELECT name, amount, due_day, prov, paid_from_account_id FROM bills WHERE user_id=? ORDER BY amount').all(Pp.uid); assert.deepEqual(bills.map(b => [b.name, b.amount]), [['Power and Light', HAND.obligations.power], ['Harbor Mutual Insurance', 128], ['Rent - Maple Court', 1180]]);
   const loan = db.prepare("SELECT name, balance, min_payment, due_day, prov_balance FROM debts WHERE user_id=? AND name LIKE 'Auto%'").get(Pp.uid); assert.deepEqual([loan.min_payment, loan.due_day, loan.balance, loan.prov_balance], [410.6, 17, null, 'missing'], 'the loan balance stays unknown, not $0');
   assert.equal((await Pp.c('/api/obligations')).j.proposals.length, 0, 'the dismissed one stays dismissed');
+  // a backup carries the confirmed bills, the loan and the dismissal: restoring it into a new profile shows the same state
+  const ex = (await Pp.c('/api/export')).j; const P2 = await person(); assert.equal((await P2.c('/api/import', 'POST', { data: ex })).status, 200);
+  const ob2 = (await P2.c('/api/obligations')).j; assert.equal(ob2.proposals.length, 0, 'nothing re-proposed after a restore'); assert.equal(ob2.state, 'on file');
   // the three states are kept apart: unknown (nothing on file), you confirmed none, incomplete (statements show regular payments)
   const OBL = require('../src/obligations'); assert.equal(OBL.state({ billCount: 0, noBills: false, proposals: [] }), 'unknown'); assert.equal(OBL.state({ billCount: 0, noBills: true, proposals: [] }), 'you confirmed none'); assert.equal(OBL.state({ billCount: 0, noBills: true, proposals: [{}] }), 'incomplete', 'saying "no bills" does not hide rent the statements show');
+});
+
+test('P2-05 one picture: after the one confirmation pass, Payday, the monthly flow, the Future margin, Debt, DNA and the MRI all agree with the hand-computed baseline (RE-16, RE-07, RE-18, AT-09, AT-11)', async () => {
+  const Pp = await person(); await load(Pp);
+  // before the obligations are confirmed: no margin, no free money (AT-09)
+  let pc = (await Pp.c('/api/picture')).j; assert.equal(pc.margin.monthly != null && !pc.margin.held, false, 'held while statements show unconfirmed rent, car, power, phone and insurance');
+  let pay = (await Pp.c('/api/payday')).j; assert.ok(pay.plans.length, JSON.stringify(pay.missing)); assert.ok(pay.plans.every(p => !p.lines.some(l => l.kind === 'personal' && l.amount > 0)), 'no personal allowance while obligations are incomplete');
+  // one confirmation pass: the savings account mentioned in transfers, and every proposed obligation
+  const rc = (await Pp.c('/api/reconcile')).j; await Pp.c('/api/reconcile/mentioned', 'POST', { key: rc.mentioned[0].key, confirm: true });
+  const ob = (await Pp.c('/api/obligations')).j; await Pp.c('/api/obligations/confirm', 'POST', { confirm: ob.proposals.map(p => ({ key: p.key })) });
+  pc = (await Pp.c('/api/picture')).j;
+  assert.deepEqual(pc.monthsCovered, ['2026-09', '2026-10', '2026-11']);
+  assert.equal(pc.income.monthly, HAND.incomeMonthly); assert.equal(pc.obligations.billsMonthly, r2(HAND.obligations.rent + HAND.obligations.power + HAND.obligations.phone + HAND.obligations.insurance));
+  assert.equal(pc.obligations.debtMinimums, r2(HAND.minimums.northwind + HAND.minimums.lumen + HAND.obligations.car));
+  assert.deepEqual(Object.values(pc.spending.flexByMonth), HAND.flexByMonth); assert.equal(pc.spending.flexibleMonthly, HAND.flexMonthly);
+  assert.equal(pc.margin.held, null, JSON.stringify(pc.integrity.issues)); assert.equal(pc.margin.monthly, HAND.margin); assert.equal(pc.margin.low, HAND.marginLow); assert.equal(pc.margin.high, HAND.marginHigh);
+  assert.ok(pc.margin.monthly < HAND.incomeMonthly * 0.35, 'the margin is a fraction of income, not close to all of it (VLT-005)');
+  // every engine reads it
+  const st = (await Pp.c('/api/state')).j; assert.equal(st.flow.remaining, HAND.margin, 'the monthly flow (Future, Coach, Goal Architect, Home) is the picture margin'); assert.equal(st.income.monthly, HAND.incomeMonthly);
+  pay = (await Pp.c('/api/payday')).j; assert.ok(pay.payFrom && pay.payFrom.keys.includes('pay_schedule'), 'the pay schedule comes from the deposits, labelled'); assert.equal(pay.plans[0].income, r2(HAND.payMean));
+  assert.equal(new Date(pay.plans[0].payDate + 'T00:00:00Z').getUTCDay(), 5, 'paydays on Fridays'); 
+  const dna = (await Pp.c('/api/dna')).j; const game = (await Pp.c('/api/game')).j; assert.equal(dna.monthsCovered, 3, 'AT-11: three months covered');
+  assert.deepEqual(game.mri.scores.map(s => [s.key, s.score]), dna.mri.scores.map(s => [s.key, s.score]), 'AT-11: one MRI'); assert.equal(game.mri.overall, dna.mri.overall);
+  // AT-09: money is offered for personal spending only on a paycheck where every bill and minimum in its window is fully funded
+  for (const p of pay.plans) if (p.lines.some(l => l.kind === 'personal' && l.amount > 0)) assert.ok(p.lines.filter(l => ['bill', 'min', 'arrears', 'essential'].includes(l.kind)).every(l => l.amount + 0.005 >= l.needed), p.payDate);
+  const plan = (await Pp.c('/api/debt/plan')).j; assert.equal(plan.minimums, r2(HAND.minimums.northwind + HAND.minimums.lumen + HAND.obligations.car), 'Debt reads the same minimums: ' + JSON.stringify(plan.issues));
+});
+
+test('P2-06 generalisation: pairing works for other providers and wording, by last four, and never pairs a payment to another person or a coincidence without evidence (RE-14, opposite cases)', async () => {
+  const Pp = await person(); const RW = R.walletStatement, RB = R.bankStatement;
+  const chk = RB({ start: '2026-10-01', end: '2026-10-31', beginning: 2000, rows: [
+    { date: '2026-10-02', desc: 'Payroll Deposit - Example Services Co', type: 'Deposit', amount: 1500, detail: 'EXAMPLE SERVICES PAYROLL' },
+    { date: '2026-10-05', desc: 'Online Transfer to acct ending 9921', type: 'Transfer', amount: -300 },
+    { date: '2026-10-09', desc: 'ZIPCOIN TOPUP', type: 'Transfer', amount: -75 },
+    { date: '2026-10-12', desc: 'Payment to Riley Neighbor', type: 'Transfer', amount: -40 },
+    { date: '2026-10-20', desc: 'Corner Store', type: 'Purchase', amount: -25 },
+    ...Array.from({ length: 9 }, (_, i) => ({ date: '2026-10-' + String(10 + i).padStart(2, '0'), desc: 'Fresh Market', type: 'Purchase', amount: -10 - i }))] });
+  const zip = RW({ provider: 'Zipcoin Wallet', start: '2026-10-01', end: '2026-10-31', beginning: 0, rows: [{ date: '2026-10-09', desc: 'Top up from bank', amount: 75 }, { date: '2026-10-12', desc: 'From Riley Neighbor', amount: 40 }, { date: '2026-10-20', desc: 'Cash in', amount: 25 }] });
+  await load(Pp, [['chk.txt', chk], ['zip.txt', zip]]);
+  const own = (await Pp.c('/api/reconcile')).j.ownTransfers; const amts = own.map(x => x.amount).sort((a, b) => a - b);
+  assert.deepEqual(amts, [75], 'the top-up pairs (the description names the wallet provider): ' + JSON.stringify(own));
+  const row = d => db.prepare('SELECT pair_id, xfer FROM transactions WHERE user_id=? AND description=?').get(Pp.uid, d);
+  assert.equal(row('Payment to Riley Neighbor').pair_id, null, 'a payment to another person is never paired, even when the same amount arrives from that person');
+  assert.notEqual(row('Corner Store').xfer, 'auto', 'a same-amount coincidence without evidence is not paired automatically');
+  // the transfer to an account ending 9921 that has no statements here is proposed as a mentioned account? It is a checking-type mention only if the words say so; here it is reported as waiting for you
+  assert.ok(['maybe', null].includes(row('Online Transfer to acct ending 9921').xfer));
+});
+
+test('P2-07 Payday funds every confirmed goal contribution in goal order, and states a shortfall instead of dropping one (RE-22, VLT-026)', () => {
+  const PD = require('../src/payday'); const goals = [{ name: 'Car fund', target: 5000, saved: 0, monthly: 150, priority: 2 }, { name: 'Emergency', target: 3000, saved: 0, monthly: 400, priority: 1 }, { name: 'Trip', target: 900, saved: 0, monthly: 100, priority: 3 }, { name: 'Gift', target: 300, saved: 0, monthly: 50, priority: 4 }];
+  const plan = exp => PD.generatePlans({ frequency: 'monthly', anchor: '2026-12-05', expected: exp, bills: [{ name: 'Rent', amount: 1000, dueDay: 6 }], goals, count: 1 });
+  const ok = plan(2500); const g = ok.plans[0].lines.filter(l => l.kind === 'goal');
+  assert.deepEqual(g.map(l => [l.name, l.amount]), [['Emergency', 400], ['Car fund', 150], ['Trip', 100], ['Gift', 50]], 'four lines, in goal order'); assert.equal(r2(sum(g.map(l => l.amount))), 700); assert.equal(ok.plans[0].goalShortfall, null);
+  assert.ok(ok.plans[0].lines.findIndex(l => l.kind === 'goal') > ok.plans[0].lines.findIndex(l => l.kind === 'bill'), 'goals only after bills');
+  const short = plan(1400); assert.ok(short.plans[0].goalShortfall.length >= 3); assert.ok(short.warnings.some(w => /goal contributions do not all fit/.test(w)), 'the shortfall is stated');
+  assert.ok(short.plans[0].lines.filter(l => l.kind === 'bill').every(l => l.amount === l.needed), 'bills stay funded first');
 });

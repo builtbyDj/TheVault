@@ -33,7 +33,7 @@ function build(db, uid, asOf = new Date().toISOString().slice(0, 10)) {
   const calendarAvg = Object.keys(byMonth).length ? r2(sum(Object.values(byMonth)) / Object.keys(byMonth).length) : null;
   const income = { monthly: stated ?? sched.monthly ?? calendarAvg, source: stated != null ? 'you entered it' : sched.monthly != null ? 'pay schedule from your deposits' : calendarAvg != null ? 'calendar-month average (no regular schedule found yet)' : 'unknown',
     basis: stated != null ? `You entered $${stated.toFixed(2)} a month.` : sched.basis, frequency: sched.primary ? sched.primary.frequency : null, perPaycheck: sched.primary ? sched.primary.mean : null, weekday: sched.primary ? sched.primary.weekday : null,
-    nextPayday: sched.next, lastPayday: sched.primary ? sched.primary.last : null, streams: sched.streams.map(s => ({ label: s.label, frequency: s.frequency, count: s.count, mean: s.mean, monthly: s.monthly, next: s.next, why: s.why })), detected: sched.monthly, calendarAvg, byMonth };
+    nextPayday: sched.next, lastPayday: sched.primary ? sched.primary.last : null, payDays: sched.primary ? sched.primary.days : null, streams: sched.streams.map(s => ({ label: s.label, frequency: s.frequency, count: s.count, mean: s.mean, monthly: s.monthly, next: s.next, why: s.why })), detected: sched.monthly, calendarAvg, byMonth };
   income.mismatch = stated != null && sched.monthly != null && Math.abs(stated - sched.monthly) > Math.max(25, sched.monthly * 0.05) ? `You entered $${stated.toFixed(2)} a month; your deposits show about $${sched.monthly.toFixed(2)} (${sched.basis}).` : null;
 
   // obligations: confirmed bills and loan payments, plus regular payments the statements show that are not on file

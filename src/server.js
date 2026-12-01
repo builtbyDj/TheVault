@@ -4,7 +4,7 @@ const http = require('node:http'), fs = require('node:fs'), path = require('node
 const SAFETY = require('./safety'); const TR = require('./transform'), L = require('./learn'), X = require('./extract'), I = require('./intel'), DB = require('./debt'), PD = require('./payday'), E = require('./engine');
 const D = require('./db'), { compute, subKey } = require('./brain'), { parseStatement, categorize } = require('./parse');
 const G = require('./game'), CSV = require('./csv'), SAMPLE = require('./sample'), ST = require('./statement');
-const IN = require('./intake'), RDR = require('./readers'); const AC = require('./accounts'), RC = require('./reconcile'), PIC = require('./picture'), XF = require('./transfers'), QN = require('./questions'), AP = require('./accountplan');
+const IN = require('./intake'), RDR = require('./readers'); const AC = require('./accounts'), RC = require('./reconcile'), PIC = require('./picture'), MRI = require('./mri'), XF = require('./transfers'), QN = require('./questions'), AP = require('./accountplan');
 const MODEL = (typeof process !== 'undefined' && process.env && process.env.VAULT_MODEL) || 'claude-opus-5-5';
 // AI features are switched off until every model answer is checked against the app's own numbers (owner decision, Nov 2026).
 const AI_ENABLED = false;
@@ -170,7 +170,12 @@ function createApp(db, opts = {}) {
   const PPY = { weekly: 52, biweekly: 26, 'semi-monthly': 24, monthly: 12 };
   const todayStr = () => new Date().toISOString().slice(0, 10);
   function paydayBuild(uid, count = 6) {
-    const st = compute(db, uid); const P = st.profile; const v = k => P[k]?.value;
+    const st = compute(db, uid); const P = st.profile;
+    // re-engineering Phase 2 (RE-17, D1): what you typed wins; otherwise the pay schedule found in your deposits is used, labelled, so you
+    // never re-enter what the statements already show. The next payday comes from when your pay actually landed (INV-2).
+    const pi = st.picture && st.picture.income; const DET = pi && pi.frequency && pi.perPaycheck ? { pay_schedule: pi.frequency, paycheck_amount: pi.perPaycheck, next_payday: pi.nextPayday, pay_days: pi.payDays ? pi.payDays.join(',') : null } : {};
+    const fromDeposits = Object.keys(DET).filter(k => DET[k] != null && (P[k]?.value == null || P[k]?.value === ''));
+    const v = k => (P[k]?.value != null && P[k]?.value !== '' ? P[k].value : DET[k] ?? undefined);
     const missing = [];
     if (!v('pay_schedule')) missing.push('Choose how often you are paid.');
     if (!v('paycheck_amount')) missing.push('Enter your usual take-home per paycheck.');
@@ -199,7 +204,7 @@ function createApp(db, opts = {}) {
     const out = PD.generatePlans({ arrears, arrearsIndex: 0, priorityDebt: prio, strategyLabel: ds.approved ? ds.strategy : 'avalanche - not yet approved by you', frequency: freq, anchor, payDays, irregularDates: irr, expected: Number(v('paycheck_amount') || 0), actualByDate, count, second: v('pay2_schedule') && Number(v('pay2_amount')) > 0 && v('pay2_next') ? { frequency: v('pay2_schedule'), anchor: v('pay2_next'), amount: Number(v('pay2_amount')), name: 'Second job' } : null,
       bills: st.bills.filter(b => !b.cancelled).map(b => ({ name: b.name, amount: b.amount, dueDay: b.due_day, frequency: b.frequency || 'monthly', dueMonth: b.due_month, dueDay2: b.due_day2, dueDate: b.due_date })), giving: Number(v('giving_pct')) > 0 ? { pct: Math.min(50, Number(v('giving_pct'))), name: v('giving_name') || 'Giving', first: v('giving_when') === 'first' } : null,
       subSavings: st.subscriptions.cancelMonthly > 0 ? { monthly: st.subscriptions.cancelMonthly, ...subTarget(uid, st) } : null, debts: st.debts.map(d => ({ name: d.name, balance: d.balance, apr: d.apr, minPayment: d.min_payment, dueDay: d.due_day })), essentials: ess,
-      emergency: { saved: efSaved, target: efTarget }, goals: st.goals.map(g => ({ name: g.name, target: g.target, saved: g.saved, monthly: g.monthly_contribution > 0 ? g.monthly_contribution : null })) });
+      emergency: { saved: efSaved, target: efTarget }, goals: st.goals.map(g => ({ id: g.id, name: g.name, target: g.target, saved: g.saved, priority: g.priority, monthly: g.monthly_contribution > 0 ? g.monthly_contribution : null })) });
     out.plans = out.plans.map(pl => { const o = ovr[pl.payDate]; if (!o) return pl; const r = PD.applyOverrides(pl, o); return r.ok ? { ...r.plan, adjusted: true } : pl; });
     // integrity (re-engineering Phase 0): a real overdraft is covered before anything optional; optional allocations are held
     // (not spent, not given a job) while a known obligation is unfunded or unknown, or the records contradict themselves
@@ -238,6 +243,10 @@ function createApp(db, opts = {}) {
       const acts = db.prepare('SELECT * FROM plan_actions WHERE user_id=? AND version_id=? ORDER BY id').all(uid, v.id); const sig = l => l.filter(x => x.amount > 0).map(x => x.key + '=' + x.amount).sort().join('|');
       pl.approval = { status: 'approved', version: v.version, approvedAt: v.created, changedSince: sig(JSON.parse(v.lines)) !== sig(pl.lines), actions: acts.map(x => ({ id: x.id, key: x.line_key, kind: x.kind, name: x.name, amount: x.amount, due: x.due, status: x.status, paid: x.paid_amount, matched: !!x.txn_id, note: x.note })) }; });
     out.missing = missing; out.emergencyGap = Math.max(0, efTarget - efSaved); out.essentialsUsed = ess; out.today = tdy;
+    // INV-2: a typed or paystub payday that runs a day or more off from when pay actually lands is named, not silently used
+    if (P.next_payday?.value && DET.next_payday && DET.pay_schedule === v('pay_schedule') && { weekly: 7, biweekly: 14 }[DET.pay_schedule]) { const stp = { weekly: 7, biweekly: 14 }[DET.pay_schedule]; const off = ((Math.round((Date.parse(P.next_payday.value) - Date.parse(DET.next_payday)) / 864e5) % stp) + stp) % stp; const d2 = off > stp / 2 ? off - stp : off;
+      if (d2 !== 0) (out.warnings ||= []).push(`The payday on file (${P.next_payday.value}) is ${Math.abs(d2)} day${Math.abs(d2) === 1 ? '' : 's'} ${d2 > 0 ? 'later' : 'earlier'} than when your pay has been landing (${DET.next_payday}, ${pi.weekday}s). Plans use the date on file; change it on Payday if your pay lands earlier.`); }
+    if (fromDeposits.length) out.payFrom = { keys: fromDeposits, note: `Pay schedule from your deposits: ${pi.basis}. Next payday ${pi.nextPayday} (when your pay has been landing). Change it on Payday if it is wrong.` };
     return out;
   }
 
@@ -375,7 +384,7 @@ function createApp(db, opts = {}) {
     const deadlines = I.deadlines({ bills: st.bills, debts: st.debts, custom: db.prepare('SELECT * FROM deadlines WHERE user_id=?').all(uid), today, days: 21 });
     const checking = st.cashOnHand;
     const wx = G.weather({ today, plans: c.plans, surplus: c.surplus, saved: c.saved, checking, deadlines });
-    const ob = st.onboarding; const m = G.mri({ incomeMonthly: c.incomeMonthly, surplus: c.surplus, debtMin: c.ds.mins, essentials: c.essentials, saved: c.saved, utilization: c.util ? c.util.overall : null, quiz: qr ? qr.overall : null, dataConfidence: ob.length ? Math.round(ob.filter(x => x.done).length / ob.length * 100) : null, missing: c.allMissing });
+    const ob = st.onboarding; const m = MRI.compute(P2.dnaCtx(uid)); /* re-engineering Phase 2 (RE-18): one MRI, the same one Financial DNA shows; the game layer only displays it */
     const events = db.prepare('SELECT key,ts,xp,keys,reason FROM xp_events WHERE user_id=? ORDER BY ts DESC').all(uid);
     const lastTs = gr.seen.lastTs || ''; const fresh = events.filter(e => e.ts > lastTs && (e.xp >= 100 || /^(boss|ach|goal|quest|streak|setup):/.test(e.key))).slice(0, 6);
     const goalsDone = st.goals.filter(g => g.target > 0 && g.saved >= g.target).map(g => g.id); const totalDebt = st.debts.reduce((s, d) => s + (d.balance || 0), 0);

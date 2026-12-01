@@ -14,7 +14,7 @@ test('signup with just a name + avatar; profile picker lists people (no emails, 
   assert.equal((await call('/api/signup', 'POST', { name: '', password: 'x' }, null)).status, 400);
 });
 test('real actions earn XP once; quests and weather come back', async () => {
-  let g = (await call('/api/game')).json; assert.ok(g.level.xp >= 70, 'welcome + avatar'); assert.equal(g.me.name, 'Jordan'); assert.ok(g.quests.length > 0); assert.ok(g.weather.icon); assert.ok(g.mri.scores.length === 6);
+  let g = (await call('/api/game')).json; assert.ok(g.level.xp >= 70, 'welcome + avatar'); assert.equal(g.me.name, 'Jordan'); assert.ok(g.quests.length > 0); assert.ok(g.weather.icon); assert.ok(g.mri.scores.length === 8, 'one MRI (re-engineering Phase 2): the same eight areas Financial DNA shows'); { const dna = (await call('/api/dna')).json; if (dna && dna.mri) assert.deepEqual(g.mri.scores.map(s => s.score), dna.mri.scores.map(s => s.score)); }
   for (const m of ['March', 'April']) await call('/api/paste', 'POST', { text: fs.readFileSync(__dirname + `/../fixtures/${m}.txt`, 'utf8') });
   await call('/api/game/lesson', 'POST', { id: 'apr' }); await call('/api/game/lesson', 'POST', { id: 'apr' });
   assert.equal((await call('/api/game/lesson', 'POST', { id: 'nope' })).status, 400);

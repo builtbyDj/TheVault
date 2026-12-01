@@ -122,6 +122,7 @@ function generatePlans(inp) {
     if (unfunded.length) status = 'shortfall';
     else if (left <= 0.005) status = 'tight';
     // discretionary only when essentials & minimums are fully funded
+    let goalShortfall = null;
     if (status !== 'shortfall') {
       if (gv && !gv.first) take('giving', 'giving', `${gv.name || 'Giving'} (${gv.pct}%)`, gAmt, { note: 'after bills and minimums' });
       // Money freed by subscriptions you cancelled gets a job instead of disappearing into spending.
@@ -129,13 +130,17 @@ function generatePlans(inp) {
       const bufTarget = r2(Math.min(left, income * 0.05)); take('buffer', 'buffer', 'Cash buffer (stay above $0)', bufTarget);
       let R = left; const efNeed = Math.max(0, (inp.emergency?.target ?? 0) - (inp.emergency?.saved ?? 0));
       const hi = debts.find(x => x.name === inp.priorityDebt && x.balance > 0) || debts.filter(x => x.apr != null && x.balance > 0).sort((a, b) => b.apr - a.apr)[0];
-      // a goal with a monthly contribution the person confirmed gets that amount (per paycheck) before the shares; otherwise the first open goal gets a share
-      const goal = (inp.goals || []).find(g => g.monthly > 0 && (g.saved || 0) < g.target) || (inp.goals || []).find(g => (g.saved || 0) < g.target);
-      const fixedGoal = goal && goal.monthly > 0 ? Math.min(r2(goal.target - (goal.saved || 0)), r2(perCheck(goal.monthly))) : 0;
-      if (fixedGoal > 0) take('goal', 'goal', goal.name, fixedGoal, { note: 'the ' + '$' + Number(goal.monthly).toFixed(2) + ' a month you confirmed' });
-      let w = { emergency: efNeed > 0 ? 0.35 : 0, debt: hi ? 0.25 : 0, goal: goal && !fixedGoal ? 0.15 : 0, personal: 0.25 };
+      // re-engineering Phase 2 (RE-22): EVERY goal with a monthly contribution the person confirmed is funded, in goal order (priority,
+      // then the order they were added), each up to what is left; a contribution that does not fit is reported as a shortfall, never
+      // silently dropped. Only when no contribution is confirmed does the first open goal get a share.
+      const open = (inp.goals || []).filter(g => (g.saved || 0) < g.target).map((g, k) => ({ ...g, _k: k })).sort((a, b) => (a.priority ?? 5) - (b.priority ?? 5) || a._k - b._k);
+      const confirmed = open.filter(g => g.monthly > 0); const goal = confirmed[0] || open[0]; let fixedGoal = 0; const goalShort = [];
+      for (const g of confirmed) { const want = Math.min(r2(g.target - (g.saved || 0)), r2(perCheck(g.monthly))); const before = left;
+        take('goal:' + norm(g.name), 'goal', g.name, want, { note: 'the ' + '$' + Number(g.monthly).toFixed(2) + ' a month you confirmed', goalId: g.id ?? null });
+        const got = r2(before - left); fixedGoal = r2(fixedGoal + got); if (got + 0.005 < want) goalShort.push({ name: g.name, short: r2(want - got) }); }
+      let w = { emergency: efNeed > 0 ? 0.35 : 0, debt: hi ? 0.25 : 0, goal: goal && !confirmed.length ? 0.15 : 0, personal: 0.25 };
       const tw = w.emergency + w.debt + w.goal + w.personal; for (const k in w) w[k] /= tw;
-      const pool = fixedGoal > 0 ? left : R;
+      const pool = confirmed.length ? left : R; goalShortfall = goalShort.length ? goalShort : null;
       if (w.emergency) take('emergency', 'emergency', 'Emergency fund', Math.min(efNeed, r2(pool * w.emergency)));
       if (w.debt) take('extra_debt', 'extra_debt', `Extra toward ${hi.name}` + (inp.strategyLabel ? ` (${inp.strategyLabel})` : ' (highest APR)'), Math.min(hi.balance, r2(pool * w.debt)), { debt: hi.name });
       if (w.goal) take('goal', 'goal', goal.name, Math.min(goal.target - (goal.saved || 0), r2(pool * w.goal)));
@@ -144,11 +149,12 @@ function generatePlans(inp) {
     const allocated = r2(lines.reduce((s, l) => s + l.amount, 0));
     // quarterly / yearly / one-time bills due in this window are paid from what was set aside - shown, not taken again
     const fromFunds = sinking.map(b => ({ name: b.name, amount: b.amount, due: nextDue(b, d) })).filter(x => x.due && x.due < ends[i]);
-    return { fromFunds, payDate: d, windowEnd: ends[i], income, lines, allocated, unallocated: r2(income - allocated), mustHaveTotal, status, unfunded, actual: inp.actualByDate?.[d] != null };
+    return { fromFunds, payDate: d, windowEnd: ends[i], income, lines, allocated, unallocated: r2(income - allocated), mustHaveTotal, status, unfunded, goalShortfall, actual: inp.actualByDate?.[d] != null };
   });
   const vis = plans.slice(0, count), short = vis.filter(p => p.status === 'shortfall');
   const allWarn = [...warnings];
   if (short.length) allWarn.push(`${short.length} of your next ${vis.length} paychecks cannot cover essentials and minimums (worst gap ${r2(Math.max(...short.map(p => p.unfunded.reduce((s, u) => s + u.short, 0))))}). No surplus is assumed. First affected: ${short[0].payDate}.`);
+  { const gs = vis.filter(p => p.goalShortfall); if (gs.length) allWarn.push(`Your confirmed goal contributions do not all fit in ${gs.length} of your next ${vis.length} paychecks (first: ${gs[0].payDate}, short ${gs[0].goalShortfall.map(g => `${g.name} $${g.short.toFixed(2)}`).join(', ')}). Goals are funded in your order; the rest waits - nothing is borrowed for them.`); }
   if (frequency === 'irregular' && !inp.combined) allWarn.push('Irregular income: plans only cover paychecks you entered. Add each expected paycheck date and amount.');
   return { plans: plans.slice(0, count), warnings: allWarn, paydates: dates.slice(0, count) };
 }

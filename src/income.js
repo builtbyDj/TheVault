@@ -49,6 +49,7 @@ function paySchedule(txs, asOf = new Date().toISOString().slice(0, 10)) {
   const streams = Object.entries(groups).map(([payer, ts]) => { ts.sort((x, y) => x.date.localeCompare(y.date)); const dates = ts.map(t => t.date); const c = cadence(dates); const rawMean = ts.reduce((s, t) => s + t.amount, 0) / ts.length; const mean = r2(rawMean);
     const s = { payer, label: ts[ts.length - 1].description, count: ts.length, mean, frequency: c.frequency, why: c.why, dates, last: dates[dates.length - 1], amounts: ts.map(t => t.amount) };
     s.monthly = c.frequency ? r2(rawMean * PER_YEAR[c.frequency] / 12) : null; s.next = c.frequency ? nextPay(s, asOf) : null;
+    s.days = c.frequency === 'semi-monthly' ? twoDays(s.dates.map(d => Number(d.slice(8, 10)))).map(mode) : c.frequency === 'monthly' ? [mode(s.dates.map(d => Number(d.slice(8, 10))))] : null;
     s.weekday = c.frequency === 'weekly' || c.frequency === 'biweekly' ? ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][mode(dates.map(d => new Date(d + 'T00:00:00Z').getUTCDay()))] : null; return s; })
     .sort((a, b) => (b.monthly || 0) - (a.monthly || 0));
   const regular = streams.filter(s => s.frequency && s.count >= 3); const irregular = streams.filter(s => !regular.includes(s));

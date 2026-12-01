@@ -119,7 +119,7 @@ function makePhase2(x) {
     const a = Object.fromEntries(an.analyses.map(x => [x.key, x])); const fc = P1.run(uid, 30); const cv = creditView(uid);
     const q = db.prepare('SELECT overall FROM quiz_results WHERE user_id=? ORDER BY id DESC LIMIT 1').get(uid);
     const saved = st.savingsVerified ?? Number(st.profile.emergency_saved?.value ?? 0); const emergencyMonths = necessities > 0 ? Math.round((saved / necessities) * 10) / 10 : null;
-    const own = t => ['auto', 'yes', 'mark'].includes(t.xfer); const months = [...new Set(txs.map(t => t.date.slice(0, 7)))].sort().slice(-6);
+    const own = t => ['auto', 'yes', 'mark'].includes(t.xfer); const months = st.picture && st.picture.monthsCovered.length ? st.picture.monthsCovered.slice(-6) : [...new Set(txs.map(t => t.date.slice(0, 7)))].sort().slice(-6); // re-engineering Phase 2: the picture's months
     const monthsNet = months.map(mm => txs.filter(t => t.date.startsWith(mm) && !own(t) && t.xfer !== 'maybe').reduce((s, t) => s + t.amount, 0));
     const surplus = st.flow ? st.flow.remaining : null; const goals = st.goals || []; const funded = goals.filter(g => g.target_date && surplus > 0 && ((g.target - (g.saved || 0)) / Math.max(1, (Date.parse(g.target_date) - Date.now()) / (30.4 * 864e5))) <= surplus / Math.max(1, goals.length)).length;
     const behaviour = [...(a.dependency && Array.isArray(a.dependency.value) && a.dependency.value.length ? [a.dependency.text] : []), ...(a.cycling && a.cycling.value && a.cycling.value.cardsCycling ? [a.cycling.text] : [])];
@@ -132,7 +132,7 @@ function makePhase2(x) {
     const c = dnaCtx(uid); const decided = Object.fromEntries(db.prepare("SELECT key,value FROM facts WHERE user_id=? AND area='dna'").all(uid).map(f => [f.key.replace('profile:', ''), f.value]));
     const prof = DNA.profiles(c).map(pf => ({ ...pf, status: decided[pf.key] === 'confirmed' ? 'confirmed by you' : decided[pf.key] === 'disputed' ? 'you said this does not fit' : pf.status })).filter(pf => decided[pf.key] !== 'disputed').concat(DNA.profiles(c).filter(pf => decided[pf.key] === 'disputed').map(pf => ({ ...pf, status: 'you said this does not fit' })));
     const active = prof.filter(x => x.status !== 'you said this does not fit');
-    return { confidence: c.coverage.level, monthsCovered: c.coverage.monthsCovered, skipped: c.facts.onboarding === 'skipped', profiles: prof, primary: active[0] || null, secondary: active[1] || null, strengths: DNA.strengths(c), mri: DNA.mri(c), rootCause: DNA.rootCause(c),
+    return { confidence: c.coverage.level, monthsCovered: c.coverage.monthsCovered, skipped: c.facts.onboarding === 'skipped', profiles: prof, primary: active[0] || null, secondary: active[1] || null, strengths: DNA.strengths(c), mri: require('./mri').compute(c), rootCause: DNA.rootCause(c),
       note: 'Patterns in your records and things you told me - not a judgment of you, and not a diagnosis. Confirm what fits; anything that does not fit, say so and it is set aside.' };
   }
 
