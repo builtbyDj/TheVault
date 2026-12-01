@@ -1,0 +1,137 @@
+{
+  "build": "single",
+  "errors": [],
+  "external": [],
+  "screens": {
+    "spend": {
+      "rendered": true,
+      "errors": 0,
+      "showsIncome": false,
+      "showsLeft": false,
+      "nearButNotIncome": [],
+      "context": []
+    },
+    "architect": {
+      "rendered": true,
+      "errors": 0,
+      "showsIncome": false,
+      "showsLeft": true,
+      "nearButNotIncome": [],
+      "context": []
+    },
+    "lifecal": {
+      "rendered": true,
+      "errors": 0,
+      "showsIncome": false,
+      "showsLeft": false,
+      "nearButNotIncome": [],
+      "context": []
+    },
+    "memory": {
+      "rendered": true,
+      "errors": 0,
+      "showsIncome": false,
+      "showsLeft": false,
+      "nearButNotIncome": [],
+      "context": []
+    },
+    "journal": {
+      "rendered": true,
+      "errors": 0,
+      "showsIncome": false,
+      "showsLeft": false,
+      "nearButNotIncome": [],
+      "context": []
+    },
+    "review": {
+      "rendered": true,
+      "errors": 0,
+      "showsIncome": false,
+      "showsLeft": false,
+      "nearButNotIncome": [],
+      "context": []
+    },
+    "me": {
+      "rendered": true,
+      "errors": 0,
+      "showsIncome": false,
+      "showsLeft": false,
+      "nearButNotIncome": [],
+      "context": []
+    },
+    "ripple": {
+      "rendered": true,
+      "errors": 0,
+      "showsIncome": false,
+      "showsLeft": false,
+      "nearButNotIncome": [],
+      "context": []
+    },
+    "challenges": {
+      "rendered": true,
+      "errors": 0,
+      "showsIncome": false,
+      "showsLeft": false,
+      "nearButNotIncome": [],
+      "context": []
+    },
+    "forecast": {
+      "rendered": true,
+      "errors": 0,
+      "showsIncome": false,
+      "showsLeft": false,
+      "nearButNotIncome": [
+        3818.27
+      ],
+      "context": [
+        "a promise. Estimate: No balance yet for Savings ending 4410. Type today's balance or add a statement. Safe to spend now $3,818.27 Lowest combined bala"
+      ]
+    },
+    "progress": {
+      "rendered": true,
+      "errors": 0,
+      "showsIncome": false,
+      "showsLeft": false,
+      "nearButNotIncome": [],
+      "context": []
+    },
+    "roadmap": {
+      "rendered": true,
+      "errors": 0,
+      "showsIncome": false,
+      "showsLeft": true,
+      "nearButNotIncome": [],
+      "context": []
+    },
+    "sim": {
+      "rendered": true,
+      "errors": 0,
+      "showsIncome": false,
+      "showsLeft": false,
+      "nearButNotIncome": [],
+      "context": []
+    },
+    "dashboard": {
+      "rendered": true,
+      "errors": 0,
+      "showsIncome": false,
+      "showsLeft": false,
+      "nearButNotIncome": [
+        3818.27
+      ],
+      "context": [
+        "reminders, your transformation, debt and savings charts, achievements and the weekly briefing. Safe to spend Forecast › $3,818.27 through 2026-12-31 w"
+      ]
+    }
+  },
+  "current": "dashboard",
+  "picture": {
+    "income": 3792.8,
+    "left": 1303.64,
+    "months": [
+      "2026-09",
+      "2026-10",
+      "2026-11"
+    ]
+  }
+}

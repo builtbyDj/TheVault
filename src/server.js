@@ -4,7 +4,7 @@ const http = require('node:http'), fs = require('node:fs'), path = require('node
 const SAFETY = require('./safety'); const TR = require('./transform'), L = require('./learn'), X = require('./extract'), I = require('./intel'), DB = require('./debt'), PD = require('./payday'), E = require('./engine');
 const D = require('./db'), { compute, subKey } = require('./brain'), { parseStatement, categorize } = require('./parse');
 const G = require('./game'), CSV = require('./csv'), SAMPLE = require('./sample'), ST = require('./statement');
-const IN = require('./intake'), RDR = require('./readers'); const AC = require('./accounts'), RC = require('./reconcile'), PIC = require('./picture'), MRI = require('./mri'), XF = require('./transfers'), QN = require('./questions'), AP = require('./accountplan');
+const IN = require('./intake'), RDR = require('./readers'); const AC = require('./accounts'), RC = require('./reconcile'), PIC = require('./picture'), MRI = require('./mri'), JN = require('./journey'), XF = require('./transfers'), QN = require('./questions'), AP = require('./accountplan');
 const MODEL = (typeof process !== 'undefined' && process.env && process.env.VAULT_MODEL) || 'claude-opus-5-5';
 // AI features are switched off until every model answer is checked against the app's own numbers (owner decision, Nov 2026).
 const AI_ENABLED = false;
@@ -741,6 +741,9 @@ function createApp(db, opts = {}) {
       return json(res, 200, { ownTransfers: own.map(x => ({ date: x.out.date, amount: -x.out.amount, from: x.out.account_id, to: x.in.account_id, out: x.out.description, in: x.in.description, category: x.out.category })), waiting: txs.filter(t => t.xfer === 'maybe').length, mentioned: RC.mentionedAccounts(txs.filter(t => t.xfer !== 'yes'), accts) }); }
     // the financial picture every engine reads (re-engineering Phase 2, RE-16)
     if (p === '/api/picture' && m === 'GET') return json(res, 200, PIC.build(db, uid, todayStr()));
+    // the first look (Phase 3, F-36): seven steps from documents to a plan, with priorities ranked from the picture
+    if (p === '/api/journey' && m === 'GET') { const pc = PIC.build(db, uid, todayStr()); const docs = db.prepare('SELECT count(*) n FROM documents WHERE user_id=?').get(uid).n; const withRows = db.prepare('SELECT count(DISTINCT doc_id) n FROM transactions WHERE user_id=? AND doc_id IS NOT NULL').get(uid).n;
+      let plans = null; try { plans = paydayBuild(uid, 2).plans; } catch (e) { plans = null; } return json(res, 200, JN.steps({ pc, docs, docsWithRows: withRows, plans })); }
     // regular payments the statements show that are not on file: proposed, never added without your confirmation (RE-15)
     if (p === '/api/obligations' && m === 'GET') { const pc = PIC.build(db, uid, todayStr()); return json(res, 200, { state: pc.obligations.state, proposals: pc.obligations.proposals, bills: pc.obligations.bills, debtMinimums: pc.obligations.debtMinimums }); }
     if (p === '/api/obligations/confirm' && m === 'POST') { const b = await body(req); const pc = PIC.build(db, uid, todayStr()); const byKey = Object.fromEntries(pc.obligations.proposals.map(x => [x.key, x])); const done = [];

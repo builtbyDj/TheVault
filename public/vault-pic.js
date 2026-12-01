@@ -49,3 +49,25 @@ function exNext() { EXQ.shift(); EX = EXQ[0] || null; render(); }
 { const _exCard = exCard; exCard = function () { const h = _exCard(); if (!h || !EXQ.length) return h; const k = EXQ.indexOf(EX); const head = `<div class="mut" id="exqueue" style="margin:0 0 6px">Document ${k < 0 ? 1 : k + 1} of ${EXQ.length}${EX && EX._file ? ': ' + esc(EX._file) : ''}</div>`;
   return h.replace('onclick="EX=null;render()"', 'onclick="exNext()"').replace(/(<div class="card"[^>]*>)/, '$1' + head); }; }
 { const _applyEx = applyEx; applyEx = async function () { const rest = EXQ.slice(EXQ.indexOf(EX) + 1); await _applyEx(); if (!EX && rest.length) { EXQ = rest; EX = rest[0]; tab = 'docs'; render(); } else if (!EX) EXQ = []; }; }
+/* ---------- the first look (Phase 3, F-36): seven steps from documents to a plan ---------- */
+var JNY = null;
+function jnyLoad() { _api('/api/journey').then(r => { JNY = r.ok ? r.j : { error: (r.j && r.j.error) || 'failed' }; render(); }); }
+function journey() {
+  if (!JNY) { jnyLoad(); return '<p class="mut">Looking at your records…</p>'; } if (JNY.error) return `<div class="card"><div class="mut">${esc(JNY.error)}</div></div>`;
+  const J = JNY; const stepRow = (s, i) => `<div class="row" style="align-items:flex-start"><span style="flex:1"><b>${i + 1}. ${esc(s.label)}</b> ${s.done ? '<span class="pill">done</span>' : s.key === J.next ? '<span class="pill">next</span>' : ''}<div class="mut" style="font-size:12px">${esc(s.detail)}</div></span>${s.key === 'priorities' ? '' : `<a class="chip" onclick="jnyGo('${esc(s.go)}')">${s.done ? 'View' : 'Go'}</a>`}</div>`;
+  const pri = J.priorities.length ? `<div class="card" id="jpri"><h3>What needs attention first</h3>${J.priorities.map((p, i) => `<div class="q" style="margin-top:6px"><b>${i + 1}. ${esc(p.title)}</b><div class="mut" style="font-size:12px">${esc(p.why)}</div><a class="chip" onclick="jnyGo('${esc(p.go)}')">Go</a></div>`).join('')}</div>` : '';
+  const seen = J.patterns.filter(b => b.status === 'seen'); const pat = J.monthsCovered.length ? `<div class="card" id="jpat"><h3>Patterns in your money</h3>${seen.length ? seen.map(b => `<div class="q" style="margin-top:6px"><b>${esc(b.label)}</b><div style="font-size:13px">${esc(b.text)}</div><div class="mut" style="font-size:12px">${esc(b.note || '')}</div></div>`).join('') : '<div class="mut">No overdraft use, short-term borrowing or savings round trips in your statements.</div>'}<a class="chip" onclick="jnyGo('dna')">Your Financial DNA</a></div>` : '';
+  return `<div class="card" id="journey"><h2 style="font-size:22px">Your first look</h2><div class="mut">${esc(J.note)} ${J.doneCount} of ${J.steps.length} steps done.</div>${J.steps.map(stepRow).join('')}</div>` + pri + pat;
+}
+function jnyGo(t) { JNY = null; if (typeof PIC !== 'undefined') PIC = null; if (t === 'payday' && typeof PD !== 'undefined') PD = null; tab = t; render(); }
+{ const s3 = window.SCREENS3 || {}; window.SCREENS3 = { ...s3, journey }; }
+SUB2.push('journey');
+/* Start opens the first look (all documents at once, then the picture), not the one-month flow; Home shows the next step until it is done */
+startAssess = async function () { await api('/api/onboarding', 'POST', { status: 'started' }); JNY = null; tab = 'journey'; render(); };
+{ const _sc = startCard; startCard = function () { const h = _sc(); if (!JNY) { if (tab === 'home') _api('/api/journey').then(r => { if (r.ok) { JNY = r.j; if (tab === 'home') render(); } }); return h; }
+  if (!JNY.next || JNY.error || JNY.doneCount === 0) return h; const st = JNY.steps.find(s => s.key === JNY.next);
+  return `<div class="card" id="jhome"><div class="row" style="border:0;padding:0"><h3>Your first look: ${JNY.doneCount} of ${JNY.steps.length} done</h3><a class="chip" onclick="jnyGo('journey')">Continue ›</a></div><div class="mut">Next: ${esc(st.label)}. ${esc(st.detail)}</div></div>` + h; }; }
+/* after documents are filed, the upload report offers the first look */
+{ const _rep3 = reUploadReport; reUploadReport = function () { const h = _rep3(); if (!h || !UPR || (!UPR.results && UPR.pending.length)) return h; JNY = null; return h + `<div class="card"><a class="chip" id="tojourney" onclick="jnyGo('journey')">Continue your first look</a></div>`; }; }
+/* Home: the start card (no data yet) or "continue your first look" (until its steps are done), above the rest */
+{ const _homePIC = window.homeV3; if (_homePIC) window.homeV3 = function () { const h = _homePIC(); let c = ''; try { c = startCard(); } catch (e) { c = ''; } if (!c) return h; const at = h.indexOf('<div class="card"'); return at < 0 ? c + h : h.slice(0, at) + c + h.slice(at); }; }

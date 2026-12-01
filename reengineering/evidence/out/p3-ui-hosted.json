@@ -1,0 +1,165 @@
+{
+  "build": "hosted",
+  "errors": [],
+  "external": [],
+  "checks": {
+    "startCard": 1,
+    "journeyStart": {
+      "done": 0,
+      "next": "upload",
+      "steps": [
+        "Add your documents",
+        "What I found",
+        "Confirm in one pass",
+        "Where you stand",
+        "What needs attention first",
+        "Patterns in your money",
+        "Your plan, paycheck by paycheck"
+      ]
+    },
+    "report": [
+      [
+        "checking-0.txt",
+        "filed"
+      ],
+      [
+        "checking-1.txt",
+        "filed"
+      ],
+      [
+        "checking-2.txt",
+        "filed"
+      ],
+      [
+        "wallet-0.txt",
+        "needs your confirmation"
+      ],
+      [
+        "wallet-1.txt",
+        "needs your confirmation"
+      ],
+      [
+        "wallet-2.txt",
+        "needs your confirmation"
+      ],
+      [
+        "card-a-0.txt",
+        "needs your confirmation"
+      ],
+      [
+        "card-a-1.txt",
+        "needs your confirmation"
+      ],
+      [
+        "card-a-2.txt",
+        "needs your confirmation"
+      ],
+      [
+        "card-b-0.txt",
+        "needs your confirmation"
+      ],
+      [
+        "card-b-1.txt",
+        "needs your confirmation"
+      ],
+      [
+        "card-b-2.txt",
+        "needs your confirmation"
+      ],
+      [
+        "paystub-1113.txt",
+        "values to review"
+      ],
+      [
+        "paystub-1127.txt",
+        "values to review"
+      ]
+    ],
+    "queue": [
+      "paystub-1113.txt",
+      "paystub-1127.txt"
+    ],
+    "queueShown": "Document 1 of 2: paystub-1113.txt",
+    "queueSecond": "Document 1 of 1: paystub-1127.txt",
+    "afterUpload": {
+      "done": 5,
+      "next": "confirm",
+      "priorities": [
+        "Confirm 5 regular payments",
+        "Is the savings account ending 4410 yours?",
+        "Save an amount that can stay"
+      ]
+    },
+    "final": {
+      "done": 7,
+      "of": 7,
+      "next": null,
+      "steps": [
+        [
+          "upload",
+          true
+        ],
+        [
+          "understand",
+          true
+        ],
+        [
+          "confirm",
+          true
+        ],
+        [
+          "position",
+          true
+        ],
+        [
+          "priorities",
+          true
+        ],
+        [
+          "patterns",
+          true
+        ],
+        [
+          "plan",
+          true
+        ]
+      ],
+      "priorities": [
+        [
+          4,
+          "Add what is owed on Auto Finance Payment"
+        ],
+        [
+          5,
+          "Save an amount that can stay"
+        ]
+      ],
+      "patterns": [
+        [
+          "overdraft",
+          "seen",
+          "occasional"
+        ],
+        [
+          "borrowing",
+          "not seen",
+          null
+        ],
+        [
+          "savings",
+          "seen",
+          "round trips"
+        ]
+      ]
+    },
+    "payday": {
+      "payFrom": null,
+      "first": [
+        "2026-12-11",
+        1750.5,
+        "ok"
+      ]
+    },
+    "homeCard": 0
+  }
+}

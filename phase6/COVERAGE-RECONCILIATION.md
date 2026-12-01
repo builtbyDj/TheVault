@@ -4,18 +4,18 @@ Generated from `spec/MASTER-REQUIREMENTS.csv` by `node spec/coverage.js`. Each r
 
 | Group | Rows | Expected | DONE | CONTAINED | EXCLUDED | NEEDS OWNER | NEEDS INFRA | NOT INDEPENDENTLY VERIFIED | PARTIAL | DEFECTIVE | NOT BUILT |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| Young-adult problems (sections 1-6) | 68 | 68 | 62 | 0 | 0 | 0 | 0 | 2 | 1 | 1 | 2 |
-| Young-adult headline features | 21 | 21 | 19 | 0 | 0 | 0 | 0 | 1 | 1 | 0 | 0 |
+| Young-adult problems (sections 1-6) | 68 | 68 | 62 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 |
+| Young-adult headline features | 21 | 21 | 19 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 |
 | Audit questions (A, D, B, L, C, E, S) | 105 | - | 99 | 0 | 0 | 1 | 0 | 4 | 1 | 0 | 0 |
 | Audit scenarios T01-T30 | 30 | 30 | 28 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 |
-| Build Guide v3 | 95 | - | 79 | 1 | 2 | 3 | 2 | 4 | 1 | 3 | 0 |
+| Build Guide v3 | 95 | - | 79 | 1 | 2 | 3 | 2 | 5 | 1 | 2 | 0 |
 | Financial Life Intelligence add-on | 137 | - | 129 | 0 | 3 | 1 | 0 | 4 | 0 | 0 | 0 |
-| Financial DNA and intake | 128 | - | 84 | 0 | 0 | 0 | 0 | 9 | 10 | 8 | 17 |
-| Build items (Phases 1-6) | 78 | - | 66 | 0 | 1 | 3 | 0 | 5 | 0 | 3 | 0 |
-| Business risk mitigations | 77 | - | 42 | 0 | 2 | 18 | 0 | 3 | 10 | 2 | 0 |
+| Financial DNA and intake | 128 | - | 84 | 0 | 0 | 0 | 0 | 38 | 3 | 1 | 2 |
+| Build items (Phases 1-6) | 78 | - | 66 | 0 | 1 | 3 | 0 | 7 | 0 | 1 | 0 |
+| Business risk mitigations | 77 | - | 42 | 0 | 2 | 18 | 0 | 5 | 10 | 0 | 0 |
 | Rules, decisions, existing features, defects, concerns | 90 | - | 80 | 2 | 0 | 1 | 0 | 7 | 0 | 0 | 0 |
-| Other sources | 213 | - | 188 | 1 | 1 | 3 | 1 | 12 | 7 | 0 | 0 |
-| **All** | **1042** | | **876** | **5** | **9** | **30** | **3** | **52** | **31** | **17** | **19** |
+| Other sources | 213 | - | 191 | 1 | 1 | 3 | 1 | 12 | 4 | 0 | 0 |
+| **All** | **1042** | | **879** | **5** | **9** | **30** | **3** | **91** | **19** | **4** | **2** |
 
 ## Not DONE
 
@@ -33,10 +33,10 @@ Generated from `spec/MASTER-REQUIREMENTS.csv` by `node spec/coverage.js`. Each r
 | EX-10 | Game layer: XP, quests, streaks, bosses, weather, MRI, recap, capsules, challenges, achievements | NOT INDEPENDENTLY VERIFIED | Re-graded 2026-12-01 (real-world investigation): one MRI (Phase 2); developer-tested only. Earlier evidence: game tests |
 | P1-05 | Safe-to-spend | NOT INDEPENDENTLY VERIFIED | Re-graded 2026-12-01 (real-world investigation): stale data now withholds safe to spend after 21 days (Phase 0); developer-tested only. Earlier evidence: phase1.test "$75 vs $120 = $45 over" (engine and API); uncertain i |
 | P1-10 | Smart Document Inbox (stage 1) | NOT INDEPENDENTLY VERIFIED | Re-graded 2026-12-01 (real-world investigation): statements are now identified from their structure (Phase 1); developer-tested only. Earlier evidence: phase1.test classifier for 13 document types; docType in import prev |
-| P1-12 | 90-day intake foundation and data confidence | DEFECTIVE | Re-graded 2026-12-01 (real-world investigation): intake coverage and data confidence wrong after the account was retyped (VLT-010). Earlier evidence: phase1.test "P1-12 API": confidence levels, checklist, completeness fo |
+| P1-12 | 90-day intake foundation and data confidence | NOT INDEPENDENTLY VERIFIED | Re-graded 2026-12-01 (real-world investigation): coverage now follows the picture and the role-protected accounts; developer-tested only. Earlier evidence: phase1.test "P1-12 API": confidence levels, checklist, completen |
 | P2-04 | Fact provenance and links | NOT INDEPENDENTLY VERIFIED | Re-graded 2026-12-01 (real-world investigation): same as RULE-03. Earlier evidence: phase2.test: kinds kept apart, intention is not a loan, links to debts |
 | P2-07 | Profile auto-fill from documents | DEFECTIVE | Re-graded 2026-12-01 (real-world investigation): profile auto-fill from documents produced a wrong profile (VLT-001..005). Earlier evidence: phase2.test: six statuses incl. conflicting and outdated; missing-information l |
-| P2-09 | Financial DNA assessment | DEFECTIVE | Re-graded 2026-12-01 (real-world investigation): Financial DNA: confidence none, 0 months, a profile from one balance. Earlier evidence: phase2.test: profiles only with evidence, behaviour-first names, confirm/dispute; M |
+| P2-09 | Financial DNA assessment | NOT INDEPENDENTLY VERIFIED | Re-graded 2026-12-01 (real-world investigation): profiles need 2 months and a repeating pattern; the picture supplies the months (Phase 3); developer-tested only. Earlier evidence: phase2.test: profiles only with evidenc |
 | P4-07 | SMS / email / push delivery | EXCLUDED | Excluded from the current release by DEC-09 (in-app reminders only). In-app reminders and the Life Calendar replace it (P4-04, P4-06) |
 | P5-05 | External AI controls | NEEDS OWNER | Controls built and tested with a local stub (phase5.test P5-05); enabling a live provider needs the owner's explicit authorization (DEC-11) and an API key; never tested against a real model |
 | P6-06 | Pilot gates and validation roadmap | NEEDS OWNER | Pilot gates and validation are the owner's business decision |
@@ -51,7 +51,7 @@ Generated from `spec/MASTER-REQUIREMENTS.csv` by `node spec/coverage.js`. Each r
 | GD-ACC-02 | Upload financial documents | NOT INDEPENDENTLY VERIFIED | built: P2-08; not independently verified: P1-10 |
 | GD-ACC-04 | Verify and correct extracted information | PARTIAL | - |
 | GD-ACC-12 | Opportunity engine researches savings (sourced, dated; live research needs a network adapter) | NEEDS INFRA | Live research of savings offers needs a network research service; sourced, dated suggestions work offline (RULE-18) |
-| GD-CARD-1.3 | Review my spending habits from bank statements | DEFECTIVE | Re-graded 2026-12-01 (real-world investigation): spending review from statements misread transfers (VLT-008, VLT-013). Earlier evidence: - |
+| GD-CARD-1.3 | Review my spending habits from bank statements | NOT INDEPENDENTLY VERIFIED | Re-graded 2026-12-01 (real-world investigation): row detail fixed (Phase 1) and transfers paired across documents (Phase 2); developer-tested only. Earlier evidence: - |
 | GD-CARD-4.1 | Chrome extension reading bank/Credit Karma pages | EXCLUDED | Reading bank or credit-site pages is bank connectivity, excluded by DEC-10; upload and screenshot import used instead |
 | GD-CARD-4.2 | Import all info into the website | DEFECTIVE | Re-graded 2026-12-01 (real-world investigation): 0 of 15 real documents ended on the right account type with correct balances. Earlier evidence: - |
 | GD-FORGOT-02 | Anchor MVP: Financial MRI six rings (Emergency Fund, Cash Flow, Savings Rate, Spending Consistency, Retirement Progress, Complexity; credit "Unknown" until real data) | NOT INDEPENDENTLY VERIFIED | Re-graded 2026-12-01 (real-world investigation): same as EX-10. Earlier evidence: - |
@@ -71,36 +71,36 @@ Generated from `spec/MASTER-REQUIREMENTS.csv` by `node spec/coverage.js`. Each r
 | FLI-10.04 | Optional external AI: disclose data leaving the device, minimize/redact, server-side keys, | NEEDS OWNER | Same as P5-05: built, off pending owner authorization |
 | FLI-13.15 | Unknown or stale balance: qualified spending/affordability results | NOT INDEPENDENTLY VERIFIED | built: none; not independently verified: P1-05 |
 | FLI-13.16 | Reminder delivery: consent, opt-out, quiet hours, dedupe, failure handling | EXCLUDED | Outside reminder delivery excluded by DEC-09 |
-| DNA1-S02 | 90-day intake of checking, savings, card and loan statements; 3 months recommended, not required; one month gives a lower-confidence assessment | DEFECTIVE | Re-graded 2026-12-01 (real-world investigation): 90-day intake reported 0 months with 3 months stored (VLT-010; integrity error added in Phase 0, coverage itself Phase 2). Earlier evidence: none yet |
+| DNA1-S02 | 90-day intake of checking, savings, card and loan statements; 3 months recommended, not required; one month gives a lower-confidence assessment | NOT INDEPENDENTLY VERIFIED | Re-graded 2026-12-01 (real-world investigation): months come from the picture (3 on the replica); developer-tested only. Earlier evidence: none yet |
 | DNA1-S03 | Reconciliation: accounts, transfers, income, expenses, missing information | NOT INDEPENDENTLY VERIFIED | Re-graded 2026-12-01 (real-world investigation): transfers paired and income frequency first (Phase 2); developer-tested only. Earlier evidence: none yet |
-| DNA1-S04 | Spending intelligence: patterns, recurring expenses, frequency, habits | DEFECTIVE | Re-graded 2026-12-01 (real-world investigation): spending intelligence ran on misread rows. Earlier evidence: none yet |
-| DNA1-S06 | Financial behaviour assessment: patterns, strengths, vulnerabilities | NOT BUILT | none yet |
-| DNA1-S10 | Assessment is the recommended entry point but skippable; straight to payday planning allowed | NOT BUILT | none yet |
-| DNA1-S11 | First experience is an assessment, not a dashboard of empty categories | NOT BUILT | none yet |
-| DNA1-A06 | Debt dependency: credit, overdrafts, short-term borrowing | DEFECTIVE | Re-graded 2026-12-01 (real-world investigation): overdraft and short-term borrowing not detected (VLT-014). Earlier evidence: none yet |
+| DNA1-S04 | Spending intelligence: patterns, recurring expenses, frequency, habits | NOT INDEPENDENTLY VERIFIED | Re-graded 2026-12-01 (real-world investigation): spending analyses run on the picture rows and months; developer-tested only. Earlier evidence: none yet |
+| DNA1-S06 | Financial behaviour assessment: patterns, strengths, vulnerabilities | NOT INDEPENDENTLY VERIFIED | built: none; not independently verified: P2-09 |
+| DNA1-S10 | Assessment is the recommended entry point but skippable; straight to payday planning allowed | NOT INDEPENDENTLY VERIFIED | built: none; not independently verified: P2-09 |
+| DNA1-S11 | First experience is an assessment, not a dashboard of empty categories | NOT INDEPENDENTLY VERIFIED | built: none; not independently verified: P2-09 |
+| DNA1-A06 | Debt dependency: credit, overdrafts, short-term borrowing | NOT INDEPENDENTLY VERIFIED | Re-graded 2026-12-01 (real-world investigation): overdraft use and short-term borrowing detected (Phase 3); developer-tested only. Earlier evidence: none yet |
 | DNA1-A08 | Recurring expenses: bills, subscriptions, memberships | NOT INDEPENDENTLY VERIFIED | Re-graded 2026-12-01 (real-world investigation): recurring obligations proposed from statements (Phase 2); developer-tested only. Earlier evidence: none yet |
-| DNA1-P01 | Profile shown as "Intentional Spending Journey" (internal: Impulsive Spender) | NOT BUILT | none yet |
-| DNA1-P02 | Profile shown as "Building Financial Stability" (internal: Financial Survivor) | NOT BUILT | none yet |
-| DNA1-P03 | Profile shown as "Breaking the Debt Cycle" (internal: Debt Cycler) | DEFECTIVE | Re-graded 2026-12-01 (real-world investigation): profile assigned from a single card balance movement. Earlier evidence: none yet |
-| DNA1-P04 | Profile shown as "Balancing Income and Lifestyle" (internal: Lifestyle Expander) | NOT BUILT | none yet |
-| DNA1-P05 | Profile shown as "Building Financial Confidence" (internal: Financial Avoider) | NOT BUILT | none yet |
-| DNA1-P06 | Profile shown as "Ambitious Builder" (internal: Ambitious Builder) | NOT BUILT | none yet |
-| DNA1-P07 | Profile shown as "Security Seeker" (internal: Security Seeker) | NOT BUILT | none yet |
-| DNA1-P08 | Profile shown as "Intentional Planner" (internal: Intentional Planner) | NOT BUILT | none yet |
-| DNA1-P09 | Profile shown as "Financial Explorer" (internal: Financial Beginner) | NOT BUILT | none yet |
-| DNA1-P10 | Profile shown as "Cash-Flow Optimizer" (internal: Cash-Flow Struggler) | NOT BUILT | none yet |
-| DNA1-M01 | MRI dimension: Income stability | PARTIAL | existing basic MRI |
-| DNA1-M02 | MRI dimension: Cash-flow management | DEFECTIVE | Re-graded 2026-12-01 (real-world investigation): cash-flow score differs between the two MRIs. Earlier evidence: existing basic MRI |
-| DNA1-M03 | MRI dimension: Debt management | DEFECTIVE | Re-graded 2026-12-01 (real-world investigation): debt score differs between the two MRIs. Earlier evidence: existing basic MRI |
-| DNA1-M04 | MRI dimension: Emergency preparedness | PARTIAL | existing basic MRI |
-| DNA1-M05 | MRI dimension: Spending consistency | PARTIAL | existing basic MRI |
-| DNA1-M06 | MRI dimension: Savings consistency | PARTIAL | existing basic MRI |
-| DNA1-M07 | MRI dimension: Financial knowledge (from quiz and conversations only) | PARTIAL | existing basic MRI |
-| DNA1-M08 | MRI dimension: Goal readiness | PARTIAL | existing basic MRI |
-| DNA1-M09 | MRI dimension: Credit score: "Not provided" unless supplied | PARTIAL | existing basic MRI |
-| DNA1-X02 | Financial Habit Fingerprint | NOT BUILT | none yet |
-| DNA1-X04 | Financial Data Confidence | NOT BUILT | none yet |
-| DNA1-X07 | Financial Strength Identification | NOT BUILT | none yet |
+| DNA1-P01 | Profile shown as "Intentional Spending Journey" (internal: Impulsive Spender) | NOT INDEPENDENTLY VERIFIED | built: none; not independently verified: P2-09 |
+| DNA1-P02 | Profile shown as "Building Financial Stability" (internal: Financial Survivor) | NOT INDEPENDENTLY VERIFIED | built: none; not independently verified: P2-09 |
+| DNA1-P03 | Profile shown as "Breaking the Debt Cycle" (internal: Debt Cycler) | NOT INDEPENDENTLY VERIFIED | Re-graded 2026-12-01 (real-world investigation): a single balance movement assigns no profile (INV-9, Phase 3); developer-tested only. Earlier evidence: none yet |
+| DNA1-P04 | Profile shown as "Balancing Income and Lifestyle" (internal: Lifestyle Expander) | NOT INDEPENDENTLY VERIFIED | built: none; not independently verified: P2-09 |
+| DNA1-P05 | Profile shown as "Building Financial Confidence" (internal: Financial Avoider) | NOT INDEPENDENTLY VERIFIED | built: none; not independently verified: P2-09 |
+| DNA1-P06 | Profile shown as "Ambitious Builder" (internal: Ambitious Builder) | NOT INDEPENDENTLY VERIFIED | built: none; not independently verified: P2-09 |
+| DNA1-P07 | Profile shown as "Security Seeker" (internal: Security Seeker) | NOT INDEPENDENTLY VERIFIED | built: none; not independently verified: P2-09 |
+| DNA1-P08 | Profile shown as "Intentional Planner" (internal: Intentional Planner) | NOT INDEPENDENTLY VERIFIED | built: none; not independently verified: P2-09 |
+| DNA1-P09 | Profile shown as "Financial Explorer" (internal: Financial Beginner) | NOT INDEPENDENTLY VERIFIED | built: none; not independently verified: P2-09 |
+| DNA1-P10 | Profile shown as "Cash-Flow Optimizer" (internal: Cash-Flow Struggler) | NOT INDEPENDENTLY VERIFIED | built: none; not independently verified: P2-09 |
+| DNA1-M01 | MRI dimension: Income stability | NOT INDEPENDENTLY VERIFIED | built: none; not independently verified: P2-09 |
+| DNA1-M02 | MRI dimension: Cash-flow management | NOT INDEPENDENTLY VERIFIED | Re-graded 2026-12-01 (real-world investigation): one MRI (Phase 2); developer-tested only. Earlier evidence: existing basic MRI |
+| DNA1-M03 | MRI dimension: Debt management | NOT INDEPENDENTLY VERIFIED | Re-graded 2026-12-01 (real-world investigation): same as DNA1-M02. Earlier evidence: existing basic MRI |
+| DNA1-M04 | MRI dimension: Emergency preparedness | NOT INDEPENDENTLY VERIFIED | built: none; not independently verified: P2-09 |
+| DNA1-M05 | MRI dimension: Spending consistency | NOT INDEPENDENTLY VERIFIED | built: none; not independently verified: P2-09 |
+| DNA1-M06 | MRI dimension: Savings consistency | NOT INDEPENDENTLY VERIFIED | built: none; not independently verified: P2-09 |
+| DNA1-M07 | MRI dimension: Financial knowledge (from quiz and conversations only) | NOT INDEPENDENTLY VERIFIED | built: none; not independently verified: P2-09 |
+| DNA1-M08 | MRI dimension: Goal readiness | NOT INDEPENDENTLY VERIFIED | built: none; not independently verified: P2-09 |
+| DNA1-M09 | MRI dimension: Credit score: "Not provided" unless supplied | NOT INDEPENDENTLY VERIFIED | built: none; not independently verified: P2-09 |
+| DNA1-X02 | Financial Habit Fingerprint | NOT INDEPENDENTLY VERIFIED | built: none; not independently verified: P2-09 |
+| DNA1-X04 | Financial Data Confidence | NOT INDEPENDENTLY VERIFIED | built: none; not independently verified: P1-12 |
+| DNA1-X07 | Financial Strength Identification | NOT INDEPENDENTLY VERIFIED | built: none; not independently verified: P2-09 |
 | DNA2-D01 | Read Three months of checking statements | NOT INDEPENDENTLY VERIFIED | Re-graded 2026-12-01 (real-world investigation): the next-line detail defect is fixed (Phase 1); developer-tested only. Earlier evidence: npm test (synthetic) |
 | DNA2-D05 | Read Credit card statements | NOT INDEPENDENTLY VERIFIED | Re-graded 2026-12-01 (real-world investigation): card statements: attachment fixed in Phase 0, month-name layouts read in Phase 1 - developer-tested on replica text only. Earlier evidence: npm test (synthetic) |
 | DNA2-U1 | Accept multiple files at once and organize them into profile sections | NOT INDEPENDENTLY VERIFIED | built: none; not independently verified: P1-10 |
@@ -113,7 +113,7 @@ Generated from `spec/MASTER-REQUIREMENTS.csv` by `node spec/coverage.js`. Each r
 | DNA2-F01 | Smart Document Inbox | NOT INDEPENDENTLY VERIFIED | built: none; not independently verified: P1-10 |
 | DNA2-F02 | Financial Profile Auto-Fill | DEFECTIVE | Re-graded 2026-12-01 (real-world investigation): same as P2-07. Earlier evidence: none yet |
 | DNA2-F03 | Missing Information Detector | NOT BUILT | none yet |
-| DNA2-F06 | Financial DNA Assessment | DEFECTIVE | Re-graded 2026-12-01 (real-world investigation): same as P2-09. Earlier evidence: none yet |
+| DNA2-F06 | Financial DNA Assessment | NOT INDEPENDENTLY VERIFIED | Re-graded 2026-12-01 (real-world investigation): same as P2-09. Earlier evidence: none yet |
 | DNA2-F09 | Financial Profile Freshness | NOT INDEPENDENTLY VERIFIED | Re-graded 2026-12-01 (real-world investigation): freshness banner added in Phase 0; developer-tested only. Earlier evidence: none yet |
 | RISK-1.07 | Usability testing with financially inexperienced individuals | NEEDS OWNER | Needs real participants and the owner to run sessions |
 | RISK-1.09 | Measure navigation difficulties, onboarding completion, task completion, time to first useful action | NEEDS OWNER | No analytics by design (nothing leaves the device); measuring needs an owner decision on consented, privacy-preserving analytics or usability sessions |
@@ -122,7 +122,7 @@ Generated from `spec/MASTER-REQUIREMENTS.csv` by `node spec/coverage.js`. Each r
 | RISK-2.08 | Error-reporting and correction system | PARTIAL | People can correct any value, resolve conflicts and undo changes; there is no "report a calculation problem" channel |
 | RISK-2.10 | Measure calculation accuracy, forecast accuracy, reconciliation errors and incorrect recommendations | PARTIAL | Forecast error and reconciliation shown (P6-01, statements reconcile); the coach now withholds any answer whose figures fail validation (COACH-M02) and the review defect F1 is fixed; incorrect recommendations are still n |
 | RISK-3.01 | Target employed young adults with recurring financial difficulties | NEEDS OWNER | Product built for this group (young-adult problems all mapped); targeting is a business activity |
-| RISK-3.02 | Offer a useful Financial DNA Assessment | DEFECTIVE | Re-graded 2026-12-01 (real-world investigation): same as P2-09. Earlier evidence: P2-09 to P2-11 |
+| RISK-3.02 | Offer a useful Financial DNA Assessment | NOT INDEPENDENTLY VERIFIED | Re-graded 2026-12-01 (real-world investigation): same as P2-09. Earlier evidence: P2-09 to P2-11 |
 | RISK-3.03 | Educational content addressing genuine financial problems | PARTIAL | In-app academy of 26 sourced lessons (P2-13); public content is a business activity |
 | RISK-3.04 | Show how The Vault solves problems rather than advertising features | NEEDS OWNER | Marketing: owner |
 | RISK-3.05 | Partner with financial educators and content creators | NEEDS OWNER | Owner |
@@ -142,7 +142,7 @@ Generated from `spec/MASTER-REQUIREMENTS.csv` by `node spec/coverage.js`. Each r
 | RISK-5.12 | Observe - Understand - Intervene - Measure - Adapt loop | PARTIAL | Each step exists (patterns, interview, experiments, outcomes, review); not joined as one loop |
 | RISK-6.10 | Evaluate optional bank synchronization if uploads become a barrier | EXCLUDED | Excluded from the current release (DEC-10) |
 | RISK-6.12 | Measure 30/60/90-day retention, payday engagement, profile updates, reasons for abandonment | NEEDS OWNER | No telemetry by design; owner decision |
-| RISK-7.02 | Develop the Financial DNA Assessment into a diagnostic system | DEFECTIVE | Re-graded 2026-12-01 (real-world investigation): same as P2-09. Earlier evidence: P2-09/P2-10 with evidence, MRI and root cause |
+| RISK-7.02 | Develop the Financial DNA Assessment into a diagnostic system | NOT INDEPENDENTLY VERIFIED | Re-graded 2026-12-01 (real-world investigation): same as P2-09. Earlier evidence: P2-09/P2-10 with evidence, MRI and root cause |
 | RISK-7.03 | Improve document extraction and automatic profile completion | NOT INDEPENDENTLY VERIFIED | Built and tested on synthetic layouts; other banks unverified (P6-09) |
 | RISK-7.04 | Personalized Financial Intervention Engine | PARTIAL | Pieces exist (DNA interventions, experiments, outcomes); no single engine |
 | RISK-7.06 | Measurable evidence of financial transformation | NEEDS OWNER | Verified outcomes in-app; evidence across users needs a consented pilot |
@@ -162,13 +162,13 @@ Generated from `spec/MASTER-REQUIREMENTS.csv` by `node spec/coverage.js`. Each r
 | FRE-RW | Real-world data: the failed 16-document intake | NEEDS OWNER | Pending independent investigation. Not resolved or diagnosed by this expansion; the gate holds back contradictory liabilities, but the ingestion cause is unknown |
 | FRE-T09 | Acceptance test: Positive checking, unused overdraft; quarantined debt | NOT INDEPENDENTLY VERIFIED | Re-graded 2026-12-01 (real-world investigation): the quarantine missed a retyped account (VLT-024, fixed in Phase 0). Earlier evidence: test/fre.test.js T09 passes |
 | YA-1.01 | Living paycheck to paycheck | NOT INDEPENDENTLY VERIFIED | built: P1-04; not independently verified: P1-05 |
-| YA-2.09 | Overdraft dependency | DEFECTIVE | Re-graded 2026-12-01 (real-world investigation): overdraft dependency not detected (VLT-014). Earlier evidence: status at audit f611b46; Phase 0 repaired defects, added no features (UPDATED-COVERAGE.md) |
-| YA-2.10 | Debt cycling | NOT BUILT | status at audit f611b46; Phase 0 repaired defects, added no features (UPDATED-COVERAGE.md) |
-| YA-4.02 | Emotional spending | PARTIAL | status at audit f611b46; Phase 0 repaired defects, added no features (UPDATED-COVERAGE.md) |
-| YA-4.03 | Social comparison | NOT BUILT | status at audit f611b46; Phase 0 repaired defects, added no features (UPDATED-COVERAGE.md) |
+| YA-2.09 | Overdraft dependency | NOT INDEPENDENTLY VERIFIED | Re-graded 2026-12-01 (real-world investigation): same as DNA1-A06. Earlier evidence: status at audit f611b46; Phase 0 repaired defects, added no features (UPDATED-COVERAGE.md) |
+| YA-2.10 | Debt cycling | NOT INDEPENDENTLY VERIFIED | built: P2-12; not independently verified: P2-09 |
+| YA-4.02 | Emotional spending | NOT INDEPENDENTLY VERIFIED | built: P2-12; not independently verified: P2-09 |
+| YA-4.03 | Social comparison | NOT INDEPENDENTLY VERIFIED | built: P2-12; not independently verified: P2-09 |
 | YA-4.07 | Spending after payday | NOT INDEPENDENTLY VERIFIED | built: P1-04; not independently verified: P1-05 |
 | YA-HF-01 | Safe-to-spend calculator | NOT INDEPENDENTLY VERIFIED | built: none; not independently verified: P1-05 |
-| YA-HF-03 | Behavioral intelligence engine | PARTIAL | status at audit |
+| YA-HF-03 | Behavioral intelligence engine | NOT INDEPENDENTLY VERIFIED | built: none; not independently verified: P2-09 |
 | AUD-A05 | Provenance: verified / estimated / missing | NOT INDEPENDENTLY VERIFIED | Re-graded 2026-12-01 (real-world investigation): same as RULE-03. Earlier evidence: audit f611b46: PARTIAL; re-checked: P2-07 six value statuses per value; field_log with as-of and source (P1-11); verified vs self-report |
 | AUD-D01 | Formats actually parsed | NOT INDEPENDENTLY VERIFIED | See P6-09 |
 | AUD-B11 | Personal allowance; replanning after overspend | NOT INDEPENDENTLY VERIFIED | Re-graded 2026-12-01 (real-world investigation): personal allowance now held while obligations are unknown (Phase 0); developer-tested only. Earlier evidence: audit f611b46: PARTIAL; re-checked: Personal allowance line;  |
@@ -176,11 +176,8 @@ Generated from `spec/MASTER-REQUIREMENTS.csv` by `node spec/coverage.js`. Each r
 | AUD-C20 | Tokens, latency, cost, logging | NEEDS OWNER | Token, latency and cost logging only matter once AI is on (owner decision DEC-11) |
 | AUD-S08 | Accessibility, avatars, persistence | NOT INDEPENDENTLY VERIFIED | See P6-10 |
 | AUD-T09 | Cash 1250, bills 650, rent reserve 250, essentials 175, buffer 100 | NOT INDEPENDENTLY VERIFIED | built: none; not independently verified: P1-05 |
-| RE-16 | One financial picture with integrity checks | PARTIAL | src/picture.js rebuilt from evidence every time; read by the monthly flow (Future, Coach, Goal Architect, Home), Payday income and next payday, Debt, and the MRI; hand-computed baseline matched in the API and both builds |
-| RE-19 | Overdraft, borrowing facilities, savings round-trips | PARTIAL | A real overdraft is recognised as an obligation (not an error, not a card debt) and covered first on Payday (test/reeng-phase0.test.js P0-08). Analyses: Phase 3. |
-| RE-23 | Coach claims checked by meaning | PARTIAL | With contradictory records the Coach withholds advice and explains the fix (test/reeng-phase0.test.js P0-10). Typed claim checks: Phase 3. |
+| RE-23 | Coach claims checked by meaning | PARTIAL | Coach figures are checked by meaning against the picture: a figure labelled take-home, left each month, spending, bills, minimum or balance must be that figure; a held margin cannot be stated (src/coach2.js typedMetrics; |
 | RE-25 | Testing methodology | PARTIAL | Replica corpus, invariants and end-to-end workflow tests added (test/reeng-phase0.test.js). Held-out (unseen) documents: pending owner decision D5 - not available, so not claimed. |
 | RE-27 | Remaining investigations INV-1..INV-9 | PARTIAL | INV-4 settled (hard-coded "verified" on two insert paths, fixed); INV-8 settled (repair built); INV-6 partly (Payday, Debt, Coach, Before I Buy and challenges checked under integrity). INV-2: not reproduced; the mechanis |
-| AT-10 | Negative month-end -> "overdraft used"; borrow draws -> "short-term borrowing" | PARTIAL | Overdraft recognised as an obligation (test/reeng-phase0.test.js P0-08); the pattern analyses: Phase 3. |
 
 DONE = completed and verified by automated tests and browser runs in this repository (not by an outside party). CONTAINED = resolved by a later repair that replaced it. EXCLUDED = intentionally excluded from the current release by an owner decision (DEC-09 in-app reminders only, DEC-10 no bank connectivity, DEC-02 no hosted server) - not missing work. NEEDS OWNER = owner approval or decision required. NEEDS INFRA = external infrastructure required. NOT INDEPENDENTLY VERIFIED = implemented, but the check it calls for needs real-world data or a person.
