@@ -7,6 +7,7 @@
       "quests": 0,
       "reminderCards": 0,
       "cards": [
+        "Some advice is held back for now",
         "Before I buy",
         "Your next 3 moves",
         "Tools for where you are"
@@ -68,7 +69,7 @@
   "sampleUser": {
     "home": {
       "next3": 3,
-      "seeAll": "See all 20 next steps",
+      "seeAll": "See all 13 next steps",
       "quests": 0,
       "reminderCards": 0,
       "cards": [
@@ -78,7 +79,7 @@
         "Tools for where you are"
       ]
     },
-    "todo": 20,
+    "todo": 13,
     "dash": {
       "command": true,
       "quests": true
@@ -97,7 +98,7 @@
         },
         {
           "k": "short",
-          "open": true,
+          "open": false,
           "n": 4
         },
         {
@@ -107,7 +108,7 @@
         },
         {
           "k": "decide",
-          "open": false,
+          "open": true,
           "n": 6
         },
         {
@@ -128,7 +129,7 @@
       ],
       "count": 47,
       "unique": 47,
-      "forYou": 9
+      "forYou": 8
     }
   },
   "checks": {

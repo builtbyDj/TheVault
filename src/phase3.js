@@ -1,4 +1,5 @@
 'use strict';
+const INT = require('./integrity');
 // Phase 3 routes: the decision simulator (one shared scenario model for every decision type and life event), saved scenarios
 // that are isolated from actual data and flagged stale when the baseline changes, the Goal Architect, the shared concepts,
 // the Personal Financial Inbox and the transformation roadmap. Engines: scenarios.js, inbox.js, loans.js, debt.js.
@@ -21,11 +22,12 @@ function makePhase3(x) {
     const saved = st.savingsVerified ?? (prof(st, 'emergency_saved') != null ? Number(prof(st, 'emergency_saved')) : 0);
     const efTarget = st.emergency && st.emergency.target ? st.emergency.target : null;
     return { today, snapshotId: P1.snapshotId(uid), cash: Dd(cash), saved, monthlyIncome: fl ? fl.income : (st.income.monthly || null), monthlyObligations: fl ? fl.fixed : null, monthlyFlexible: fl ? fl.flexible : 0,
-      reserve: r.inp.reserve, emergencyTarget: efTarget, monthlySwing: swing, paychecksPerYear: PPY[prof(st, 'pay_schedule')] || 12, cashGate: r.gate.level,
+      marginsHeld: !!INT.forUser(db, uid, today).suspend.margins, reserve: r.inp.reserve, emergencyTarget: efTarget, monthlySwing: swing, paychecksPerYear: PPY[prof(st, 'pay_schedule')] || 12, cashGate: r.gate.level,
       debts: st.debts.filter(d => (d.balance || 0) > 0).map(d => ({ id: d.id, name: d.name, balance: d.balance, apr: d.apr, minPayment: d.min_payment, interestMethod: d.interest_method || null })),
       sources: { income: 'Plan tab take-home pay', obligations: 'your bills and debt minimums', flexible: 'average flexible spending from your statements', cash: 'latest confirmed account balances', reserve: 'the cash cushion you chose (0 if not set)' } };
   }
-  const freeMonthly = b => (b.monthlyIncome == null || b.monthlyObligations == null ? null : Dd(C(b.monthlyIncome) - C(b.monthlyObligations) - C(b.monthlyFlexible || 0)));
+  // re-engineering Phase 0: free money is unknown (not a number) while the integrity check holds margins back
+  const freeMonthly = b => (b.marginsHeld || b.monthlyIncome == null || b.monthlyObligations == null ? null : Dd(C(b.monthlyIncome) - C(b.monthlyObligations) - C(b.monthlyFlexible || 0)));
 
   // ---------- saved scenarios: isolated, versioned against the baseline, stale when it changes ----------
   const rowOut = (row, b) => { const inputs = JSON.parse(row.inputs || '{}'); const saved = JSON.parse(row.result || 'null'); const stale = row.snapshot !== b.snapshotId;

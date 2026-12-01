@@ -47,6 +47,8 @@ test('subscriptions: Cancel removes the charge from the plan and sends the savin
   await call('/api/profile', 'POST', { key: 'pay_schedule', value: 'semi-monthly', provenance: 'verified' }); await call('/api/profile', 'POST', { key: 'pay_days', value: '1,15', provenance: 'verified' });
   await call('/api/profile', 'POST', { key: 'paycheck_amount', value: 1600, provenance: 'verified' }); await call('/api/profile', 'POST', { key: 'next_payday', value: new Date().toISOString().slice(0, 8) + '01', provenance: 'verified' });
   await call('/api/bills', 'POST', { name: 'Rent', amount: 900, due_day: 1 }); await call('/api/bills', 'POST', { name: 'Gym membership', amount: 30, due_day: 5 });
+  // a current balance (re-engineering Phase 0: with only months-old data and no known balance, Payday holds optional money)
+  { const a0 = (await call('/api/accounts')).json.accounts[0]; await call('/api/accounts/' + a0.id, 'PUT', { name: a0.name, balance: 2500 }); }
   const s0 = (await call('/api/subscriptions')).json; const net = s0.items.find(i => /netflix/i.test(i.name)), gym = s0.items.find(i => /gym/i.test(i.name));
   assert.ok(net && net.monthly === 15.49); assert.ok(gym && gym.source === 'bill'); assert.ok(s0.unreviewed >= 2);
   const flowBefore = (await call('/api/state')).json.flow.remaining;
@@ -71,7 +73,7 @@ test('budgets warn in yellow at 80% and red when over; trends flag spikes with t
   const bd = (await call('/api/budget')).json; const din = bd.rows.find(r => r.category === 'Dining'); assert.ok(['warn', 'over', 'ok'].includes(din.level));
   await call('/api/budgets', 'POST', { category: 'Gas', amount: 1 }); const b2 = (await call('/api/budget')).json; assert.ok(b2.alerts.some(a => a.category === 'Gas' && a.level === 'over'));
   const gas = b2.rows.find(r => r.category === 'Gas'); await call('/api/budgets', 'POST', { category: 'Gas', amount: Math.round(gas.actual / 0.9) }); assert.equal((await call('/api/budget')).json.rows.find(r => r.category === 'Gas').level, 'warn');
-  await call('/api/paste', 'POST', { text: 'Date,Description,Amount\n2026-07-02,Fancy Steakhouse,-180.00\n2026-07-03,Kroger,-40.00\n2026-07-04,Shell,-30.00\n2026-07-05,Amazon,-20\n2026-07-06,Taco Bell,-9\n' });
+  await call('/api/paste', 'POST', { accountId: (await call('/api/accounts')).json.accounts[0].id, text: 'Date,Description,Amount\n2026-07-02,Fancy Steakhouse,-180.00\n2026-07-03,Kroger,-40.00\n2026-07-04,Shell,-30.00\n2026-07-05,Amazon,-20\n2026-07-06,Taco Bell,-9\n' });
   const tr = (await call('/api/trends')).json; assert.equal(tr.latest, '2026-07'); const d = tr.rows.find(r => r.category === 'Other' || /Dining/.test(r.category));
   assert.ok(tr.rows.length > 3); assert.ok(tr.spikes.length >= 1 || d); const sp = tr.rows.find(r => r.spike); if (sp) assert.ok(sp.note.includes('Biggest'));
 });

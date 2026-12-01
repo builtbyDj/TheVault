@@ -80,7 +80,10 @@ test('A6 emergency savings instead of extra debt payments: both paths from the d
   assert.ok(r.answer.includes(money(target)) && r.answer.includes(`${months} month`)); assert.match(r.answer, /common guideline/, 'a guideline is labelled as one');
 });
 test('A7 overspent: recovery order from the recovery engine, housing first, nothing invented', async () => {
-  const P = await S.person({ checking: 250 }); const r = await P.ask('I overspent this week. How do I recover without missing bills?'); assert.equal(r.validation, 'passed');
+  const P = await S.person({ checking: 250 });
+  // rent due tomorrow (the fixture's due day 1 is ambiguous on the 1st itself: a bill due today may already have cleared)
+  const rentBill = (await P.c('/api/bills')).find(b => b.name === 'Rent'); await P.c('/api/bills/' + rentBill.id, 'PUT', { due_day: Number(day(1).slice(8, 10)) });
+  const r = await P.ask('I overspent this week. How do I recover without missing bills?'); assert.equal(r.validation, 'passed');
   const rec = await P.c('/api/recovery'); assert.ok(rec.active); for (const o of rec.triage.uncovered) assert.ok(r.answer.includes(`${o.name} ${money(o.pay)} now, ${money(o.short)} still short`), o.name);
   const ranks = [...rec.triage.covered, ...rec.triage.uncovered].map(o => o.rank); assert.deepEqual(ranks, [...ranks].sort((a, b) => a - b), 'housing and essentials first');
   const rent = [...rec.triage.covered, ...rec.triage.uncovered].find(o => o.name === 'Rent'); if (rent) assert.equal(rent.pay, Math.min(250, 1200));

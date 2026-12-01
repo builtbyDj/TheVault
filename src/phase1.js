@@ -3,7 +3,7 @@
 // cooling-off list, manual entries (matched to later imports), pending holds, and verified vs self-reported progress.
 // Every number comes from src/forecast.js and the existing engines; this file only gathers the inputs.
 const crypto = require('node:crypto');
-const F = require('./forecast'); const IN = require('./intake');
+const F = require('./forecast'); const IN = require('./intake'); const INT = require('./integrity');
 
 function makePhase1(x) {
   const { db, json, body, compute, paydayBuild, accountsOf, isCash, ownAccount, todayStr, arrearsOf, xCtx, TR, AC, PD, E, D } = x;
@@ -66,7 +66,10 @@ function makePhase1(x) {
   }
 
   function run(uid, days = 30, extra = [], opts = {}) {
-    const inp = buildInputs(uid, days, opts); const gate = F.dataGate(inp.accts, inp.today);
+    const inp = buildInputs(uid, days, opts); const gate0 = F.dataGate(inp.accts, inp.today);
+    // integrity (re-engineering Phase 0): records that contradict themselves, or are too old, never produce a "safe to spend"
+    const integ = INT.forUser(db, uid, inp.today); const held = integ.issues.filter(i => i.suspends.includes('safeToSpend'));
+    const gate = held.length ? { ...gate0, level: 'blocked', notes: [...held.map(i => i.text), ...gate0.notes], integrity: integ.level } : { ...gate0, integrity: integ.level };
     const fc = F.project({ today: inp.today, days, accounts: inp.accts, events: [...inp.events, ...extra], holds: inp.holds });
     const safe = F.safeToSpend(fc, { reserve: inp.reserve, gate });
     const perAccount = fc.accounts.map(a => ({ id: a.id, name: a.name, ...F.safeToSpend(fc, { reserve: 0, accountId: a.id, gate }) }));

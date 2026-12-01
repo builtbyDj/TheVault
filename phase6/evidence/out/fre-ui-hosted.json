@@ -6,7 +6,7 @@
     "ruleSaved": true,
     "homeActions": 2,
     "homeQuickEntry": true,
-    "quick": "Lunch: $35.00\nThe quick answer\nCost\n$35.00\nVersus what you planned (your rule: Dining up to $15.00 each)\n$20.00 over\nSafe to spend now\n$1,372.69 left after\nYour bills and minimums stay covered on the dated forecast.\nNext paycheck 2026-12-03 (estimated from your pay schedule)\n$92.31 more is due than this paycheck brings\nCash you already have covers the difference on the dated forecast.\nApartment (proposed contribution)\n+1 month(s) unless made up\nConfidence: good\nYour agreement\nDining up to $15.00 each\nYour own rule - the choice is still yours.\nWas this useful? Yes · No\nRipple: your balance over",
+    "quick": "Lunch: $35.00\nThe quick answer\nCost\n$35.00\nVersus what you planned (your rule: Dining up to $15.00 each)\n$20.00 over\nSafe to spend now\n$1,372.69 left after\nYour bills and minimums stay covered on the dated forecast.\nNext paycheck 2026-12-04 (estimated from your pay schedule)\n$92.31 more is due than this paycheck brings\nCash you already have covers the difference on the dated forecast.\nApartment (proposed contribution)\n+1 month(s) unless made up\nConfidence: good\nYour agreement\nDining up to $15.00 each\nYour own rule - the choice is still yours.\nWas this useful? Yes · No\nRipple: your balance over",
     "ruleShownAtDecision": true,
     "recurring": [
       175,
@@ -18,18 +18,18 @@
     "apartment": {
       "baseline": {
         "months": 5,
-        "date": "2027-04-30",
+        "date": "2027-05-01",
         "pastTargetMonths": 0
       },
       "oneTime": {
         "reduction": 20,
         "gapAtOriginalDate": 20,
-        "originalDate": "2027-04-30",
+        "originalDate": "2027-05-01",
         "ifNotMadeUp": {
           "months": 6,
-          "date": "2027-05-30",
+          "date": "2027-06-01",
           "delayMonths": 1,
-          "pastTargetMonths": 0
+          "pastTargetMonths": 1
         },
         "keepDate": {
           "extraPerMonth": 5,
@@ -81,22 +81,22 @@
     ],
     "bnpl": [
       [
-        "2026-11-30",
+        "2026-12-01",
         30,
         0
       ],
       [
-        "2026-12-14",
+        "2026-12-15",
         30,
         0
       ],
       [
-        "2026-12-28",
+        "2026-12-29",
         30,
         0
       ],
       [
-        "2027-01-11",
+        "2027-01-12",
         30,
         1
       ]

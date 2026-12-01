@@ -54,11 +54,12 @@ test('life sim, capsules, budgets, CSV import', async () => {
   const sealed = caps.find(c => c.unlock_when === 'debt_free'); assert.equal(sealed.ready, true, 'Store Card is paid off and it was the only debt');
   const bd = (await call('/api/budget')).json; assert.ok(bd.rows.length > 0); assert.equal(bd.month, '2026-04');
   await call('/api/budgets', 'POST', { category: 'Dining', amount: 150 }); const bd2 = (await call('/api/budget')).json; const dn = bd2.rows.find(r => r.category === 'Dining'); assert.equal(dn.budget, 150); assert.equal(dn.source, 'you set');
-  const c = await call('/api/paste', 'POST', { text: 'Date,Description,Amount\n2026-11-01,Corner Store,-12.00\n2026-11-02,Payroll Acme,900.00\n' }); assert.equal(c.json.format, 'csv'); assert.equal(c.json.added, 2); assert.equal(c.json.reconciles, null);
+  const acct0 = (await call('/api/accounts')).json.accounts[0].id; /* a CSV names no account: the person chooses it (re-engineering Phase 0: no silent assignment) */ assert.equal((await call('/api/paste', 'POST', { text: 'Date,Description,Amount\n2026-11-01,Corner Store,-12.00\n' })).status, 409);
+  const c = await call('/api/paste', 'POST', { accountId: acct0, text: 'Date,Description,Amount\n2026-11-01,Corner Store,-12.00\n2026-11-02,Payroll Acme,900.00\n' }); assert.equal(c.json.format, 'csv'); assert.equal(c.json.added, 2); assert.equal(c.json.reconciles, null);
   const tx = (await call('/api/transactions')).json; assert.equal(tx.find(t => t.description === 'Payroll Acme').category, 'Income');
 });
 test('payroll keywords re-categorize deposits; AI key is never echoed back or exported', async () => {
-  await call('/api/paste', 'POST', { text: 'Date,Description,Amount\n2026-11-03,Hope Family Developme,800.00\n' });
+  await call('/api/paste', 'POST', { accountId: (await call('/api/accounts')).json.accounts[0].id, text: 'Date,Description,Amount\n2026-11-03,Hope Family Developme,800.00\n' });
   assert.equal((await call('/api/transactions')).json.find(t => /Hope/.test(t.description)).category, 'Other deposit');
   await call('/api/profile', 'POST', { key: 'payroll_keywords', value: 'family developme', provenance: 'verified' });
   assert.equal((await call('/api/transactions')).json.find(t => /Hope/.test(t.description)).category, 'Income');

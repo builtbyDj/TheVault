@@ -3,7 +3,7 @@
 // app already keeps (goals, debts, accounts, statements, transactions, paychecks, payday plans, lessons, quiz, credit,
 // subscriptions) and hands it to src/vfc.js. Stored here: the challenge definitions, their history and the person's own
 // day/deposit entries - never balances. Nothing here moves money or changes a plan without an explicit request.
-const V = require('./vfc');
+const V = require('./vfc'); const INT = require('./integrity');
 const C = x => Math.round(Number(x || 0) * 100), Dd = c => Math.round(c) / 100;
 
 function makePhase7(x) {
@@ -117,7 +117,7 @@ function makePhase7(x) {
     if (p === '/api/vfc/catalog' && m === 'GET') return json(res, 200, { templates: V.CATALOG.map(t => ({ id: t.id, key: t.key, title: t.title, kind: t.kind, purpose: t.purpose, defaults: t.defaults })) });
     if (p === '/api/vfc' && m === 'GET') { const ctx = ctxFor(uid); const rows = db.prepare('SELECT * FROM vfc_challenges WHERE user_id=? ORDER BY id DESC').all(uid).map(rowOut);
       const list = rows.map(ch => view(uid, ch, { ...ctx })); return json(res, 200, { active: list.filter(c => ['active', 'paused', 'draft'].includes(c.status)), history: list.filter(c => ['completed', 'ended', 'archived'].includes(c.status)), allocation: V.allocation(rows.filter(r => ['active', 'paused'].includes(r.status)), ctx.goals), today: ctx.today }); }
-    if (p === '/api/vfc/recommend' && m === 'GET') return json(res, 200, V.recommend(signals(uid)));
+    if (p === '/api/vfc/recommend' && m === 'GET') { const ig = INT.forUser(db, uid, todayStr()); if (ig.suspend.recommendations) return json(res, 200, { items: [], withheld: ig.suspend.recommendations, clarify: 'Challenge suggestions are paused until your records are complete and current: ' + ig.issues.filter(i => i.suspends.includes('recommendations')).map(i => i.text).join(' ') }); return json(res, 200, V.recommend(signals(uid))); }
     if (p === '/api/vfc/decline' && m === 'POST') { const b = await body(req); if (!V.byKey[b.key]) return json(res, 400, { error: 'Unknown challenge.' }); db.prepare("INSERT INTO vfc_events(user_id,challenge_id,date,action,reason,created) VALUES(?,NULL,?,'declined',?,?)").run(uid, todayStr(), b.key, now()); return json(res, 200, { ok: true }); }
     if (p === '/api/vfc/sinking' && m === 'GET') return json(res, 200, sinking(uid));
     if (p === '/api/vfc/debts' && m === 'GET') return json(res, 200, debts(uid));

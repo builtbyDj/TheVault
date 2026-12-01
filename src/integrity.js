@@ -1,0 +1,65 @@
+'use strict';
+// Financial integrity checks (re-engineering Phase 0, owner authorization 2026-12-01). One place decides whether the
+// records can be trusted enough for each kind of advice. When they cannot, the advice is withheld with the reason and the
+// fix, never shown with a wrong number. Generic: no institution, person or amount is special-cased.
+//
+// Kinds of advice that can be suspended:
+//   safeToSpend   - "you can spend $X now" (needs current, trustworthy cash balances)
+//   freeToSpend   - Payday's personal allowance and other optional allocations (needs every known obligation funded)
+//   margins       - monthly surplus figures (Coach, Goal Architect, MRI cash flow, Future)
+//   projections   - long-range projections and debt-free dates
+//   recommendations - Before I Buy consequences and challenge recommendations
+// Unknown is never zero: a missing balance, minimum or bill list is reported as missing, not counted as nothing.
+const AC = require('./accounts');
+const STALE_DAYS = 21;
+const dayNo = d => Math.round(Date.parse(String(d).slice(0, 10) + 'T00:00:00Z') / 864e5);
+const money = n => (n < 0 ? '-$' : '$') + Math.abs(Number(n)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const CASH_LEDGER_FORMATS = ['chime'];
+
+// input: plain records, so the rules can be tested without a database
+function check({ today, accounts = [], statements = [], txAgg = {}, debts = [], billCount = 0, noBills = false, openConflicts = 0, balances = [] }) {
+  const issues = []; const add = (code, level, text, fix, suspends) => issues.push({ code, level, text, fix, suspends });
+  const act = accounts.filter(a => a.active !== 0 && !a.alias_of); const cash = act.filter(a => AC.CASH_TYPES.includes(a.type || 'checking')); const liab = act.filter(a => AC.LIAB_TYPES.includes(a.type));
+  const ALL = ['safeToSpend', 'freeToSpend', 'margins', 'projections', 'recommendations'];
+  // 1. a card or loan account holding bank-account evidence: the signature of an import that changed an account's type
+  for (const a of liab) { const g = txAgg[a.id] || {}; const bankStmt = statements.some(s => s.account_id === a.id && CASH_LEDGER_FORMATS.includes(s.format)); const pay = (g.incomeDeposits || 0) >= 2;
+    if (bankStmt || pay) add('ACCOUNT_ROLE_CONFLICT', 'critical', `${a.name} is recorded as a ${a.type}, but it holds bank-account evidence (${[bankStmt ? 'a bank statement' : null, pay ? `${g.incomeDeposits} paycheck-like deposits` : null].filter(Boolean).join(' and ')}). An earlier import may have changed it. Its figures are not used for advice until it is reviewed.`, { go: 'repair', label: 'Review and repair accounts' }, ALL); }
+  // 2. cash activity on file but no cash account to hold it
+  const cashRows = Object.entries(txAgg).filter(([id]) => !liab.some(a => String(a.id) === String(id))).reduce((s, [, g]) => s + (g.count || 0), 0); const incomeAnywhere = Object.values(txAgg).reduce((s, g) => s + (g.incomeDeposits || 0), 0);
+  if (!cash.length && (cashRows > 0 || incomeAnywhere > 0)) add('NO_CASH_ACCOUNT', 'critical', `There are ${cashRows || incomeAnywhere} bank-type transactions on file but no checking, savings or cash account. Cash flow, coverage and Financial DNA cannot be worked out until that is fixed.`, { go: 'repair', label: 'Review and repair accounts' }, ALL);
+  // 3. a debt tied to a cash account, or named after one
+  for (const d of debts) { const lk = act.find(a => a.debt_id === d.id && AC.CASH_TYPES.includes(a.type || 'checking')); const nm = cash.find(a => String(a.name).trim().toLowerCase() === String(d.name).trim().toLowerCase());
+    if (lk || nm) add('DEBT_ON_CASH_ACCOUNT', 'critical', `The debt "${d.name}" is ${lk ? 'linked to' : 'named after'} the cash account ${(lk || nm).name}. A bank account has no minimum payment of its own; this may belong to another card or loan.`, { go: 'repair', label: 'Review and repair accounts' }, ALL); }
+  // 4. how current the cash picture is
+  const cb = balances.filter(b => AC.CASH_TYPES.includes(b.type || 'checking') && b.active !== 0 && !b.alias_of);
+  const dates = []; for (const a of cash) { const g = txAgg[a.id] || {}; if (g.latest) dates.push(g.latest); for (const s of statements.filter(s => s.account_id === a.id && s.period_end)) dates.push(s.period_end); const b = cb.find(x => x.id === a.id); if (b && b.balanceDate) dates.push(b.balanceDate); }
+  const newest = dates.length ? dates.sort().slice(-1)[0] : null; const age = newest ? dayNo(today) - dayNo(newest) : null;
+  const known = cb.filter(b => b.balance != null); const lastKnown = known.length ? known.reduce((s, b) => s + Number(b.balance), 0) : null;
+  if (newest && age > STALE_DAYS) add('STALE_DATA', 'warning', `Your newest cash data is from ${newest} (${age} days old). Balances, paychecks and payments since then are unknown, so "safe to spend now" is not shown. Enter today's balances to bring it up to date.`, { go: 'accts', label: "Enter today's balances" }, lastKnown == null || lastKnown < 0 ? ['safeToSpend', 'freeToSpend', 'recommendations'] : ['safeToSpend', 'recommendations']);
+  // 5. a real overdraft is an obligation, not an error: it is recognized and covered first
+  const over = known.filter(b => Number(b.balance) < 0);
+  for (const b of over) add('OVERDRAWN', 'info', `${b.name} was ${money(-b.balance)} below zero${b.balanceDate ? ` on ${b.balanceDate}` : ''}. That is money owed to the bank (an overdraft), and it is covered before anything optional.`, { go: 'accts', label: 'Check the balance' }, []);
+  // 6. obligations not known: never "free to spend"
+  if (!billCount && !noBills) add('OBLIGATIONS_UNKNOWN', 'warning', 'No bills are on file, so what you owe each month is unknown. Until your bills are added (or you confirm you have none), Payday does not offer money as free to spend.', { go: 'plan', label: 'Add your bills' }, ['freeToSpend', 'recommendations']);
+  // 7. debts with missing values: unknown, not zero
+  for (const d of debts) { const bal = d.balance == null, mn = d.min_payment == null && (d.balance == null || Number(d.balance) > 0);
+    if (bal || mn) add('DEBT_VALUE_UNKNOWN', 'warning', `${d.name}: ${[bal ? 'balance' : null, mn ? 'minimum payment' : null].filter(Boolean).join(' and ')} not known. It is counted as unknown, not as $0${bal ? ' - payoff dates and projections that include it are not shown' : ''}.`, { go: 'debtX', label: `Add ${d.name}'s details` }, [...(mn ? ['freeToSpend'] : []), ...(bal ? ['projections'] : [])]); }
+  if (openConflicts) add('CONFLICTS', 'warning', `${openConflicts} document value${openConflicts === 1 ? '' : 's'} disagree with what is on file. Results that use them are limited until resolved.`, { go: 'conflicts', label: 'Resolve conflicts' }, ['recommendations']);
+  const suspend = {}; for (const k of ALL) { const by = issues.filter(i => i.suspends.includes(k)); suspend[k] = by.length ? by.map(i => i.code) : null; }
+  const level = issues.some(i => i.level === 'critical') ? 'critical' : issues.some(i => i.level === 'warning') ? 'limited' : 'ok';
+  return { level, issues, suspend, newestCashDate: newest, ageDays: age, staleAfterDays: STALE_DAYS, lastKnownCash: lastKnown == null ? null : Math.round(lastKnown * 100) / 100, overdrawn: over.map(b => ({ id: b.id, name: b.name, amount: Math.round(-b.balance * 100) / 100, date: b.balanceDate || null })), asOf: today,
+    note: level === 'ok' ? 'Your records pass the integrity checks.' : 'Some advice is held back until these are resolved. Nothing was deleted or changed.' };
+}
+
+// gather the inputs for one person
+function forUser(db, uid, today) {
+  const accounts = db.prepare('SELECT * FROM accounts WHERE user_id=?').all(uid); const statements = db.prepare('SELECT account_id, period_start, period_end, closing, format FROM statements WHERE user_id=?').all(uid);
+  const txAgg = {}; for (const r of db.prepare("SELECT account_id, count(*) n, max(date) latest, sum(CASE WHEN category='Income' AND amount>0 THEN 1 ELSE 0 END) inc FROM transactions WHERE user_id=? GROUP BY account_id").all(uid)) txAgg[r.account_id] = { count: r.n, latest: r.latest, incomeDeposits: r.inc };
+  const debts = db.prepare('SELECT id, name, balance, min_payment, prov_balance FROM debts WHERE user_id=?').all(uid);
+  const billCount = db.prepare('SELECT count(*) n FROM bills WHERE user_id=?').get(uid).n;
+  const nb = db.prepare("SELECT value FROM facts WHERE user_id=? AND key='no_bills' ORDER BY updated DESC LIMIT 1").get(uid); const noBills = !!(nb && nb.value === 'confirmed');
+  let openConflicts = 0; try { openConflicts = db.prepare("SELECT count(*) n FROM conflicts WHERE user_id=? AND status='open'").get(uid).n; } catch {}
+  const balances = AC.balances(accounts, db.prepare('SELECT * FROM statements WHERE user_id=?').all(uid), db.prepare('SELECT * FROM debts WHERE user_id=?').all(uid));
+  return check({ today, accounts, statements, txAgg, debts, billCount, noBills, openConflicts, balances });
+}
+module.exports = { check, forUser, STALE_DAYS };

@@ -3,7 +3,7 @@
 // goals and debts) and a hypothetical overlay for the purchase; nothing here writes the ledger, goals, debts, reminders or plan
 // during a preview. Stored only on explicit request: decisions (Decision Memory), the person's own rules (Spending Agreement),
 // approved plan changes (reversible) and what the person marked useful. Evidence gating (FRE-18) decides what may be shown.
-const R = require('./ripple'), S = require('./scenarios'), DEBT = require('./debt'), INB = require('./inbox'), F = require('./forecast');
+const INT = require('./integrity'); const R = require('./ripple'), S = require('./scenarios'), DEBT = require('./debt'), INB = require('./inbox'), F = require('./forecast');
 const { C, D, money, addDays } = R;
 
 function makePhase8(x) {
@@ -24,8 +24,10 @@ function makePhase8(x) {
     const conflicts = db.prepare("SELECT count(*) n FROM conflicts WHERE user_id=? AND status='open'").get(uid).n; if (conflicts) reasons.push(`${conflicts} document value(s) disagree with what is on file - resolve them under Conflicts.`);
     if (quarantined.length) reasons.push(`Held back for review: ${quarantined.map(q => `${q.name} (${q.why})`).join('; ')}. It is not deleted, and it is left out of these results until you review it.`);
     const incomeKnown = !!(st.profile.pay_schedule && st.profile.paycheck_amount); if (!incomeKnown) reasons.push('Your pay schedule and take-home pay are not set, so next-paycheck effects are not shown.');
-    const level = g.level === 'blocked' ? 'blocked' : g.level === 'conditional' || conflicts || quarantined.length ? 'limited' : 'ok';
-    return { level, reasons, quarantined, incomeKnown, balanceGate: g.level, minimum: level === 'blocked' ? ['a current balance for each account you spend from (type it or add a statement)'] : [] };
+    // integrity (re-engineering Phase 0): contradictory records block consequences; unknown obligations or stale data limit them
+    const ig = INT.forUser(db, uid, todayStr()); for (const i of ig.issues.filter(i => i.level === 'critical' || (i.suspends.includes('recommendations') && i.code !== 'CONFLICTS'))) if (!reasons.includes(i.text)) reasons.unshift(i.text);
+    const level = g.level === 'blocked' || ig.level === 'critical' ? 'blocked' : g.level === 'conditional' || conflicts || quarantined.length || ig.suspend.recommendations ? 'limited' : 'ok';
+    return { level, reasons, quarantined, incomeKnown, balanceGate: g.level, integrity: ig.level, minimum: level === 'blocked' ? (ig.level === 'critical' ? ['review and repair the accounts named above'] : ['a current balance for each account you spend from (type it or add a statement)']) : [] };
   }
 
   // ---------- the baseline and overlay ----------

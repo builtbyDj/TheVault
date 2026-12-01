@@ -103,9 +103,12 @@ function parseGeneric(text) {
 }
 
 // One entry point for every text source. Returns transactions or tells the caller it is something else.
+// the statement's own period, from its "Beginning balance on <date>" and "Ending balance on <date>" lines (null when it does not print them)
+function balancePeriod(text) { const d = re => { const m = String(text || '').match(re); if (!m) return null; const mo = MON[m[1].slice(0, 3).toLowerCase()]; return mo ? `${m[3]}-${String(mo).padStart(2, '0')}-${String(m[2]).padStart(2, '0')}` : null; };
+  const start = d(/Beginning balance on ([A-Za-z]+)\.? (\d{1,2}), (\d{4})/i), end = d(/Ending balance on ([A-Za-z]+)\.? (\d{1,2}), (\d{4})/i); return start && end ? { start, end } : null; }
 function readStatement(text, opts = {}) {
   const chime = parseStatement(text);
-  if (chime.transactions.length) return { format: 'chime', bank: 'Chime', period: null, beginning: chime.beginning, ending: chime.ending, computedEnding: chime.computedEnding, reconciles: chime.reconciles, transactions: chime.transactions, warnings: chime.reconciles ? [] : ['This statement did not reconcile to its own totals. Check the rows.'] };
+  if (chime.transactions.length) return { format: 'chime', bank: 'Chime', period: balancePeriod(text), beginning: chime.beginning, ending: chime.ending, computedEnding: chime.computedEnding, reconciles: chime.reconciles, transactions: chime.transactions, warnings: chime.reconciles ? [] : ['This statement did not reconcile to its own totals. Check the rows.'] };
   const card = CARD.parseCard(text); if (card) return card; // a credit-card statement with its own rows: a liability ledger
   if (CSV.looksLikeCsv(text) || opts.isCsv || CSV.looksTabular(text)) { const c = CSV.parseCsv(text, opts.csvMap); if (c.pending) c.error = [c.error, `${c.pending} pending row${c.pending === 1 ? ' was' : 's were'} kept apart as pending holds - they count against the cash you can spend now and are replaced when they post.`].filter(Boolean).join(' '); return { format: 'csv', bank: null, period: null, beginning: null, ending: null, computedEnding: null, reconciles: null, transactions: c.transactions, skipped: c.skipped, pendingRows: c.pendingRows || [], csv: { headers: c.headers, map: c.map }, warnings: [c.error, 'CSV exports have no statement totals, so I could not double-check them against a balance. Spot-check a few rows.'].filter(Boolean) }; }
   return parseGeneric(text);

@@ -1,0 +1,87 @@
+{
+  "build": "single",
+  "errors": [],
+  "external": [],
+  "checks": {
+    "uploadMessage": "card-statement.txt: Not filed yet - this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Use Add a month to choose the account or create a new one; nothing was guessed.",
+    "afterCard": {
+      "types": [
+        "checking"
+      ],
+      "debts": 0,
+      "reminderText": null
+    },
+    "paydayHeld": {
+      "held": 1183.63,
+      "firstAction": "Held, not free to spend: $1,183.63. No bills are on file, so what you owe each month is unknown. Until your bills are added (or you confirm you have none), Payday does not offer money as free to spend.",
+      "personal": 0
+    },
+    "paydayCard": true,
+    "damagedRestore": 200,
+    "banner": "Your records need a fix before advice is shown\nChime checking is recorded as a credit card, but it holds bank-account evidence (a bank statement and 2 paycheck-like deposits). An earlier import may have changed it. Its figures are not used for advice until it is reviewed.\nReview and repair accounts\nThere are 2 bank-type transactions on file but no checking, savings or cash account. Cash flow, coverage and Financial DNA cannot be worked out until that is fixed.\nReview and repair accounts\nNo bills are on file, so what you owe each month is unknown. Until your bills are added (or you confirm you have none), Payday does not offer money as free to spend.\nAdd your bills\nSome advice is held back until these are resolved. Nothing was deleted or changed.",
+    "coach": {
+      "validation": "withheld",
+      "answer": "Before I give money advice, your records need a fix: Chime checking is recorded as a credit card, but it holds bank-account evidence (a bank statement and 2 pay"
+    },
+    "preview": [
+      {
+        "restore": "checking",
+        "cards": [
+          {
+            "name": "Card 1 (statements close around day 1)",
+            "statements": 3,
+            "balance": 590.25
+          },
+          {
+            "name": "Card 2 (statements close around day 21)",
+            "statements": 3,
+            "balance": 323.9
+          }
+        ],
+        "keepsRows": 9,
+        "replaces": [
+          "Chime checking"
+        ]
+      }
+    ],
+    "applyDisabledBeforeBackup": true,
+    "backupDownloaded": true,
+    "backupConfirmedBySystem": true,
+    "afterRepair": {
+      "accounts": [
+        [
+          "checking",
+          "Chime checking"
+        ],
+        [
+          "credit card",
+          "Card 1 (statements close around day 1)"
+        ],
+        [
+          "credit card",
+          "Card 2 (statements close around day 21)"
+        ]
+      ],
+      "debts": [
+        [
+          "Card 1 (statements close around day 1)",
+          590.25
+        ],
+        [
+          "Card 2 (statements close around day 21)",
+          323.9
+        ]
+      ],
+      "integrity": "limited"
+    },
+    "afterUndo": {
+      "types": [
+        "credit card"
+      ],
+      "debts": [
+        "Chime checking"
+      ]
+    },
+    "homeActions": 2
+  }
+}

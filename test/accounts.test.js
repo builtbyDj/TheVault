@@ -124,7 +124,7 @@ test('7: payday plan per account - B gets a move before rent; per-account totals
   const pd = (await call('/api/payday')).json; assert.equal(pd.depositAccountId, A);
   for (const pl of pd.plans) { const ba = pl.byAccount; assert.ok(ba); assert.equal(Math.round(ba.accounts.reduce((s, a) => s + a.obligations, 0) * 100) / 100, ba.combined.obligations); assert.equal(ba.combined.obligations, Math.round(pl.lines.filter(l => l.amount > 0).reduce((s, l) => s + l.amount, 0) * 100) / 100); assert.ok(ba.accounts.every(a => a.end >= -0.001)); }
   const withRent = pd.plans.find(pl => pl.lines.some(l => l.kind === 'bill' && /Rent/.test(l.name) && l.amount > 0));
-  const mv = withRent.byAccount.moves.find(m => m.to === B); assert.ok(mv && mv.from === A && mv.amount > 0); assert.match(withRent.byAccount.text[0], /Move \$[\d,.]+ from Jordan|Move \$[\d,.]+ from Main account|Move \$[\d,.]+ from/);
+  const mv = withRent.byAccount.moves.find(m => m.to === B); assert.ok(mv && mv.from === A && mv.amount > 0); assert.ok(withRent.byAccount.text.some(t => /Move \$[\d,.]+ from/.test(t)), 'a move is advised (an overdraft note may come first when a statement balance is negative)');
 });
 test('10: backup/restore keeps accounts, pairs, answers and per-account totals', async () => {
   const ex = (await call('/api/export')).json; assert.equal(ex.accounts.length, 2); assert.ok(ex.statements.length >= 3); assert.ok(ex.questions.length >= 4); assert.ok(ex.xfer_rules.length);

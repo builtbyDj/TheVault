@@ -19,23 +19,43 @@ function detectAccount(text, fileName = '', read = {}) {
   else if ((m = fn.match(/(?:x|ending|_|-|\.{2,})(\d{4})(?=\D|$)/i))) last4 = m[1];
   if (last4) evidence.push('ending ' + last4);
   let type = /minimum payment|credit limit|card ending|credit card/i.test(head) ? 'credit card' : /savings/i.test(head.slice(0, 600)) && !/checking/i.test(head.slice(0, 600)) ? 'savings' : /checking/i.test(head) ? 'checking' : null;
-  return { institution, last4, type, evidence };
+  // the document's role from its own structure: a card or loan statement is a liability, a bank or wallet statement an asset
+  const role = read.format === 'card' || type === 'credit card' ? 'liability' : ['chime'].includes(read.format) || ['checking', 'savings'].includes(type) ? 'asset' : 'unknown';
+  if (role === 'liability' && !type) type = 'credit card';
+  return { institution, last4, type, role, format: read.format || null, evidence };
 }
+const LIAB_TYPES = ['credit card', 'loan'];
+const roleOfAccount = a => LIAB_TYPES.includes(a.type) ? 'liability' : 'asset';
+// an account with no evidence at all (no rows, statements, typed balance, identity or debt link)
+const fresh = a => !a.txCount && !a.stmtCount && !a.last4 && !a.institution && a.current_balance == null && a.opening_balance == null && !a.debt_id;
+// the account created automatically at sign-up, still untouched: it has no identity yet, so the first document may claim it
+const placeholder = a => fresh(a) && a.name === 'Main account';
 // accounts: [{id, name, institution, last4, type, active, txCount}]
 function matchAccount(det, accounts) {
-  const act = accounts.filter(a => a.active !== 0); const same = (x, y) => x && y && String(x).toLowerCase() === String(y).toLowerCase();
-  const out = (match, confidence, reason) => ({ match, confidence, reason, needsChoice: confidence !== 'high', candidates: act.map(a => ({ id: a.id, name: a.name, institution: a.institution, last4: a.last4, type: a.type })) });
-  if (det.last4) { const hits = act.filter(a => a.last4 === det.last4 && (!det.institution || !a.institution || same(a.institution, det.institution))); if (hits.length === 1) return out(hits[0].id, 'high', `matched on ${[hits[0].institution, 'ending ' + det.last4].filter(Boolean).join(' + ')}`); }
-  if (act.length === 1 && !act[0].txCount && !act[0].last4 && !act[0].institution) return out(act[0].id, 'high', 'your first account (I filled in its details from the statement)');
+  const act = accounts.filter(a => a.active !== 0); const same = (x, y) => x && y && String(x).toLowerCase() === String(y).toLowerCase(); const role = det.role || 'unknown';
+  const word = role === 'liability' ? 'card or loan' : 'bank';
+  const suggest = { type: role === 'liability' ? (det.type === 'loan' ? 'loan' : 'credit card') : det.type || 'checking', institution: det.institution || null, last4: det.last4 || null };
+  const out = (match, confidence, reason, extra = {}) => ({ match, confidence, reason, role, suggest, needsChoice: confidence !== 'high', candidates: act.filter(a => role === 'unknown' || roleOfAccount(a) === role || fresh(a)).map(a => ({ id: a.id, name: a.name, institution: a.institution, last4: a.last4, type: a.type })), ...extra });
+  // an account of the other role is never a match: a card statement never joins a bank account, and a bank statement never joins a card
+  const fits = a => role === 'unknown' || roleOfAccount(a) === role || placeholder(a);
+  if (det.last4) { const hits = act.filter(a => a.last4 === det.last4 && (!det.institution || !a.institution || same(a.institution, det.institution)));
+    if (hits.length === 1 && fits(hits[0])) return out(hits[0].id, 'high', `matched on ${[hits[0].institution, 'ending ' + det.last4].filter(Boolean).join(' + ')}`);
+    if (hits.length === 1) return out(null, 'none', `this is a ${word} statement ending ${det.last4}, but ${hits[0].name} is a ${hits[0].type} account - it needs its own account`); }
+  if (act.length === 1 && fresh(act[0]) && (role !== 'liability' || placeholder(act[0]))) return out(act[0].id, 'high', 'your first account (I filled in its details from the statement)', { claim: true });
   const conflicts = a => (det.last4 && a.last4 && a.last4 !== det.last4) || (det.institution && a.institution && !same(a.institution, det.institution));
-  if (det.institution) { const hits = act.filter(a => same(a.institution, det.institution) && !conflicts(a)); if (hits.length === 1) return out(hits[0].id, 'medium', `same bank (${det.institution}) - please confirm`); }
-  if (act.length === 1 && !conflicts(act[0])) return out(act[0].id, 'medium', 'your only account - please confirm, or choose "new account"');
+  if (det.institution) { const hits = act.filter(a => same(a.institution, det.institution) && !conflicts(a) && fits(a));
+    // the same bank, the same kind of statement already filed there, and nothing else it could be: the next month of the same account
+    if (hits.length === 1 && det.format && String(hits[0].formats || '').split(',').includes(det.format)) return out(hits[0].id, 'high', `same bank (${det.institution}) and the same kind of statement as before`);
+    if (hits.length === 1) return out(hits[0].id, 'medium', `same bank (${det.institution}) - please confirm`); }
+  const fitting = act.filter(a => fits(a) && !conflicts(a));
+  if (act.length === 1 && fitting.length === 1) return out(act[0].id, 'medium', 'your only account - please confirm, or choose "new account"');
+  if (role !== 'unknown' && act.length && !fitting.length) return out(null, 'none', `this looks like a ${word} statement, and none of your accounts is that kind - it needs a new account`);
   return out(null, 'none', det.evidence.length ? `this statement says ${det.evidence.join(', ')} - which account is it?` : 'nothing in this file says which account it is');
 }
 // Latest known balance per account: statement closing (verified) > typed by the person (verified) > none (missing).
 function balances(accounts, statements, debts) {
   return accounts.map(a => {
-    if (['credit card', 'loan'].includes(a.type) && a.debt_id) { const d = debts.find(x => x.id === a.debt_id); return { ...a, balance: d ? -(d.balance || 0) : null, balanceProv: d ? d.prov_balance || 'estimated' : 'missing', balanceDate: null, source: 'linked debt' }; }
+    if (['credit card', 'loan'].includes(a.type) && a.debt_id) { const d = debts.find(x => x.id === a.debt_id); return { ...a, balance: d && d.balance != null ? -d.balance : null, balanceProv: d && d.balance != null ? d.prov_balance || 'estimated' : 'missing', balanceDate: null, source: 'linked debt' }; }
     const st = statements.filter(s => s.account_id === a.id && s.closing != null && s.period_end).sort((x, y) => y.period_end.localeCompare(x.period_end))[0];
     const typed = a.current_balance != null && a.balance_date ? { balance: a.current_balance, balanceProv: a.balance_prov || 'verified', balanceDate: a.balance_date, balanceAt: a.balance_at || null, source: 'you entered it' } : null;
     const fromSt = st ? { balance: st.closing, balanceProv: 'verified', balanceDate: st.period_end, source: 'statement' } : null;
@@ -43,4 +63,4 @@ function balances(accounts, statements, debts) {
     return { ...a, ...(best || { balance: null, balanceProv: 'missing', balanceDate: null, source: null }) };
   });
 }
-module.exports = { detectAccount, matchAccount, balances, TYPES, CASH_TYPES, BANKS };
+module.exports = { detectAccount, matchAccount, balances, TYPES, CASH_TYPES, LIAB_TYPES, BANKS, roleOfAccount, fresh, placeholder };

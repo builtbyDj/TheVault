@@ -1,4 +1,5 @@
 'use strict';
+const INT = require('./integrity');
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const SAFETY = require('./safety'); const TR = require('./transform'), L = require('./learn'), X = require('./extract'), I = require('./intel'), DB = require('./debt'), PD = require('./payday'), E = require('./engine');
 const D = require('./db'), { compute, subKey } = require('./brain'), { parseStatement, categorize } = require('./parse');
@@ -45,7 +46,7 @@ function createApp(db, opts = {}) {
   const NOTX = "coalesce(xfer,'') NOT IN ('auto','yes','mark','maybe')";
   // Spending excludes payments already linked to one of your debts (paying a card is moving money to a debt, not buying something).
   const SPEND = NOTX + ' AND debt_id IS NULL';
-  const accountsOf = uid => db.prepare('SELECT a.*, (SELECT count(*) FROM transactions t WHERE t.account_id=a.id) AS txCount FROM accounts a WHERE a.user_id=? ORDER BY a.id').all(uid);
+  const accountsOf = uid => db.prepare('SELECT a.*, (SELECT count(*) FROM transactions t WHERE t.account_id=a.id) AS txCount, (SELECT count(*) FROM statements s WHERE s.account_id=a.id) AS stmtCount, (SELECT group_concat(DISTINCT s.format) FROM statements s WHERE s.account_id=a.id) AS formats FROM accounts a WHERE a.user_id=? ORDER BY a.id').all(uid);
   const isCash = a => AC.CASH_TYPES.includes(a.type || 'checking');
   const ownAccount0 = (uid, id) => db.prepare('SELECT * FROM accounts WHERE id=? AND user_id=?').get(Number(id), uid);
   // a card marked as part of another account (alias_of) stands for that account wherever rows are saved
@@ -58,8 +59,13 @@ function createApp(db, opts = {}) {
     return added;
   }
   // Fill in what the statement says about a fresh account (never overwrite what the person typed).
-  function fillAccount(id, det) { const a0 = db.prepare('SELECT name,institution FROM accounts WHERE id=?').get(id); if (a0 && a0.name === 'Main account' && !a0.institution && det.institution) db.prepare('UPDATE accounts SET name=? WHERE id=?').run(`${det.institution} ${det.type || 'account'}`, id);
-    db.prepare('UPDATE accounts SET institution=coalesce(institution,?), last4=coalesce(last4,?), type=CASE WHEN type IS NULL OR type=\'checking\' THEN coalesce(?,type) ELSE type END WHERE id=?').run(det.institution || null, det.last4 || null, det.type || null, id); }
+  // An account's type is only ever set while it has no evidence at all (its first document claims it); after that, only the person changes it.
+  function fillAccount(id, det) { const a0 = accountsOf0(id); if (!a0) return; if (a0.name === 'Main account' && !a0.institution && det.institution) db.prepare('UPDATE accounts SET name=? WHERE id=?').run(`${det.institution} ${det.type || 'account'}`, id);
+    db.prepare('UPDATE accounts SET institution=coalesce(institution,?), last4=coalesce(last4,?) WHERE id=?').run(det.institution || null, det.last4 || null, id);
+    if (det.type && det.type !== a0.type && AC.fresh(a0)) { db.prepare('UPDATE accounts SET type=? WHERE id=?').run(det.type, id); D.audit(db, a0.user_id, 'account_claimed', `${id} ${det.type}`); } }
+  const accountsOf0 = id => db.prepare('SELECT a.*, (SELECT count(*) FROM transactions t WHERE t.account_id=a.id) AS txCount, (SELECT count(*) FROM statements s WHERE s.account_id=a.id) AS stmtCount FROM accounts a WHERE a.id=?').get(Number(id));
+  // A document of one role never goes into an account of the other role (a card statement into a bank account, or the reverse).
+  function roleClash(acctId, det) { const a0 = accountsOf0(acctId); if (!a0 || !det || det.role === 'unknown' || AC.fresh(a0)) return null; return AC.roleOfAccount(a0) === det.role ? null : `This looks like a ${det.role === 'liability' ? 'card or loan' : 'bank'} statement, and ${a0.name} is a ${a0.type} account. Choose a ${det.role === 'liability' ? 'card' : 'bank'} account, or "new account".`; }
   function recordStatement(uid, acct, docId, st) {
     const ds = st.transactions.map(t => t.date).sort(); const ps = (st.period && st.period.start) || ds[0] || null, pe = (st.period && st.period.end) || ds[ds.length - 1] || null; if (!pe) return;
     db.prepare('DELETE FROM statements WHERE user_id=? AND account_id=? AND period_start IS ? AND period_end IS ?').run(uid, acct, ps, pe);
@@ -96,11 +102,12 @@ function createApp(db, opts = {}) {
   }
   function ingestText(uid, docId, text, opts = {}) {
     const st = ST.readStatement(text, opts); let acct = opts.accountId ? (ownAccount(uid, opts.accountId) || {}).id : null;
-    if (!acct) { const { det, m, accts } = pickAccount(uid, text, opts.name, st); const active = accts.filter(a => a.active !== 0);
-      if (m.confidence === 'high' || (m.confidence === 'medium' && active.length === 1)) { fillAccount(m.match, det); acct = (ownAccount(uid, m.match) || { id: m.match }).id; }
+    if (acct) { const det0 = AC.detectAccount(text, opts.name, st); const clash = roleClash(acct, det0); if (clash) return { found: st.transactions.length, added: 0, needsAccount: true, roleClash: clash, detection: det0, format: st.format, warnings: [clash] }; }
+    if (!acct) { const { det, m } = pickAccount(uid, text, opts.name, st);
+      if (m.confidence === 'high') { fillAccount(m.match, det); acct = (ownAccount(uid, m.match) || { id: m.match }).id; }
       else return { found: st.transactions.length, added: 0, needsAccount: true, detection: det, match: m, question: QN.accountQuestion(det, m, opts.name || 'this statement'), format: st.format, reconciles: st.reconciles, warnings: st.warnings }; }
     if (st.pendingRows && st.pendingRows.length) P1.storeHolds(uid, acct, st.pendingRows);
-    const added = insertTxs(uid, docId, st.transactions, null, acct); if (st.transactions.length) { recordStatement(uid, acct, docId, st); syncCardDebt(uid, acct, st, text); applyTransfers(uid); matchActions(uid); }
+    const added = insertTxs(uid, docId, st.transactions, null, acct); if (st.transactions.length) { recordStatement(uid, acct, docId, st); syncCardDebt(uid, acct, st, text, docId); applyTransfers(uid); matchActions(uid); }
     if (st.transactions.length) award(uid, st.format === 'csv' ? 'csv' : 'upload', docId);
     return { found: st.transactions.length, added, accountId: acct, beginning: st.beginning, ending: st.ending, reconciles: st.reconciles, format: st.format, bank: st.bank, skipped: st.skipped || 0, warnings: st.warnings, note: st.warnings[0] };
   }
@@ -108,14 +115,28 @@ function createApp(db, opts = {}) {
   const isExtractDoc = (text, st) => ['card_statement', 'paystub'].includes(X.detectType(text)) && !['chime', 'csv', 'card'].includes(st.format);
   // A card statement saved into a credit-card account keeps the matching debt in step: the statement's new balance is the
   // verified amount owed (only if it is newer than what we have). With no debt yet, one is created from what the statement shows.
-  function syncCardDebt(uid, acct, st, text) {
-    if (!st || st.format !== 'card') return; const a = ownAccount(uid, acct); if (!a) return; if (a.type !== 'credit card') db.prepare("UPDATE accounts SET type='credit card' WHERE id=?").run(a.id);
-    const owed = st.ending == null ? null : E.r2(-st.ending), asOf = st.period && st.period.end; const f = X.parseCardStatement(text || '').fields; const val = k => f[k] ? f[k].value : null;
+  // A card statement updates the card it belongs to and nothing else. It never changes an account's type: a statement
+  // offered to a bank account is refused (the import already asks for the right account). The debt is named after the
+  // issuer, carries its source document and statement date, and takes the newest statement's terms - an older statement
+  // never overwrites newer information. Debts of different cards are never merged.
+  function syncCardDebt(uid, acct, st, text, docId) {
+    if (!st || st.format !== 'card') return; const a = ownAccount(uid, acct); if (!a) return;
+    if (!AC.LIAB_TYPES.includes(a.type)) { D.audit(db, uid, 'card_statement_not_applied', String(a.id)); return; }
+    const owed = st.ending == null ? null : E.r2(-st.ending), asOf = st.period && st.period.end; const pc = X.parseCardStatement(text || ''); const f = pc.fields || {}; const val = k => f[k] ? f[k].value : null;
+    const det = AC.detectAccount(text || '', '', st); const issuer = det.institution || pc.issuerGuess || a.institution || null; const nm = issuer ? `${issuer} card${det.last4 || a.last4 ? ' ending ' + (det.last4 || a.last4) : ''}` : a.name;
     let d = a.debt_id ? db.prepare('SELECT * FROM debts WHERE id=? AND user_id=?').get(a.debt_id, uid) : null;
-    if (!d) { const words = [a.institution, a.name].filter(Boolean).map(w => String(w).toLowerCase().replace(/credit card|card|account/g, '').trim()).filter(w => w.length >= 3); const hits = db.prepare('SELECT * FROM debts WHERE user_id=?').all(uid).filter(x => words.some(w => String(x.name).toLowerCase().includes(w))); if (hits.length === 1) d = hits[0]; }
-    if (!d && owed != null) { const r = db.prepare("INSERT INTO debts(user_id,name,balance,apr,min_payment,due_day,card_limit,prov_balance,prov_apr,balance_date) VALUES(?,?,?,?,?,?,?,'verified',?,?)").run(uid, a.name, owed, val('apr'), val('min_payment'), val('payment_due_date') ? Number(String(val('payment_due_date')).slice(8, 10)) : null, val('card_limit'), val('apr') != null ? 'verified' : 'missing', asOf); d = db.prepare('SELECT * FROM debts WHERE id=?').get(Number(r.lastInsertRowid)); rebaseDiscovered(uid, d.id); }
+    // adopt a debt the person typed in themselves only when it is linked to no other account and the name clearly fits
+    if (!d) { const linked = new Set(db.prepare('SELECT debt_id FROM accounts WHERE user_id=? AND debt_id IS NOT NULL').all(uid).map(r => r.debt_id)); const words = [issuer, a.name].filter(Boolean).map(w => String(w).toLowerCase().replace(/credit card|card|account|bank|ending \d{4}/g, '').trim()).filter(w => w.length >= 3);
+      const hits = db.prepare('SELECT * FROM debts WHERE user_id=?').all(uid).filter(x => !linked.has(x.id) && !x.source_doc && words.some(w => String(x.name).toLowerCase().includes(w))); if (hits.length === 1) d = hits[0]; }
+    const due = val('payment_due_date') ? Number(String(val('payment_due_date')).slice(8, 10)) : null;
+    if (!d && owed != null) { const r = db.prepare('INSERT INTO debts(user_id,name,balance,apr,min_payment,due_day,card_limit,prov_balance,prov_apr,balance_date,source_doc,source_date) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)').run(uid, nm, owed, val('apr'), val('min_payment'), due, val('card_limit'), 'verified', val('apr') != null ? 'verified' : 'missing', asOf, docId || null, asOf || null); d = db.prepare('SELECT * FROM debts WHERE id=?').get(Number(r.lastInsertRowid)); rebaseDiscovered(uid, d.id); }
     if (!d) return; if (a.debt_id !== d.id) db.prepare('UPDATE accounts SET debt_id=? WHERE id=?').run(d.id, a.id);
-    if (owed != null && (!d.balance_date || !asOf || asOf >= d.balance_date)) db.prepare("UPDATE debts SET balance=?, prov_balance='verified', balance_date=?, interest_incomplete=0 WHERE id=? AND user_id=?").run(owed, asOf || todayStr(), d.id, uid);
+    if (owed != null && (!d.balance_date || !asOf || asOf >= d.balance_date)) {
+      db.prepare("UPDATE debts SET balance=?, prov_balance='verified', balance_date=?, interest_incomplete=0, source_doc=coalesce(?,source_doc), source_date=coalesce(?,source_date) WHERE id=? AND user_id=?").run(owed, asOf || todayStr(), docId || null, asOf || null, d.id, uid);
+      // the newest statement's terms replace older ones; a value the statement does not show is left as it was (unknown stays unknown)
+      if (val('apr') != null) db.prepare("UPDATE debts SET apr=?, prov_apr='verified' WHERE id=?").run(val('apr'), d.id);
+      if (val('min_payment') != null) db.prepare('UPDATE debts SET min_payment=? WHERE id=?').run(val('min_payment'), d.id);
+      if (due) db.prepare('UPDATE debts SET due_day=? WHERE id=?').run(due, d.id); if (val('card_limit') != null) db.prepare('UPDATE debts SET card_limit=? WHERE id=?').run(val('card_limit'), d.id); }
   }
   async function docText(b) {
     if (typeof b.text === 'string' && b.text.trim()) return { text: b.text };
@@ -175,8 +196,21 @@ function createApp(db, opts = {}) {
       subSavings: st.subscriptions.cancelMonthly > 0 ? { monthly: st.subscriptions.cancelMonthly, ...subTarget(uid, st) } : null, debts: st.debts.map(d => ({ name: d.name, balance: d.balance, apr: d.apr, minPayment: d.min_payment, dueDay: d.due_day })), essentials: ess,
       emergency: { saved: efSaved, target: efTarget }, goals: st.goals.map(g => ({ name: g.name, target: g.target, saved: g.saved, monthly: g.monthly_contribution > 0 ? g.monthly_contribution : null })) });
     out.plans = out.plans.map(pl => { const o = ovr[pl.payDate]; if (!o) return pl; const r = PD.applyOverrides(pl, o); return r.ok ? { ...r.plan, adjusted: true } : pl; });
+    // integrity (re-engineering Phase 0): a real overdraft is covered before anything optional; optional allocations are held
+    // (not spent, not given a job) while a known obligation is unfunded or unknown, or the records contradict themselves
+    const integ = INT.forUser(db, uid, tdy); out.integrity = { level: integ.level, issues: integ.issues.filter(i => i.suspends.includes('freeToSpend') || i.code === 'OVERDRAWN') };
+    const OPT = ['personal', 'goal', 'extra_debt', 'emergency', 'sub_savings']; const up0 = out.plans.findIndex(pl => pl.payDate >= tdy);
+    out.plans = out.plans.map((pl, i) => { let lines = pl.lines.map(l => ({ ...l }));
+      if (i === up0 && integ.overdrawn.length && !integ.suspend.freeToSpend) { let need = Math.round(integ.overdrawn.reduce((s2, o) => s2 + o.amount, 0) * 100); const want = need;
+        for (const k of OPT) for (const l of lines.filter(x => x.kind === k && x.amount > 0)) { if (need <= 0) break; const take = Math.min(need, Math.round(l.amount * 100)); l.amount = E.r2(l.amount - take / 100); need -= take; }
+        lines.unshift({ key: 'overdraft', kind: 'overdraft', name: `Bring ${integ.overdrawn.map(o => o.name).join(' and ')} back above $0`, amount: E.r2((want - need) / 100), needed: E.r2(want / 100), note: need > 0 ? `${TR.money(need / 100)} of the overdraft is not covered by this paycheck's optional lines` : 'an overdraft is money owed to the bank: covered first' }); }
+      if (integ.suspend.freeToSpend) { const h = lines.filter(l => OPT.includes(l.kind) && l.amount > 0); const amt = E.r2(h.reduce((s2, l) => s2 + l.amount, 0)); for (const l of h) { l.held = l.amount; l.amount = 0; l.note = 'held until your obligations are known and funded'; }
+        const reasons = integ.issues.filter(x => x.suspends.includes('freeToSpend')).map(x => x.text); const alloc = E.r2(lines.reduce((s2, l) => s2 + l.amount, 0));
+        return { ...pl, lines, allocated: alloc, unallocated: E.r2(pl.income - alloc), held: { amount: amt, reasons, codes: integ.suspend.freeToSpend } }; }
+      return { ...pl, lines, allocated: E.r2(lines.reduce((s2, l) => s2 + l.amount, 0)), unallocated: E.r2(pl.income - lines.reduce((s2, l) => s2 + l.amount, 0)) }; });
     out.plans.forEach(pl => {
-      pl.confirmed = conf[pl.payDate] || null; pl.actions = PD.actionList(pl);
+      pl.confirmed = conf[pl.payDate] || null; pl.actions = PD.actionList(pl); const od = pl.lines.find(l => l.kind === 'overdraft' && l.amount > 0); if (od) pl.actions.unshift(`${od.name}: ${TR.money(od.amount)} first.`);
+      if (pl.held && pl.held.amount > 0) pl.actions.unshift(`Held, not free to spend: ${TR.money(pl.held.amount)}. ${pl.held.reasons[0] || ''}`.trim());
       const x = pl.lines.find(l => l.kind === 'extra_debt' && l.amount > 0); const ppy2 = out.combined ? null : PPY[freq];
       if (x && ppy2 && !pl.confirmed) { const imp = DB.paydayImpact(ds.debts, ds.strategy, ds.mins + (ds.approved ? ds.extra : 0), x.amount, ppy2); const buf = pl.lines.find(l => l.kind === 'buffer'); if (imp) { pl.debtImpact = imp; pl.actions.unshift(`After your bills, essentials and minimums you have $${(pl.income - pl.mustHaveTotal).toFixed(2)} left from this paycheck. Putting $${x.amount.toFixed(2)} of it toward ${imp.targetDebt || 'your priority debt'} and keeping ${buf ? '$' + buf.amount.toFixed(2) : 'the rest'} as a cash buffer moves your debt-free date from ${imp.dateBefore} to ${imp.dateAfter} (about $${imp.interestSaved.toFixed(2)} less interest) if you keep this up each payday.${ds.approved ? '' : ' You have not approved a debt strategy yet - review it on the Debt tab.'}`); } }
     });
@@ -268,7 +302,8 @@ function createApp(db, opts = {}) {
   function xCtx(uid) {
     const st = compute(db, uid), ds = debtSetup(uid), today = todayStr(); const P = st.profile; const v = k => P[k]?.value; const nv = k => v(k) != null && v(k) !== '' ? Number(v(k)) : null;
     const txs = db.prepare(`SELECT date,description,amount,category FROM transactions WHERE user_id=? AND ${NOTX} ORDER BY date`).all(uid);
-    const surplus = st.flow ? st.flow.remaining : st.observed ? st.observed.netAvg : null; const saved = Number(v('emergency_saved') ?? 0);
+    const integ = INT.forUser(db, uid, today); /* re-engineering Phase 0: a surplus from records that contradict themselves is unknown, not a number */
+    const surplus = integ.suspend.margins ? null : st.flow ? st.flow.remaining : st.observed ? st.observed.netAvg : null; const saved = Number(v('emergency_saved') ?? 0);
     const essentials = st.essentials || 0; const emergencyMonths = essentials ? E.r2(saved / essentials) : 0;
     const goals = st.goals.map(g => ({ id: g.id, name: g.name, target: g.target, saved: g.saved || 0, targetDate: g.target_date, priority: g.priority ?? 5 }));
     const salary = nv('salary_annual'); const ret = salary ? TR.retirement({ salary, contribPct: nv('k401_pct') || 0, matchCapPct: nv('match_cap_pct') || 0, matchRatePct: nv('match_rate_pct') ?? 100, balance: nv('retirement_balance') || 0, vestedPct: nv('vested_pct') ?? 100, returnPct: nv('return_pct') ?? 6 }, !(surplus != null && surplus < 0)) : null;
@@ -285,7 +320,8 @@ function createApp(db, opts = {}) {
     const minOnly = DB.simulate(ds.debts, ds.mins, 'avalanche', { startYM: today.slice(0, 7) });
     const c = { today, st, ds, startYM: today.slice(0, 7), debts: ds.debts, saved, essentials, emergencyMonths, surplus, flowShortfall: surplus != null && surplus < 0 ? E.r2(-surplus) : 0, incomeMonthly: st.income.monthly, goals, retirement: ret, util: util.overall != null ? { overall: util.overall } : null, utilGap: util.toReachOverallTarget, streams, streamCount: streams.length, hasSideIncome: entries.length > 0, monthlyNets, trackedDays: txs.length ? I.daysBetween(txs[0].date, txs[txs.length - 1].date) : 0, txDates: [...new Set(txs.map(t => t.date))], monthlySavings: Object.keys(byMonth).sort().map(k => byMonth[k]), confirmedChecks: confirmed.length, onTimeChecks: onTime, payday: { emergencyPerCheck: nextEmerg ? nextEmerg.amount : null }, plans: g.plans, insuranceSoon: dueSoon, spending: patterns, convenienceMonthly: patterns?.convenienceMonthly ?? null, missing: st.missingPrompts.filter(x => /APR|take-home income|savings/.test(x)), allMissing: st.missingPrompts, scenarioExtra: sim, interestSavedIfExtra: x => { const r = sim(x); return r ? r.interestSaved : null; },
       payoffNote: cmp.explanation && cmp.cheapest ? `For you, ${cmp.cheapest} is cheapest; the priciest option costs ${TR.money(Math.max(...Object.values(cmp.extraCostVsCheapest || { x: 0 })))} more.` : null, minOnlyNote: minOnly.feasible && !minOnly.empty ? `Paying only minimums, you would pay about ${TR.money(minOnly.totalInterest)} in interest and take ${minOnly.months} months.` : null,
-      debtFree: cur && cur.feasible && !cur.empty ? { date: cur.debtFreeDate, interest: cur.totalInterest, betterNote: cmp.cheapest && cmp.cheapest !== ds.strategy ? `${cmp.cheapest} would be cheaper.` : '' } : null, cmp, apy: nv('savings_apy') || 0, strategy: ds.strategy, saveRate: nextEmerg ? E.r2(nextEmerg.amount * (PPY[v('pay_schedule')] || 26) / 12) : 0 };
+      debtFree: !integ.suspend.projections && cur && cur.feasible && !cur.empty ? { date: cur.debtFreeDate, interest: cur.totalInterest, betterNote: cmp.cheapest && cmp.cheapest !== ds.strategy ? `${cmp.cheapest} would be cheaper.` : '' } : null, cmp, apy: nv('savings_apy') || 0, strategy: ds.strategy, saveRate: nextEmerg ? E.r2(nextEmerg.amount * (PPY[v('pay_schedule')] || 26) / 12) : 0 };
+    c.integrity = integ;
     c.baseline = (() => { const row = db.prepare('SELECT json FROM baselines WHERE user_id=?').get(uid); if (row) return JSON.parse(row.json); if (txs.length || ds.debts.length) { const b = TR.makeBaseline(c); db.prepare('INSERT INTO baselines(user_id,ts,json) VALUES(?,?,?)').run(uid, today, JSON.stringify(b)); D.audit(db, uid, 'baseline_captured'); return b; } return null; })();
     c.savingsVerified = st.savingsVerified; c.lastTxDate = txs.length ? txs[txs.length - 1].date : null; c.dataAgeDays = c.lastTxDate ? I.daysBetween(c.lastTxDate, today) : null;
     { const nx = (g.plans || []).find(p => p.cashCounted); c.nextCashShort = nx && nx.byAccount ? nx.byAccount.shortfall : 0; } c.safety = SAFETY.policy(c);
@@ -418,7 +454,7 @@ function createApp(db, opts = {}) {
     else if (q.type === 'dupsub') { if (v === 'twice') go = 'subs'; }
     storeQ(uid, q, status, v); if (q.type !== 'debtpay' && q.type !== 'deposit' && q.type !== 'billacct') applyTransfers(uid); return { go };
   }
-  const USER_TABLES = ['rfx_feedback', 'rfx_plan_changes', 'rfx_rule_history', 'rfx_rules', 'rfx_decisions', 'vfc_milestones', 'vfc_entries', 'vfc_events', 'vfc_mastery', 'vfc_challenges', 'decisions', 'stage_history', 'memory_items', 'coach_turns', 'consent_log', 'change_events', 'reminder_state', 'scenarios', 'inbox_items', 'facts', 'credit_scores', 'credit_factors', 'old_accounts', 'experiments', 'lesson_progress', 'holds', 'wishlist', 'field_log', 'conflicts', 'plan_payments', 'plan_versions', 'plan_actions', 'merges', 'baseline_history', 'baselines', 'achievements', 'challenges', 'quiz_results', 'income_entries', 'invoices', 'deadlines', 'negotiations', 'paychecks', 'profile', 'transactions', 'debts', 'bills', 'goals', 'xp_events', 'game', 'debt_peaks', 'capsules', 'budgets', 'sub_reviews', 'cat_rules', 'cat_alias', 'accounts', 'statements', 'questions', 'xfer_rules'];
+  const USER_TABLES = ['repair_log', 'rfx_feedback', 'rfx_plan_changes', 'rfx_rule_history', 'rfx_rules', 'rfx_decisions', 'vfc_milestones', 'vfc_entries', 'vfc_events', 'vfc_mastery', 'vfc_challenges', 'decisions', 'stage_history', 'memory_items', 'coach_turns', 'consent_log', 'change_events', 'reminder_state', 'scenarios', 'inbox_items', 'facts', 'credit_scores', 'credit_factors', 'old_accounts', 'experiments', 'lesson_progress', 'holds', 'wishlist', 'field_log', 'conflicts', 'plan_payments', 'plan_versions', 'plan_actions', 'merges', 'baseline_history', 'baselines', 'achievements', 'challenges', 'quiz_results', 'income_entries', 'invoices', 'deadlines', 'negotiations', 'paychecks', 'profile', 'transactions', 'debts', 'bills', 'goals', 'xp_events', 'game', 'debt_peaks', 'capsules', 'budgets', 'sub_reviews', 'cat_rules', 'cat_alias', 'accounts', 'statements', 'questions', 'xfer_rules'];
   const EXPORT_TABLES = ['debts', 'accounts', 'transactions', 'statements', 'questions', 'xfer_rules', 'bills', 'goals', 'income_entries', 'invoices', 'deadlines', 'negotiations', 'paychecks', 'baselines', 'achievements', 'challenges', 'quiz_results', 'xp_events', 'game', 'debt_peaks', 'capsules', 'budgets', 'sub_reviews', 'cat_rules', 'cat_alias', 'plan_versions', 'plan_actions', 'baseline_history', 'holds', 'wishlist', 'field_log', 'conflicts', 'plan_payments', 'facts', 'credit_scores', 'credit_factors', 'old_accounts', 'experiments', 'lesson_progress', 'scenarios', 'inbox_items', 'change_events', 'reminder_state', 'memory_items', 'coach_turns', 'consent_log', 'decisions', 'stage_history', 'vfc_challenges', 'vfc_events', 'vfc_entries', 'vfc_mastery', 'vfc_milestones', 'rfx_decisions', 'rfx_rules', 'rfx_rule_history', 'rfx_plan_changes', 'rfx_feedback', 'audit'];
   // profile names are unique (case and extra spaces ignored), so nobody picks the wrong profile
   const nameKey = n => String(n || '').trim().replace(/\s+/g, ' ').toLowerCase();
@@ -431,6 +467,7 @@ function createApp(db, opts = {}) {
   const P5 = require('./phase5').makePhase5({ db, json, body, todayStr, P1, P2, P3, P4, D, L, xCtx, paydayBuild, budgetView, aiEnabled: AI_ENABLED || !!opts.testModel, askModelFor: opts.testModel ? () => opts.testModel : uid => { const k = aiKey(uid); return k ? (sys, content) => askClaude(k, sys, content) : null; } });
   const P6 = require('./phase6').makePhase6({ db, json, body, todayStr, P1, P2, P3, P4, P5, D, xCtx, compute, challengeOutcomes: uid => P7.outcomes(uid), rippleOutcomes: uid => P8.outcomes(uid) });
   const P7 = require('./phase7').makePhase7({ db, json, body, todayStr, D, compute, xCtx, paydayBuild, P1, P2 });
+  const RP = require('./repair').makeRepair({ db, D, X, todayStr, applyTransfers });
   const P8 = require('./phase8').makePhase8({ db, json, body, todayStr, D, compute, xCtx, paydayBuild, budgetView, P1, P2, P3, P4 });
   async function api(req, res, url) {
     const p = url.pathname, m = req.method;
@@ -494,7 +531,7 @@ function createApp(db, opts = {}) {
       const e = D.encrypt(a.dek, buf);
       const r = db.prepare('INSERT INTO documents(user_id,name,mime,iv,tag,data,sha,created) VALUES(?,?,?,?,?,?,?,?)').run(uid, b.name, b.mime || '', e.iv, e.tag, e.data, sha, new Date().toISOString());
       const pre = ST.readStatement(text); const res2 = isExtractDoc(text, pre) ? { found: 0, added: 0, format: 'document', warnings: [] } : ingestText(uid, Number(r.lastInsertRowid), text, { name: b.name, accountId: b.accountId }); D.audit(db, uid, 'upload', `${b.name} +${res2.added}`);
-      if (res2.needsAccount) return json(res, 409, { ...res2, error: 'Which account is this statement from? Use Add a month to choose.' });
+      if (res2.needsAccount) return json(res, 409, { ...res2, error: `Not filed yet - ${res2.roleClash || (res2.match && res2.match.reason) || 'it does not say which account it is'}. Use Add a month to choose the account or create a new one; nothing was guessed.` });
       if (!res2.found) { const ex = await X.extractDocument(text, { key: aiKey(uid) }); return json(res, 200, { ...res2, extraction: ex, warning: ex.type === 'unknown' ? 'Stored, but I could not tell what this document is, and no transactions were recognized. Nothing was guessed.' : null }); }
       return json(res, 200, { ...res2, state: snapshot(uid) });
     }
@@ -586,7 +623,7 @@ function createApp(db, opts = {}) {
     }
 
     if (p === '/api/x/dashboard' && m === 'GET') {
-      const c = xCtx(uid); const rec = TR.recommend(c); const three = TR.threeScenarios(c, {}, c.saveRate, c.ds.approved ? c.ds.extra : 0);
+      const c = xCtx(uid); const rec = TR.recommend(c); const three = TR.threeScenarios(c, {}, c.saveRate, c.ds.approved ? c.ds.extra : 0); const heldProj = c.integrity.suspend.projections || c.integrity.suspend.margins;
       const qr = db.prepare('SELECT ts,scores,overall FROM quiz_results WHERE user_id=? ORDER BY id').all(uid); const kn = qr.length ? { latest: JSON.parse(qr[qr.length - 1].scores), overall: qr[qr.length - 1].overall, change: qr.length > 1 ? qr[qr.length - 1].overall - qr[0].overall : null, taken: qr.length, level: L.scoreQuiz(Object.fromEntries([])).level } : null;
       if (kn) kn.level = kn.overall < 50 ? 'beginner' : kn.overall < 80 ? 'intermediate' : 'advanced';
       const ach = TR.achievements(c); const have = new Set(db.prepare('SELECT key FROM achievements WHERE user_id=?').all(uid).map(r => r.key)); const fresh = [];
@@ -599,9 +636,9 @@ function createApp(db, opts = {}) {
       const answers = { betterOff: b ? (Math.abs(nwNow - nwBase) < 1 ? `No change yet - your savings minus debt is the same as when you started (${b.ts}). Your first move below is what changes that.` : nwNow - nwBase > 0 ? `Yes - your savings minus debt is ${TR.money(nwNow - nwBase)} better than when you started (${b.ts}).` : `Not yet - savings minus debt is ${TR.money(nwBase - nwNow)} lower than at your start. That is okay; the plan below shows how it turns around.`) : 'Add a statement or debts and I will capture your starting point.',
         progress: metrics ? [metrics.totalDebtChange != null ? `Total debt ${metrics.totalDebtChange <= 0 ? 'down' : 'up'} ${TR.money(metrics.totalDebtChange)}` : null, metrics.savingsChange != null ? `Savings ${metrics.savingsChange >= 0 ? 'up' : 'down'} ${TR.money(metrics.savingsChange)}` : null, metrics.monthlyInterestChange != null ? `Monthly interest ${metrics.monthlyInterestChange <= 0 ? 'down' : 'up'} ${TR.money(metrics.monthlyInterestChange)}` : null].filter(Boolean) : [],
         blocking: [c.flowShortfall ? `A monthly gap of ${TR.money(c.flowShortfall)}` : null, now.monthlyInterest > 0 ? `${TR.money(now.monthlyInterest)}/month going to interest` : null, c.saved < 1000 ? 'No starter fund yet' : null, ...c.allMissing.slice(0, 2)].filter(Boolean),
-        ifContinue: cont.debtFreeDate ? `At your current pace you are debt-free ${cont.debtFreeDate}. In 9 months: debt ${TR.money(r9(cont).debt)}, savings ${TR.money(r9(cont).savings)}.` : 'I need APRs and minimums to project your debt.', whatToChange: rc.debtFreeDate && cont.debtFreeDate ? `Following the recommended split gets you debt-free ${rc.debtFreeDate}, saving ${TR.money(cont.totalInterest - rc.totalInterest)} in interest.` : rec.note };
+        ifContinue: heldProj ? 'Not projected yet: ' + c.integrity.issues.filter(i => i.suspends.includes('projections') || i.suspends.includes('margins')).map(i => i.text).join(' ') : cont.debtFreeDate ? `At your current pace you are debt-free ${cont.debtFreeDate}. In 9 months: debt ${TR.money(r9(cont).debt)}, savings ${TR.money(r9(cont).savings)}.` : 'I need APRs and minimums to project your debt.', whatToChange: rc.debtFreeDate && cont.debtFreeDate ? `Following the recommended split gets you debt-free ${rc.debtFreeDate}, saving ${TR.money(cont.totalInterest - rc.totalInterest)} in interest.` : rec.note };
       D.audit(db, uid, 'dashboard_view');
-      return json(res, 200, { today: c.today, baseline: b, now, projection: three, nextMove: c.nextMove, answers, achievements: ach.map(a => ({ ...a, date: dates[a.key] || null })), newAchievements: fresh, challenges: chs, challengeCatalog: TR.CHALLENGES, metrics, knowledge: kn, lessons: L.lessons(c, kn?.level === 'beginner' || !kn ? 'beginner' : 'x').slice(0, 5), retirement: c.retirement, goals: { buckets: c.goals, ...I.goalPlan(c.goals.map(g => ({ ...g })), Math.max(0, c.surplus || 0), c.today), note: 'Virtual buckets: tracked allocations inside this app, not money held at a bank.' },
+      return json(res, 200, { integrity: c.integrity, projectionHeld: heldProj ? c.integrity.issues.filter(i => i.suspends.includes('projections') || i.suspends.includes('margins')).map(i => i.text) : null, today: c.today, baseline: b, now, projection: three, nextMove: c.nextMove, answers, achievements: ach.map(a => ({ ...a, date: dates[a.key] || null })), newAchievements: fresh, challenges: chs, challengeCatalog: TR.CHALLENGES, metrics, knowledge: kn, lessons: L.lessons(c, kn?.level === 'beginner' || !kn ? 'beginner' : 'x').slice(0, 5), retirement: c.retirement, goals: { buckets: c.goals, ...I.goalPlan(c.goals.map(g => ({ ...g })), Math.max(0, c.surplus || 0), c.today), note: 'Virtual buckets: tracked allocations inside this app, not money held at a bank.' },
         opportunities: opportunities(c), debtChart: (() => { const r = c.cmp.results[c.strategy]; return r && r.feasible && !r.empty ? { strategy: c.strategy, series: r.series.slice(0, 121), debtFreeDate: r.debtFreeDate, startYM: c.startYM } : null; })(), emergency: { saved: c.saved, months: c.emergencyMonths, target: Math.max(1000, c.essentials * 3) }, disclaimers: ['Projections are estimates from the numbers you entered; they are not guarantees.', 'Virtual savings are tracked allocations, not verified bank balances.', 'Information and modeling only - not licensed financial, tax, legal or investment advice.'] });
     }
     if (p === '/api/x/project' && m === 'POST') { const b = await body(req); const c = xCtx(uid); const n = k => Math.max(-1e6, Number(b[k]) || 0); return json(res, 200, TR.threeScenarios(c, { extraDebt: n('extraDebt'), extraSave: n('extraSave'), incomeDelta: n('incomeDelta'), expenseCut: n('expenseCut') }, c.saveRate, c.ds.approved ? c.ds.extra : 0)); }
@@ -658,11 +695,25 @@ function createApp(db, opts = {}) {
     if (p === '/api/intel/letter' && m === 'POST') { const b = await body(req); const r = I.letter(b.type, b.fields || {}); return json(res, r.error ? 400 : 200, r); }
     if (p === '/api/intel/script' && m === 'POST') { const b = await body(req); if (b.topic && b.topic !== 'billing') { const r = I.negotiationCoach(String(b.topic), b); return json(res, r.error ? 400 : 200, r); } return json(res, 200, I.negotiationScript({ provider: b.provider || 'your provider', type: b.type || 'service', currentAmount: b.currentAmount, goal: b.goal })); }
     if (p === '/api/intel/compound' && m === 'POST') { const b = await body(req); return json(res, 200, I.compound(+b.monthly, +b.years, +b.annualPct)); }
+    if (p === '/api/integrity' && m === 'GET') return json(res, 200, INT.forUser(db, uid, todayStr()));
+    // ---------------- profile repair and guided re-import (re-engineering Phase 0, decision D2) ----------------
+    if (p === '/api/repair/scan' && m === 'GET') return json(res, 200, { ...RP.scan(uid, a.dek), log: RP.log(uid) });
+    if (p === '/api/repair/apply' && m === 'POST') { const b = await body(req); const r = RP.apply(uid, a.dek, b); return json(res, r.status, r); }
+    if (p === '/api/repair/reimport' && m === 'GET') return json(res, 200, RP.reimportPlan(uid));
+    if (p === '/api/repair/reimport' && m === 'POST') { const b = await body(req);
+      const r = RP.reimport(uid, b, d => { if (!/text|csv/.test(d.mime || 'text/plain')) return { status: 'add the file again', note: 'Stored as the original file; add it again from Add statements so it is read with the corrected import.' };
+        let text = null; try { const row = db.prepare('SELECT iv, tag, data FROM documents WHERE id=?').get(d.id); text = row && row.data ? D.decrypt(a.dek, row).toString('utf8') : null; } catch { text = null; } if (!text) return { status: 'not available', note: 'The stored copy was deleted or cannot be read.' };
+        const out = ingestText(uid, d.id, text, { name: d.name }); return out.needsAccount ? { status: 'needs your answer', note: (out.question && out.question.why) || out.roleClash || 'Which account is this from?', question: out.question || null } : out.found ? { status: 'read', found: out.found, added: out.added, accountId: out.accountId, reconciles: out.reconciles } : { status: 'not recognized', note: 'No transactions were recognized; nothing was guessed.' }; });
+      return json(res, r.status, r); }
+    { const um = p.match(/^\/api\/repair\/undo\/(\d+)$/); if (um && m === 'POST') { const r = RP.undo(uid, um[1]); return json(res, r.status, r); } }
     if (p === '/api/debt/plan' && m === 'GET') {
       const q = Object.fromEntries(url.searchParams); const ds = debtSetup(uid, q.extra, q.strategy); const today = todayStr(); const start = today.slice(0, 7);
       const cmp = DB.compareAll(ds.debts, ds.budget, { startYM: start }); const slim = {}; for (const [k, r] of Object.entries(cmp.results)) { const { schedule, ...rest } = r; slim[k] = rest; }
       const chosen = cmp.results[ds.strategy];
-      return json(res, 200, { budget: ds.budget, minimums: ds.mins, extra: ds.extra, strategy: ds.strategy, approved: ds.approved, issues: DB.validateDebts(ds.debts).questions, results: slim, cheapest: cmp.cheapest, sustainable: cmp.sustainable, extraCostVsCheapest: cmp.extraCostVsCheapest, explanation: cmp.explanation, schedule: chosen?.schedule || [], released: chosen?.released || [],
+      // integrity (re-engineering Phase 0): no payoff date from debts whose balances are unknown or records that contradict themselves
+      const ig = INT.forUser(db, uid, today); const held = ig.issues.filter(i => i.suspends.includes('projections')); if (held.length) for (const k of Object.keys(slim)) slim[k] = { ...slim[k], debtFreeDate: null, held: true };
+      const issues = [...held.map(i => ({ question: i.text, code: i.code })), ...DB.validateDebts(ds.debts).questions];
+      return json(res, 200, { integrity: { level: ig.level, held: held.map(i => i.code) }, budget: ds.budget, minimums: ds.mins, extra: ds.extra, strategy: ds.strategy, approved: ds.approved, issues, results: slim, cheapest: cmp.cheapest, sustainable: cmp.sustainable, extraCostVsCheapest: cmp.extraCostVsCheapest, explanation: cmp.explanation, schedule: chosen?.schedule || [], released: chosen?.released || [],
         scenarios: DB.scenarios(ds.debts, ds.mins, ds.strategy, [0, 25, 50, 100, 200, ...(q.custom ? [Number(q.custom)] : [])], { startYM: start }), promoAlerts: DB.promoAlerts(ds.debts, today), utilization: DB.utilizationOpportunities(ds.debts), assumptions: DB.simulate(ds.debts, ds.budget, ds.strategy, { startYM: start }).assumptions, neverInitiatesPayments: true });
     }
     if (p === '/api/debt/approve' && m === 'POST') {
@@ -857,7 +908,9 @@ function createApp(db, opts = {}) {
       const b = await body(req); const rows = (Array.isArray(b.transactions) ? b.transactions : []).filter(t => /^\d{4}-\d{2}-\d{2}$/.test(t.date) && Number.isFinite(Number(t.amount)) && String(t.description || '').trim()).slice(0, 5000);
       if (!rows.length) return json(res, 400, { error: 'Nothing selected to add.' });
       let acct = b.accountId && ownAccount0(uid, b.accountId) ? Number(b.accountId) : null; // the account chosen; rows go to the account it stands for (alias_of)
-      if (!acct && b.newAccount && String(b.newAccount.name || '').trim()) { const na = b.newAccount; acct = Number(db.prepare('INSERT INTO accounts(user_id,name,type,institution,last4,balance_prov,active,created) VALUES(?,?,?,?,?,?,1,?)').run(uid, String(na.name).trim().slice(0, 40), AC.TYPES.includes(na.type) ? na.type : 'checking', String(na.institution || '').slice(0, 40) || null, /^\d{4}$/.test(String(na.last4 || '')) ? String(na.last4) : null, 'missing', new Date().toISOString()).lastInsertRowid); }
+      const det1 = b.text ? AC.detectAccount(String(b.text), b.name, ST.readStatement(String(b.text), { csvMap: b.csvMap })) : null;
+      if (acct && det1) { const clash = roleClash(acct, det1); if (clash) return json(res, 409, { error: clash, needsAccount: true, roleClash: true }); }
+      if (!acct && b.newAccount && String(b.newAccount.name || '').trim()) { const na = b.newAccount; acct = Number(db.prepare('INSERT INTO accounts(user_id,name,type,institution,last4,balance_prov,active,created) VALUES(?,?,?,?,?,?,1,?)').run(uid, String(na.name).trim().slice(0, 40), AC.TYPES.includes(na.type) ? na.type : det1 && det1.role === 'liability' ? 'credit card' : 'checking', String(na.institution || '').slice(0, 40) || null, /^\d{4}$/.test(String(na.last4 || '')) ? String(na.last4) : null, 'missing', new Date().toISOString()).lastInsertRowid); }
       let pendingRows = []; if (b.text) { const st0 = ST.readStatement(String(b.text), { csvMap: b.csvMap }); pendingRows = st0.pendingRows || []; const { det, m: m0 } = pickAccount(uid, String(b.text), b.name, st0); if (!acct && m0.confidence === 'high') acct = m0.match;
         const cur = acct && ownAccount0(uid, acct); if (cur && det.last4 && cur.last4 && cur.last4 !== det.last4) return json(res, 409, { error: `This statement is for an account ending ${det.last4}, but ${cur.name} ends ${cur.last4}. Choose another account or "new account".`, needsAccount: true });
         const chosen = acct && ownAccount0(uid, acct); if (chosen && !chosen.alias_of) fillAccount(acct, det); }
@@ -869,7 +922,7 @@ function createApp(db, opts = {}) {
       const txs = rows.map(t => ({ date: t.date, description: String(t.description).slice(0, 120), amount: E.r2(Number(t.amount)), type: typeof t.type === 'string' && /^[A-Za-z][A-Za-z ]{0,30}$/.test(t.type) ? t.type : Number(t.amount) >= 0 ? 'Deposit' : 'Purchase', detail: t.detail || '' }));
       if (pendingRows.length) P1.storeHolds(uid, acct, pendingRows);
       const added = insertTxs(uid, Number(dr.lastInsertRowid), txs, rows.map(t => t.category ? String(t.category).slice(0, 40) : null), acct, rows.map(t => !!t.xfer));
-      if (b.text) { const st2 = ST.readStatement(String(b.text), { csvMap: b.csvMap }); if (st2.transactions.length) { st2.transactions = txs; recordStatement(uid, acct, Number(dr.lastInsertRowid), st2); syncCardDebt(uid, acct, st2, String(b.text)); } } else recordStatement(uid, acct, Number(dr.lastInsertRowid), { transactions: txs, format: 'manual' });
+      if (b.text) { const st2 = ST.readStatement(String(b.text), { csvMap: b.csvMap }); if (st2.transactions.length) { st2.transactions = txs; recordStatement(uid, acct, Number(dr.lastInsertRowid), st2); syncCardDebt(uid, acct, st2, String(b.text), Number(dr.lastInsertRowid)); } } else recordStatement(uid, acct, Number(dr.lastInsertRowid), { transactions: txs, format: 'manual' });
       applyTransfers(uid); matchActions(uid);
       award(uid, 'upload', Number(dr.lastInsertRowid)); D.audit(db, uid, 'import_commit', `${b.name || ''} +${added}`);
       const spent = E.r2(-txs.filter(t => t.amount < 0).reduce((s2, t) => s2 + t.amount, 0)), earned = E.r2(txs.filter(t => t.amount > 0).reduce((s2, t) => s2 + t.amount, 0));
@@ -1010,7 +1063,7 @@ function createApp(db, opts = {}) {
           const amap = x => x == null ? x : (idMap.accounts[x] ?? x); if (['transactions', 'statements'].includes(t) && 'account_id' in row) row.account_id = amap(row.account_id); if (['bills', 'debts', 'sub_reviews'].includes(t) && 'paid_from_account_id' in row) row.paid_from_account_id = amap(row.paid_from_account_id); if (t === 'transactions' && row.debt_id != null) row.debt_id = idMap.debts[row.debt_id] ?? row.debt_id; if (t === 'accounts' && row.debt_id != null) row.debt_id = idMap.debts[row.debt_id] ?? row.debt_id;
           if (t === 'profile' && ['deposit_account_id', 'spending_account_id'].includes(row.key)) row.value = String(amap(Number(row.value)));
           if (t === 'profile' && row.key === 'pay_splits') { try { row.value = JSON.stringify(JSON.parse(row.value).map(x => ({ ...x, to: amap(Number(x.to)) }))); } catch {} }
-          if (t === 'transactions') row.doc_id = null; if (t === 'debt_peaks') row.debt_id = idMap.debts[row.debt_id] ?? row.debt_id; if (t === 'xp_events') { const km = String(row.key).match(/^(apr|boss|goal):(\d+)$/); if (km) row.key = km[1] + ':' + ((km[1] === 'goal' ? idMap.goals : idMap.debts)[km[2]] ?? km[2]); }
+          /* documents are not in a backup: keep which rows came from which statement as a negative key that can never point at a document */ if ((t === 'transactions' || t === 'statements') && row.doc_id != null) row.doc_id = -Math.abs(Number(row.doc_id)); if (t === 'debt_peaks') row.debt_id = idMap.debts[row.debt_id] ?? row.debt_id; if (t === 'xp_events') { const km = String(row.key).match(/^(apr|boss|goal):(\d+)$/); if (km) row.key = km[1] + ':' + ((km[1] === 'goal' ? idMap.goals : idMap.debts)[km[2]] ?? km[2]); }
           if (t === 'capsules' && /^goal:/.test(row.unlock_when || '')) row.unlock_when = 'goal:' + (idMap.goals[row.unlock_when.slice(5)] ?? row.unlock_when.slice(5));
           if (t === 'profile' && row.key === 'ai_key_secret') continue;
           const use = cs.filter(c => c in row && row[c] !== undefined); const r = db.prepare(`INSERT OR REPLACE INTO ${t}(user_id${use.map(c => ',' + c).join('')}) VALUES(?${use.map(() => ',?').join('')})`).run(uid, ...use.map(c => row[c] != null && typeof row[c] === 'object' && !(row[c] instanceof Uint8Array) ? JSON.stringify(row[c]) : row[c]));
