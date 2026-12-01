@@ -190,3 +190,18 @@ All five were investigated before deploying. Two were real gaps in Phase 0 and a
 | A database written by the old version, opened by the new one | Opens, upgrades in place to schema 15, new columns added, nothing lost; integrity "limited" (no damage, data older than 21 days) |
 
 The browser stores your profile in the same format and upgrades through the same code path. The encrypted backup wraps the same export.
+
+## Deployment
+
+**Phase 0 (with 0.1) was deployed as a safety release on 2026-12-01, approved by the owner.** It is not the completion of the re-engineering.
+
+| Item | Value |
+|---|---|
+| Commit on `main` | `43f08d1` (fast-forward from `08aab62`) |
+| Workflow "Test and publish" | run 46739479515: test job succeeded, deploy job succeeded |
+| GitHub Pages deployment | `43f08d1`, 2026-12-01T20:36:19Z |
+| Rollback point | `08aab62` |
+
+Your stored profile opens in the new version and upgrades in place (schema 14 to 15). It will show the integrity banner, and advice will stay held until the records are repaired or read again. Nothing is changed in it without your confirmation.
+
+**As you recommended, don't re-upload your documents yet.** Wait until Phases 1-2 are complete.
