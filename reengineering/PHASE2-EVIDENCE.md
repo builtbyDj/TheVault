@@ -127,3 +127,15 @@
   - the full onboarding journey (Phase 3)
 - **Account naming.** A checking account whose bank isn't printed keeps the starting name ("Main account") until you rename it.
 - **Open investigations:** INV-1, INV-3, INV-5 and INV-9; INV-7 needs you.
+
+## Deployment (owner-approved 2026-12-01 for controlled real-world testing)
+
+- **Approval:** you approved Phases 1 and 2 for controlled real-world testing, not as completion of the re-engineering.
+- **Published:** main was fast-forwarded from 43f08d1 (Phase 0.1) to **65a5fa5**, with no other changes.
+- **Publish run:** "Test and publish" run 46750029320 succeeded. The test job finished at 2026-12-01T21:33:20Z; the deploy job, which needs the tests to pass, finished at 21:33:36Z.
+- **Live version:** the GitHub Pages deployment record is for commit 65a5fa5 (2026-12-01T21:33:21Z).
+- **Not checked from here:** this environment's network does not reach builtbydj.github.io, so the live `version.json` was not fetched. In the app, check **Me > Privacy, backup & account > Version**: it should show build 65a5fa5.
+- **Phase 0 protections are in this build:** integrity checks, held free-to-spend money, no account retyping, and repair with undo. The Phase 0, Phase 1 and regression journeys above ran on it.
+- **No schema change:** existing profiles open as before, and backups from 08aab62 and 43f08d1 restore as before.
+- **Rollback:** fast-forward main back to 43f08d1 (Phase 0.1) if needed.
+- **Re-upload:** follow `reengineering/REUPLOAD-INSTRUCTIONS.md` (back up first, then test in a separate Vault).
