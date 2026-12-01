@@ -22,12 +22,13 @@ function detectAccount(text, fileName = '', read = {}) {
   // the document's role from its own structure: a card or loan statement is a liability, a bank or wallet statement an asset
   const role = read.format === 'card' || type === 'credit card' ? 'liability' : ['chime'].includes(read.format) || ['checking', 'savings'].includes(type) ? 'asset' : 'unknown';
   if (role === 'liability' && !type) type = 'credit card';
-  return { institution, last4, type, role, format: read.format || null, evidence };
+  return { institution, last4, type, role, format: read.format || null, opening: read.beginning ?? null, ending: read.ending ?? null, evidence };
 }
 const LIAB_TYPES = ['credit card', 'loan'];
 const roleOfAccount = a => LIAB_TYPES.includes(a.type) ? 'liability' : 'asset';
 // an account with no evidence at all (no rows, statements, typed balance, identity or debt link)
-const fresh = a => !a.txCount && !a.stmtCount && !a.last4 && !a.institution && a.current_balance == null && a.opening_balance == null && !a.debt_id;
+// an account whose name, type or identity the person set themselves (identity_set) is never claimed or retyped by a document
+const fresh = a => !a.txCount && !a.stmtCount && !a.last4 && !a.institution && a.current_balance == null && a.opening_balance == null && !a.debt_id && !a.identity_set;
 // the account created automatically at sign-up, still untouched: it has no identity yet, so the first document may claim it
 const placeholder = a => fresh(a) && a.name === 'Main account';
 // accounts: [{id, name, institution, last4, type, active, txCount}]
@@ -43,10 +44,14 @@ function matchAccount(det, accounts) {
     if (hits.length === 1) return out(null, 'none', `this is a ${word} statement ending ${det.last4}, but ${hits[0].name} is a ${hits[0].type} account - it needs its own account`); }
   if (act.length === 1 && fresh(act[0]) && (role !== 'liability' || placeholder(act[0]))) return out(act[0].id, 'high', 'your first account (I filled in its details from the statement)', { claim: true });
   const conflicts = a => (det.last4 && a.last4 && a.last4 !== det.last4) || (det.institution && a.institution && !same(a.institution, det.institution));
+  const chain = a => (a.stmts || []).some(s => (det.opening != null && Math.abs(det.opening) >= 0.01 && s.closing != null && Math.abs(det.opening - s.closing) < 0.005) || (det.ending != null && Math.abs(det.ending) >= 0.01 && s.opening != null && Math.abs(det.ending - s.opening) < 0.005));
   if (det.institution) { const hits = act.filter(a => same(a.institution, det.institution) && !conflicts(a) && fits(a));
-    // the same bank, the same kind of statement already filed there, and nothing else it could be: the next month of the same account
-    if (hits.length === 1 && det.format && String(hits[0].formats || '').split(',').includes(det.format)) return out(hits[0].id, 'high', `same bank (${det.institution}) and the same kind of statement as before`);
+    // the next statement of the same account: same bank, same kind of statement, AND its balance continues one already on file to the cent
+    // (a shared bank or layout alone is not enough - two cards from one issuer look alike; a zero balance continues anything)
+    if (hits.length === 1 && det.format && String(hits[0].formats || '').split(',').includes(det.format) && chain(hits[0])) return out(hits[0].id, 'high', `same bank (${det.institution}) and its balance continues your statement already on file`);
     if (hits.length === 1) return out(hits[0].id, 'medium', `same bank (${det.institution}) - please confirm`); }
+  // no bank name printed: one account of the right role whose statement this one continues to the cent is still the same account
+  { const ch = act.filter(a => fits(a) && !conflicts(a) && !fresh(a) && det.format && String(a.formats || '').split(',').includes(det.format) && chain(a)); if (ch.length === 1) return out(ch[0].id, 'high', `its balance continues your ${ch[0].name} statement already on file`); }
   const fitting = act.filter(a => fits(a) && !conflicts(a));
   if (act.length === 1 && fitting.length === 1) return out(act[0].id, 'medium', 'your only account - please confirm, or choose "new account"');
   if (role !== 'unknown' && act.length && !fitting.length) return out(null, 'none', `this looks like a ${word} statement, and none of your accounts is that kind - it needs a new account`);

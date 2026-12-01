@@ -1,0 +1,80 @@
+{
+  "baseline": "08aab62",
+  "checks": {
+    "oldSchema": 14,
+    "restoreOldExport": 200,
+    "restoredEqual": true,
+    "before": {
+      "accounts": [
+        [
+          "Chime checking",
+          "checking",
+          "0000"
+        ]
+      ],
+      "txCount": 9,
+      "txSum": -136.65,
+      "debts": [
+        [
+          "Store card",
+          300,
+          26.99,
+          30
+        ]
+      ],
+      "goals": [
+        [
+          "Buffer",
+          500,
+          100
+        ]
+      ],
+      "bills": [
+        [
+          "Rent",
+          1180
+        ]
+      ]
+    },
+    "after": {
+      "accounts": [
+        [
+          "Chime checking",
+          "checking",
+          "0000"
+        ]
+      ],
+      "txCount": 9,
+      "txSum": -136.65,
+      "debts": [
+        [
+          "Store card",
+          300,
+          26.99,
+          30
+        ]
+      ],
+      "goals": [
+        [
+          "Buffer",
+          500,
+          100
+        ]
+      ],
+      "bills": [
+        [
+          "Rent",
+          1180
+        ]
+      ]
+    },
+    "restoreNewExport": 200,
+    "newRoundTripEqual": true,
+    "newSchema": 15,
+    "oldDbOpens": true,
+    "oldDbUpgradedTo": 15,
+    "oldDbEqual": true,
+    "newColumns": true,
+    "integrityOnOldProfile": "limited"
+  }
+}

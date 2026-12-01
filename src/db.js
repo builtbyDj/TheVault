@@ -123,6 +123,7 @@ function schema(db) {
   db.exec('CREATE TABLE IF NOT EXISTS rfx_feedback(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, decision_id INTEGER, section TEXT NOT NULL, useful INTEGER, created TEXT)');
   for (const c of ['monthly_contribution REAL', 'contribution_set TEXT']) { try { db.exec('ALTER TABLE goals ADD COLUMN ' + c); } catch {} }
   for (const c of ['source_doc INTEGER', 'source_date TEXT']) { try { db.exec('ALTER TABLE debts ADD COLUMN ' + c); } catch {} }
+  try { db.exec('ALTER TABLE accounts ADD COLUMN identity_set TEXT'); } catch {}
   db.exec('CREATE TABLE IF NOT EXISTS repair_log(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, kind TEXT NOT NULL, created TEXT, status TEXT NOT NULL, plan TEXT, before TEXT, after TEXT, undone TEXT)');
   db.exec('CREATE TABLE IF NOT EXISTS stage_history(user_id INTEGER NOT NULL, month TEXT NOT NULL, stage INTEGER NOT NULL, updated TEXT, PRIMARY KEY(user_id, month))');
   migrateAccounts(db);

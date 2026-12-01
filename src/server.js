@@ -73,7 +73,7 @@ function createApp(db, opts = {}) {
   }
   // Which account does this import belong to? High confidence -> that account (and why). Otherwise the caller must ask.
   function pickAccount(uid, text, name, st) {
-    D.ensureDefaultAccount(db, uid); const det = AC.detectAccount(text, name, st); const accts = accountsOf(uid); const m = AC.matchAccount(det, accts);
+    D.ensureDefaultAccount(db, uid); const det = AC.detectAccount(text, name, st); const accts = accountsOf(uid); for (const a of accts) a.stmts = db.prepare('SELECT opening, closing FROM statements WHERE account_id=?').all(a.id); const m = AC.matchAccount(det, accts);
     return { det, m, accts };
   }
   const xferRules = uid => Object.fromEntries(db.prepare('SELECT pattern,answer FROM xfer_rules WHERE user_id=?').all(uid).map(r => [r.pattern, r.answer]));
@@ -203,7 +203,7 @@ function createApp(db, opts = {}) {
     out.plans = out.plans.map((pl, i) => { let lines = pl.lines.map(l => ({ ...l }));
       if (i === up0 && integ.overdrawn.length && !integ.suspend.freeToSpend) { let need = Math.round(integ.overdrawn.reduce((s2, o) => s2 + o.amount, 0) * 100); const want = need;
         for (const k of OPT) for (const l of lines.filter(x => x.kind === k && x.amount > 0)) { if (need <= 0) break; const take = Math.min(need, Math.round(l.amount * 100)); l.amount = E.r2(l.amount - take / 100); need -= take; }
-        lines.unshift({ key: 'overdraft', kind: 'overdraft', name: `Bring ${integ.overdrawn.map(o => o.name).join(' and ')} back above $0`, amount: E.r2((want - need) / 100), needed: E.r2(want / 100), note: need > 0 ? `${TR.money(need / 100)} of the overdraft is not covered by this paycheck's optional lines` : 'an overdraft is money owed to the bank: covered first' }); }
+        lines.unshift({ key: 'overdraft', kind: 'overdraft', name: `Bring ${integ.overdrawn.map(o => o.name).join(' and ')} back above $0`, amount: E.r2((want - need) / 100), needed: E.r2(want / 100), note: need > 0 ? `${TR.money(need / 100)} of the overdraft is not covered by this paycheck's optional lines. Bills and essentials are not reduced to cover it - but many banks take an overdraft back from the next deposit automatically; if yours does, ${TR.money(need / 100)} of the lines above may come up short. Check how your bank recovers it.` : 'An overdraft is money owed to the bank. It is covered from optional money only - bills and essentials are never reduced for it. Many banks take it from the next deposit automatically.' }); }
       if (integ.suspend.freeToSpend) { const h = lines.filter(l => OPT.includes(l.kind) && l.amount > 0); const amt = E.r2(h.reduce((s2, l) => s2 + l.amount, 0)); for (const l of h) { l.held = l.amount; l.amount = 0; l.note = 'held until your obligations are known and funded'; }
         const reasons = integ.issues.filter(x => x.suspends.includes('freeToSpend')).map(x => x.text); const alloc = E.r2(lines.reduce((s2, l) => s2 + l.amount, 0));
         return { ...pl, lines, allocated: alloc, unallocated: E.r2(pl.income - alloc), held: { amount: amt, reasons, codes: integ.suspend.freeToSpend } }; }
@@ -816,12 +816,14 @@ function createApp(db, opts = {}) {
     }
     if (p === '/api/accounts' && m === 'POST') {
       const b = await body(req); const nm = String(b.name || '').trim().slice(0, 40); if (!nm) return json(res, 400, { error: 'Give the account a name.' }); const ty = AC.TYPES.includes(b.type) ? b.type : 'checking'; const l4 = /^\d{4}$/.test(String(b.last4 || '')) ? String(b.last4) : null;
-      const r = db.prepare('INSERT INTO accounts(user_id,name,type,institution,last4,debt_id,balance_prov,active,created) VALUES(?,?,?,?,?,?,?,1,?)').run(uid, nm, ty, String(b.institution || '').slice(0, 40) || null, l4, b.debt_id ? Number(b.debt_id) : null, 'missing', new Date().toISOString());
+      const r = db.prepare("INSERT INTO accounts(user_id,name,type,institution,last4,debt_id,balance_prov,active,created,identity_set) VALUES(?,?,?,?,?,?,?,1,?,'you')").run(uid, nm, ty, String(b.institution || '').slice(0, 40) || null, l4, b.debt_id ? Number(b.debt_id) : null, 'missing', new Date().toISOString());
       D.audit(db, uid, 'account_add', nm); return json(res, 200, { id: Number(r.lastInsertRowid) });
     }
     { const am = p.match(/^\/api\/accounts\/(\d+)$/); if (am && m === 'PUT') {
       const a0 = ownAccount(uid, am[1]); if (!a0) return json(res, 404, { error: 'No such account.' }); const b = await body(req);
       if (b.name != null) { const nm = String(b.name).trim().slice(0, 40); if (!nm) return json(res, 400, { error: 'Name cannot be empty.' }); db.prepare('UPDATE accounts SET name=? WHERE id=?').run(nm, a0.id); }
+      // the person shaping an account (type, bank, last four, or a new name) makes its identity theirs: no document changes it afterwards
+      if ((b.type != null && AC.TYPES.includes(b.type)) || b.institution != null || b.last4 !== undefined || (b.name != null && String(b.name).trim() !== a0.name)) db.prepare("UPDATE accounts SET identity_set='you' WHERE id=?").run(a0.id);
       if (b.type != null && AC.TYPES.includes(b.type)) db.prepare('UPDATE accounts SET type=? WHERE id=?').run(b.type, a0.id);
       if (b.institution != null) db.prepare('UPDATE accounts SET institution=? WHERE id=?').run(String(b.institution).slice(0, 40) || null, a0.id);
       if (b.last4 !== undefined) { if (b.last4 && !/^\d{4}$/.test(String(b.last4))) return json(res, 400, { error: 'Only the last 4 digits, please.' }); db.prepare('UPDATE accounts SET last4=? WHERE id=?').run(b.last4 ? String(b.last4) : null, a0.id); }
@@ -910,7 +912,7 @@ function createApp(db, opts = {}) {
       let acct = b.accountId && ownAccount0(uid, b.accountId) ? Number(b.accountId) : null; // the account chosen; rows go to the account it stands for (alias_of)
       const det1 = b.text ? AC.detectAccount(String(b.text), b.name, ST.readStatement(String(b.text), { csvMap: b.csvMap })) : null;
       if (acct && det1) { const clash = roleClash(acct, det1); if (clash) return json(res, 409, { error: clash, needsAccount: true, roleClash: true }); }
-      if (!acct && b.newAccount && String(b.newAccount.name || '').trim()) { const na = b.newAccount; acct = Number(db.prepare('INSERT INTO accounts(user_id,name,type,institution,last4,balance_prov,active,created) VALUES(?,?,?,?,?,?,1,?)').run(uid, String(na.name).trim().slice(0, 40), AC.TYPES.includes(na.type) ? na.type : det1 && det1.role === 'liability' ? 'credit card' : 'checking', String(na.institution || '').slice(0, 40) || null, /^\d{4}$/.test(String(na.last4 || '')) ? String(na.last4) : null, 'missing', new Date().toISOString()).lastInsertRowid); }
+      if (!acct && b.newAccount && String(b.newAccount.name || '').trim()) { const na = b.newAccount; acct = Number(db.prepare("INSERT INTO accounts(user_id,name,type,institution,last4,balance_prov,active,created,identity_set) VALUES(?,?,?,?,?,?,1,?,'you')").run(uid, String(na.name).trim().slice(0, 40), AC.TYPES.includes(na.type) ? na.type : det1 && det1.role === 'liability' ? 'credit card' : 'checking', String(na.institution || '').slice(0, 40) || null, /^\d{4}$/.test(String(na.last4 || '')) ? String(na.last4) : null, 'missing', new Date().toISOString()).lastInsertRowid); }
       let pendingRows = []; if (b.text) { const st0 = ST.readStatement(String(b.text), { csvMap: b.csvMap }); pendingRows = st0.pendingRows || []; const { det, m: m0 } = pickAccount(uid, String(b.text), b.name, st0); if (!acct && m0.confidence === 'high') acct = m0.match;
         const cur = acct && ownAccount0(uid, acct); if (cur && det.last4 && cur.last4 && cur.last4 !== det.last4) return json(res, 409, { error: `This statement is for an account ending ${det.last4}, but ${cur.name} ends ${cur.last4}. Choose another account or "new account".`, needsAccount: true });
         const chosen = acct && ownAccount0(uid, acct); if (chosen && !chosen.alias_of) fillAccount(acct, det); }

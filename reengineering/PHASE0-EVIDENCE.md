@@ -2,7 +2,9 @@
 
 **Authorization:** D1-D3, 2026-12-01, development only.
 
-**Baseline:** `08aab62` (deployed). This work is on the branch only; **not deployed**.
+**Baseline:** `08aab62`. Phase 0 was then deployed as a safety release on your approval of 2026-12-01; the deployed version is recorded in section "Deployment" below.
+
+**Phase 0 is not the completion of the re-engineering.** It stops harmful outputs. Correct document understanding, the single financial picture and personalised intelligence come in Phases 1-3, and real-world and held-out verification in Phase 4.
 
 **What counts as evidence here:** everything below is developer testing on synthetic replica statements. None of it is real-world testing or independent verification.
 
@@ -158,3 +160,33 @@ All are invented, and all reconcile.
 - No real documents or personal data in the repository.
 - No institution-specific logic.
 - No work on the Ripple Effect or Challenges beyond making them respect the integrity check.
+
+## Phase 0.1: your five concerns (2026-12-01)
+
+All five were investigated before deploying. Two were real gaps in Phase 0 and are fixed; three were confirmed handled or have been tightened.
+
+| Concern | What I found | What changed | Test |
+|---|---|---|---|
+| Staleness should vary by kind of information | Only cash balances were aged (an estimate after 7 days, held after 21); nothing else was | Freshness policy by kind (cash balances; card balances noted after 45 days; terms valid until a newer statement or a change; income until a missed paycheck) | P0-23 |
+| Confirmed absence of bills vs unknown or incomplete | The integrity check could tell these apart, but no screen let a person confirm "none" | Three states (on file / you confirmed none / unknown) and an "I have no recurring bills" choice. Detecting incomplete obligations (regular payments that are not bills) needs the Phase 2 detector | P0-21 |
+| Ambiguous card identification | **Gap:** "same bank, same statement kind" would file a second same-issuer card into the first. Repair could also group two cards from one issuer by name alone | Continuity needs the balance to carry over to the cent, from an account of the right role, with or without a recognised bank name; a zero balance never counts. Repair never groups by issuer or closing day alone, and a tie needs your confirmation before it applies | P0-18, P0-20 |
+| User-set account identities, including empty accounts | **Gap:** an empty account the person had set up could be retyped by its first document | Accounts you create or edit are marked as yours and never claimed or retyped; only the untouched starting account can be claimed | P0-19 |
+| Overdraft priority | Already covered from optional money only: bills, minimums, essentials, buffer and giving are never reduced | Any shortfall is now stated, with a note that many banks take the overdraft from the next deposit, so required lines may come up short. Modelling each bank's recovery is RE-19 (Phase 2/3) | P0-22 |
+
+**Automated tests: 402 pass, 0 fail** (6 new tests).
+
+**Browser checks, both builds, re-run after Phase 0.1:**
+- Phase 0 journey: 0 errors, 0 outside requests
+- Ripple Effect journey (both builds), corrections journey, Challenges, Home focus, Coach (12 answered, 10 validated) and the account flows: all pass
+
+## Backup and data compatibility (before deploying)
+
+`reengineering/evidence/scripts/backup-compat.js`, run against a checkout of the deployed baseline `08aab62`; output in `reengineering/evidence/out/backup-compat.json`.
+
+| Check | Result |
+|---|---|
+| A backup made by the old version (schema 14) restores into the new one (schema 15) | Accounts, transactions (count and total), debts, goals and bills identical |
+| A backup made by the new version restores into the new one | Identical |
+| A database written by the old version, opened by the new one | Opens, upgrades in place to schema 15, new columns added, nothing lost; integrity "limited" (no damage, data older than 21 days) |
+
+The browser stores your profile in the same format and upgrades through the same code path. The encrypted backup wraps the same export.

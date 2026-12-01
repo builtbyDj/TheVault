@@ -170,3 +170,51 @@ test('P0-17 a backup restore keeps which rows came from which statement (as a ke
   const linked = db.prepare('SELECT count(*) n FROM transactions t WHERE t.user_id=? AND t.doc_id IN (SELECT doc_id FROM statements WHERE user_id=?)').get(P.uid, P.uid).n; assert.equal(linked, 41, '25 checking + 16 card rows still trace to their statements');
   const sc = (await P.c('/api/repair/scan')).j; assert.equal(sc.items[0].cards.reduce((s, g) => s + g.rows, 0), 16); assert.equal(sc.items[0].unlinkedRows, 0);
 });
+
+// ---------- Phase 0.1: the owner's five concerns (2026-12-01) ----------
+const card = (issuer, start, end, previous, rows, extra = {}) => R.cardStatement({ issuer, start, end, previous, rows, minDue: 25, dueDate: day(20), apr: 24.99, limit: 1000, ...extra });
+test('P0-18 two cards from the same issuer with no last four: the second is never filed into the first; a statement whose balance continues the first is; a zero balance continues nothing', async () => {
+  const P = await person(); await P.up('chk.txt', S.checking[0]);
+  const c1 = card('Northwind Bank', '2026-09-02', '2026-10-01', 400, [{ date: '2026-09-10', desc: 'Shop', amount: 20 }]); const c1next = card('Northwind Bank', '2026-10-02', '2026-11-01', 420, [{ date: '2026-10-10', desc: 'Shop', amount: 15 }]);
+  const c2 = card('Northwind Bank', '2026-09-02', '2026-10-01', 150, [{ date: '2026-09-12', desc: 'Cafe', amount: 9 }]);
+  const a1 = (await P.commit('c1.txt', c1, { newAccount: { name: 'First card' } })).j.accountId; db.prepare("UPDATE accounts SET institution='Northwind Bank' WHERE id=?").run(a1);
+  const r2 = await P.up('c2.txt', c2); assert.equal(r2.status, 409, 'same issuer, same layout, but its balance does not continue the first card: asked, not merged');
+  const r3 = (await P.up('c1next.txt', c1next)).j; assert.equal(r3.accountId, a1, 'the balance carries over to the cent: the next statement of the same card');
+  const AC = require('../src/accounts'); const z = AC.matchAccount({ role: 'liability', institution: 'Northwind Bank', format: 'card', opening: 0, ending: -5, evidence: [] }, [{ id: 9, type: 'credit card', institution: 'Northwind Bank', formats: 'card', stmts: [{ opening: -20, closing: 0 }], active: 1, txCount: 3, stmtCount: 1 }]);
+  assert.notEqual(z.confidence, 'high', 'a zero balance continues anything, so it is not evidence');
+});
+test('P0-19 an account the person set up is never claimed or retyped by a document, even while it is empty', async () => {
+  const P = await person(); const a0 = accounts(P.uid)[0]; await P.c('/api/accounts/' + a0.id, 'PUT', { type: 'savings' }); assert.equal(accounts(P.uid)[0].identity_set, 'you');
+  const r = await P.up('card.txt', S.cardA[0]); assert.equal(r.status, 409, 'a card statement does not claim the savings account the person set'); assert.equal(accounts(P.uid)[0].type, 'savings');
+  const Q = await person(); const mine = (await Q.c('/api/accounts', 'POST', { name: 'Everyday', type: 'checking' })).j.id; await Q.c('/api/accounts/' + accounts(Q.uid)[0].id, 'PUT', { name: 'Old placeholder' });
+  const rq = (await Q.commit('chk.txt', S.checking[0], { accountId: mine })).j; assert.equal(rq.accountId, mine); assert.equal(db.prepare('SELECT type FROM accounts WHERE id=?').get(mine).type, 'checking', 'chosen explicitly and the role fits: filed, type unchanged');
+  // opposite: the untouched starting account is still claimed by the first document
+  const T = await person(); assert.equal((await T.up('card.txt', S.cardA[0])).j.added, 3); assert.equal(accounts(T.uid)[0].type, 'credit card');
+});
+test('P0-20 repair never groups by issuer or closing day alone; a statement that could continue two cards needs the person to confirm', () => {
+  const st = (id, end, opening, closing) => ({ id, doc_id: null, period_start: null, period_end: end, opening, closing, format: 'card' });
+  // two cards, same closing day, no balance carry-over between them -> two groups, flagged as possibly the same
+  const g = RP.groupCardStatements([st(1, '2026-09-01', -100, -120), st(2, '2026-09-01', -300, -310), st(3, '2026-10-01', -120, -130), st(4, '2026-10-01', -310, -330)]);
+  assert.equal(g.length, 2); assert.deepEqual(g.map(x => x.statements.map(s => s.id)), [[1, 3], [2, 4]]);
+  // a statement whose opening equals the closing of two different cards -> ambiguous, must be confirmed
+  const a = RP.groupCardStatements([st(1, '2026-09-01', -100, -200), st(2, '2026-09-05', -50, -200), st(3, '2026-10-03', -200, -210)]); assert.ok(a.some(x => x.needsConfirmation));
+});
+test('P0-21 bills: "unknown" holds free-to-spend; "you confirmed none" does not; bills on file do not', async () => {
+  const P = await person(); const a = accounts(P.uid)[0]; await P.c('/api/accounts/' + a.id, 'PUT', { name: 'Checking', balance: 900 });
+  let ig = (await P.c('/api/integrity')).j; assert.equal(ig.billsState, 'unknown'); assert.ok(ig.suspend.freeToSpend); assert.equal(ig.issues.find(i => i.code === 'OBLIGATIONS_UNKNOWN').fix.alt.action, 'no_bills');
+  await P.c('/api/facts', 'POST', { area: 'bills', key: 'no_bills', value: 'confirmed', kind: 'confirmed' }); ig = (await P.c('/api/integrity')).j; assert.equal(ig.billsState, 'you confirmed none'); assert.ok(!ig.suspend.freeToSpend);
+  assert.ok(!(await P.c('/api/payday')).j.plans.find(x => x.payDate >= today).held);
+});
+test('P0-22 an overdraft is covered from optional money only: bills, minimums and essentials keep their amounts; any shortfall is stated with how banks recover it', async () => {
+  const mk = async bal => { const P = await person({ bills: [['Rent', 1180, dom(6)]] }); await P.c('/api/debts', 'POST', { name: 'Card', balance: 500, apr: 20, min_payment: 35, due_day: dom(8) }); const a = accounts(P.uid)[0]; await P.c('/api/accounts/' + a.id, 'PUT', { name: 'Checking', balance: bal }); return (await P.c('/api/payday')).j.plans.find(x => x.payDate >= today); };
+  const base = await mk(50), over = await mk(-61.4), deep = await mk(-1500);
+  const fixed = pl => pl.lines.filter(l => ['bill', 'min', 'essential', 'sinking', 'arrears', 'buffer', 'giving'].includes(l.kind)).map(l => [l.key.split('|')[0], l.amount]).sort();
+  assert.deepEqual(fixed(over), fixed(base), 'nothing required is reduced'); assert.equal(over.lines.find(l => l.kind === 'overdraft').amount, 61.4);
+  const od = deep.lines.find(l => l.kind === 'overdraft'); assert.ok(od.amount < 1500); assert.match(od.note, /not covered by this paycheck's optional lines.*Bills and essentials are not reduced.*bank/); assert.deepEqual(fixed(deep), fixed(base));
+});
+test('P0-23 freshness differs by kind: cash balances are held after 21 days; an old card balance is noted, not used as current; contractual terms do not expire by age', async () => {
+  const P = await person({ bills: [['Rent', 1180, dom(20)]] }); const a = accounts(P.uid)[0]; await P.c('/api/accounts/' + a.id, 'PUT', { name: 'Checking', balance: 400 });
+  await P.c('/api/debts', 'POST', { name: 'Store card', balance: 300, apr: 26.99, min_payment: 30, due_day: 5 }); db.prepare("UPDATE debts SET balance_date=? WHERE user_id=?").run(day(-60), P.uid);
+  const ig = (await P.c('/api/integrity')).j; const old = ig.issues.find(i => i.code === 'DEBT_BALANCE_OLD'); assert.ok(old); assert.equal(old.level, 'info'); assert.ok(!ig.suspend.safeToSpend, 'a fresh cash balance still gives safe to spend');
+  assert.equal(ig.freshness.cashBalance.holdAfterDays, 21); assert.match(ig.freshness.terms.note, /newer statement/); assert.ok(!ig.issues.some(i => /APR/.test(i.text)), 'an APR is not "stale" by age');
+});

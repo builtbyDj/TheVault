@@ -12,12 +12,16 @@
 // Unknown is never zero: a missing balance, minimum or bill list is reported as missing, not counted as nothing.
 const AC = require('./accounts');
 const STALE_DAYS = 21;
+// how long each kind of information stays usable (re-engineering Phase 0.1). Cash balances age fastest; contractual terms last until
+// a newer statement, a promotion's end date or a change; a card balance is the statement's figure, with activity since unknown.
+const FRESHNESS = { cashBalance: { estimateAfterDays: 7, holdAfterDays: STALE_DAYS, note: 'a typed or statement balance; safe to spend needs a current one' }, cardBalance: { noteAfterDays: 45, note: 'the statement balance; payments and charges since are unknown' },
+  terms: { note: 'APR, limit, minimum and loan terms stay valid until a newer statement, a promotion end date or a change you enter' }, income: { note: 'the pay schedule stays valid until a paycheck is missed or changes' }, bills: { note: 'stay valid until you change or cancel them' } };
 const dayNo = d => Math.round(Date.parse(String(d).slice(0, 10) + 'T00:00:00Z') / 864e5);
 const money = n => (n < 0 ? '-$' : '$') + Math.abs(Number(n)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const CASH_LEDGER_FORMATS = ['chime'];
 
 // input: plain records, so the rules can be tested without a database
-function check({ today, accounts = [], statements = [], txAgg = {}, debts = [], billCount = 0, noBills = false, openConflicts = 0, balances = [] }) {
+function check({ today, accounts = [], statements = [], txAgg = {}, debts = [], billCount = 0, noBills = false, openConflicts = 0, balances = [], debtAges = [] }) {
   const issues = []; const add = (code, level, text, fix, suspends) => issues.push({ code, level, text, fix, suspends });
   const act = accounts.filter(a => a.active !== 0 && !a.alias_of); const cash = act.filter(a => AC.CASH_TYPES.includes(a.type || 'checking')); const liab = act.filter(a => AC.LIAB_TYPES.includes(a.type));
   const ALL = ['safeToSpend', 'freeToSpend', 'margins', 'projections', 'recommendations'];
@@ -40,14 +44,16 @@ function check({ today, accounts = [], statements = [], txAgg = {}, debts = [], 
   const over = known.filter(b => Number(b.balance) < 0);
   for (const b of over) add('OVERDRAWN', 'info', `${b.name} was ${money(-b.balance)} below zero${b.balanceDate ? ` on ${b.balanceDate}` : ''}. That is money owed to the bank (an overdraft), and it is covered before anything optional.`, { go: 'accts', label: 'Check the balance' }, []);
   // 6. obligations not known: never "free to spend"
-  if (!billCount && !noBills) add('OBLIGATIONS_UNKNOWN', 'warning', 'No bills are on file, so what you owe each month is unknown. Until your bills are added (or you confirm you have none), Payday does not offer money as free to spend.', { go: 'plan', label: 'Add your bills' }, ['freeToSpend', 'recommendations']);
+  // three different states: bills on file; none on file and not confirmed (unknown - held); you confirmed you have none (no hold)
+  if (!billCount && !noBills) add('OBLIGATIONS_UNKNOWN', 'warning', 'No bills are on file, so what you owe each month is unknown. Until your bills are added (or you confirm you have none), Payday does not offer money as free to spend.', { go: 'plan', label: 'Add your bills', alt: { action: 'no_bills', label: 'I have no recurring bills' } }, ['freeToSpend', 'recommendations']);
+  for (const d of debtAges) { const a2 = dayNo(today) - dayNo(d.balance_date); if (a2 > FRESHNESS.cardBalance.noteAfterDays) add('DEBT_BALANCE_OLD', 'info', `${d.name}: the balance on file is from ${d.balance_date} (${a2} days ago). Payments and charges since then are unknown, so payoff figures use that older balance.`, { go: 'debtX', label: `Update ${d.name}` }, []); }
   // 7. debts with missing values: unknown, not zero
   for (const d of debts) { const bal = d.balance == null, mn = d.min_payment == null && (d.balance == null || Number(d.balance) > 0);
     if (bal || mn) add('DEBT_VALUE_UNKNOWN', 'warning', `${d.name}: ${[bal ? 'balance' : null, mn ? 'minimum payment' : null].filter(Boolean).join(' and ')} not known. It is counted as unknown, not as $0${bal ? ' - payoff dates and projections that include it are not shown' : ''}.`, { go: 'debtX', label: `Add ${d.name}'s details` }, [...(mn ? ['freeToSpend'] : []), ...(bal ? ['projections'] : [])]); }
   if (openConflicts) add('CONFLICTS', 'warning', `${openConflicts} document value${openConflicts === 1 ? '' : 's'} disagree with what is on file. Results that use them are limited until resolved.`, { go: 'conflicts', label: 'Resolve conflicts' }, ['recommendations']);
   const suspend = {}; for (const k of ALL) { const by = issues.filter(i => i.suspends.includes(k)); suspend[k] = by.length ? by.map(i => i.code) : null; }
   const level = issues.some(i => i.level === 'critical') ? 'critical' : issues.some(i => i.level === 'warning') ? 'limited' : 'ok';
-  return { level, issues, suspend, newestCashDate: newest, ageDays: age, staleAfterDays: STALE_DAYS, lastKnownCash: lastKnown == null ? null : Math.round(lastKnown * 100) / 100, overdrawn: over.map(b => ({ id: b.id, name: b.name, amount: Math.round(-b.balance * 100) / 100, date: b.balanceDate || null })), asOf: today,
+  return { level, issues, suspend, freshness: FRESHNESS, billsState: billCount ? 'on file' : noBills ? 'you confirmed none' : 'unknown', newestCashDate: newest, ageDays: age, staleAfterDays: STALE_DAYS, lastKnownCash: lastKnown == null ? null : Math.round(lastKnown * 100) / 100, overdrawn: over.map(b => ({ id: b.id, name: b.name, amount: Math.round(-b.balance * 100) / 100, date: b.balanceDate || null })), asOf: today,
     note: level === 'ok' ? 'Your records pass the integrity checks.' : 'Some advice is held back until these are resolved. Nothing was deleted or changed.' };
 }
 
@@ -58,8 +64,9 @@ function forUser(db, uid, today) {
   const debts = db.prepare('SELECT id, name, balance, min_payment, prov_balance FROM debts WHERE user_id=?').all(uid);
   const billCount = db.prepare('SELECT count(*) n FROM bills WHERE user_id=?').get(uid).n;
   const nb = db.prepare("SELECT value FROM facts WHERE user_id=? AND key='no_bills' ORDER BY updated DESC LIMIT 1").get(uid); const noBills = !!(nb && nb.value === 'confirmed');
+  const debtAges = db.prepare('SELECT name, balance_date FROM debts WHERE user_id=? AND balance IS NOT NULL AND balance > 0 AND balance_date IS NOT NULL').all(uid);
   let openConflicts = 0; try { openConflicts = db.prepare("SELECT count(*) n FROM conflicts WHERE user_id=? AND status='open'").get(uid).n; } catch {}
   const balances = AC.balances(accounts, db.prepare('SELECT * FROM statements WHERE user_id=?').all(uid), db.prepare('SELECT * FROM debts WHERE user_id=?').all(uid));
-  return check({ today, accounts, statements, txAgg, debts, billCount, noBills, openConflicts, balances });
+  return check({ today, accounts, statements, txAgg, debts, billCount, noBills, openConflicts, balances, debtAges });
 }
-module.exports = { check, forUser, STALE_DAYS };
+module.exports = { check, forUser, STALE_DAYS, FRESHNESS };

@@ -21,15 +21,21 @@ function groupCardStatements(statements, detect = () => ({})) {
     const fit = g => { const last = g.items[g.items.length - 1];
       if (d.last4 && g.last4 && d.last4 !== g.last4) return -1; if (d.institution && g.institution && d.institution.toLowerCase() !== g.institution.toLowerCase()) return -1;
       let score = 0; if (d.last4 && g.last4 === d.last4) score += 4; if (d.institution && g.institution && d.institution.toLowerCase() === g.institution.toLowerCase()) score += 2;
-      if (s.opening != null && last.closing != null && Math.abs(Number(s.opening) - Number(last.closing)) < 0.005) score += 3;
+      if (s.opening != null && last.closing != null && Math.abs(Number(s.opening)) >= 0.01 && Math.abs(Number(s.opening) - Number(last.closing)) < 0.005) score += 3;
       const gap = Math.abs(dom(s.period_end) - dom(last.period_end)); if (Math.min(gap, 31 - gap) <= 2) score += 1; return score; };
-    const best = groups.map(g => ({ g, sc: fit(g) })).filter(x => x.sc >= 2).sort((a, b) => b.sc - a.sc)[0];
+    // joining a card needs strong evidence: the balance carrying over (3) or the same last four (4). The same issuer (2) or closing day (1)
+    // alone never joins two statements - two cards from one issuer look alike. A tie between two cards is never decided here.
+    const cands = groups.map(g => ({ g, sc: fit(g) })).filter(x => x.sc >= 3).sort((a, b) => b.sc - a.sc); const best = cands[0];
+    if (best && cands[1] && cands[1].sc === best.sc) { best.g.ambiguous = (best.g.ambiguous || 0) + 1; cands[1].g.ambiguous = (cands[1].g.ambiguous || 0) + 1; }
+    const near = groups.filter(g => fit(g) >= 1 && fit(g) < 3);
     if (best) { best.g.items.push(s); best.g.institution ||= d.institution || null; best.g.last4 ||= d.last4 || null; best.g.issuer ||= d.issuer || null; }
-    else groups.push({ items: [s], institution: d.institution || null, last4: d.last4 || null, issuer: d.issuer || null, closingDay: dom(s.period_end) }); }
+    else groups.push({ items: [s], institution: d.institution || null, last4: d.last4 || null, issuer: d.issuer || null, closingDay: dom(s.period_end), possiblySameAs: near.length ? near.length : 0 }); }
   return groups.map((g, i) => { const newest = g.items[g.items.length - 1]; const who = g.institution || g.issuer;
     return { key: 'g' + (i + 1), suggestedName: who ? `${who} card${g.last4 ? ' ending ' + g.last4 : ''}` : `Card ${i + 1} (statements close around day ${g.closingDay})`, institution: g.institution, last4: g.last4, closingDay: g.closingDay,
       statements: g.items.map(x => ({ id: x.id, docId: x.doc_id, from: x.period_start, to: x.period_end, opening: x.opening, closing: x.closing })), newest: { to: newest.period_end, closing: newest.closing, docId: newest.doc_id },
-      identifiedBy: [g.last4 ? 'the last four digits it prints' : null, g.institution ? 'the issuer it names' : null, g.items.length > 1 ? 'balances that carry from one statement to the next and the same closing day' : null].filter(Boolean) }; });
+      identifiedBy: [g.last4 ? 'the last four digits it prints' : null, g.institution ? 'the issuer it names' : null, g.items.length > 1 ? 'balances that carry from one statement to the next and the same closing day' : null].filter(Boolean),
+      needsConfirmation: g.ambiguous ? 'A statement here could also continue another card. Confirm these statements belong together before applying.' : null,
+      note: g.possiblySameAs ? 'This may be the same card as another group (same issuer or closing day, but no balance carries over). It is kept separate; merge it later if it is the same card.' : null }; });
 }
 
 function makeRepair({ db, D, X, todayStr, applyTransfers }) {
@@ -61,7 +67,8 @@ function makeRepair({ db, D, X, todayStr, applyTransfers }) {
   function apply(uid, dek, b) {
     if (b.backupConfirmed !== true) return { status: 400, error: 'Download an encrypted backup first, then confirm it.' };
     const plan = scan(uid, dek); if (!plan.needed) return { status: 200, nothing: true, note: plan.note };
-    const ov = b.overrides || {}; const before = { accounts: [], statements: [], transactions: [], debts: [], refs: [] }; const created = { accounts: [], debts: [] }; const t0 = now();
+    const ov = b.overrides || {}; const amb = plan.items.flatMap(it => it.cards).filter(g => g.needsConfirmation && !(ov[g.key] || {}).confirmed); if (amb.length) return { status: 400, error: `Confirm ${amb.length === 1 ? 'the card group' : amb.length + ' card groups'} marked check first: ${amb.map(g => g.suggestedName).join(', ')}.`, needsConfirmation: amb.map(g => g.key) };
+    const before = { accounts: [], statements: [], transactions: [], debts: [], refs: [] }; const created = { accounts: [], debts: [] }; const t0 = now();
     db.exec('BEGIN'); try {
       for (const it of plan.items) { const a = db.prepare('SELECT * FROM accounts WHERE id=?').get(it.accountId); before.accounts.push(a);
         const typ = AC.TYPES.includes((ov[it.accountId] || {}).type) ? ov[it.accountId].type : it.restoreType; db.prepare('UPDATE accounts SET type=?, debt_id=NULL WHERE id=?').run(typ, a.id);
