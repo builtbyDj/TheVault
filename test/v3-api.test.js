@@ -51,6 +51,10 @@ test('subscriptions: Cancel removes the charge from the plan and sends the savin
   { const a0 = (await call('/api/accounts')).json.accounts[0]; await call('/api/accounts/' + a0.id, 'PUT', { name: a0.name, balance: 2500 }); }
   const s0 = (await call('/api/subscriptions')).json; const net = s0.items.find(i => /netflix/i.test(i.name)), gym = s0.items.find(i => /gym/i.test(i.name));
   assert.ok(net && net.monthly === 15.49); assert.ok(gym && gym.source === 'bill'); assert.ok(s0.unreviewed >= 2);
+  // re-engineering Phase 2: the statements show regular payments (insurance, utilities, phone, internet, card payments) that are not
+  // bills yet; until they are confirmed or dismissed the monthly flow is held. Confirm them, as a person would on the review screen.
+  { const ob = (await call('/api/obligations')).json; assert.equal(ob.state, 'incomplete'); assert.equal((await call('/api/state')).json.flow, null, 'held while incomplete');
+    const r = (await call('/api/obligations/confirm', 'POST', { confirm: ob.proposals.map(p => ({ key: p.key })) })).json; assert.equal(r.proposals, 0); }
   const flowBefore = (await call('/api/state')).json.flow.remaining;
   await call('/api/subscriptions', 'POST', { key: net.key, name: net.name, amount: net.monthly, decision: 'cancel' }); await call('/api/subscriptions', 'POST', { key: gym.key, name: gym.name, amount: 30, decision: 'cancel' });
   const s1 = (await call('/api/subscriptions', 'POST', { key: s0.items.find(i => /spotify/i.test(i.name)).key, decision: 'could', target: 'emergency' })).json;
@@ -63,7 +67,7 @@ test('subscriptions: Cancel removes the charge from the plan and sends the savin
 });
 test('giving: off the top or after bills, as a percent of each paycheck', async () => {
   await call('/api/profile', 'POST', { key: 'giving_pct', value: 10, provenance: 'verified' }); await call('/api/profile', 'POST', { key: 'giving_name', value: 'Tithe', provenance: 'verified' }); await call('/api/profile', 'POST', { key: 'giving_when', value: 'first', provenance: 'verified' });
-  let pl = (await call('/api/payday')).json.plans[0]; assert.equal(pl.lines[0].kind, 'giving'); assert.equal(pl.lines[0].amount, 160); assert.ok(pl.actions[0].includes('Tithe'));
+  let pl = (await call('/api/payday')).json.plans[0]; assert.equal(pl.lines[0].kind, 'giving'); assert.equal(pl.lines[0].amount, 160); assert.ok(pl.actions.some(a => a.includes('Tithe')), 'the giving action is listed (a shortfall note may come first now that confirmed bills count - re-engineering Phase 2)');
   await call('/api/profile', 'POST', { key: 'giving_when', value: 'after', provenance: 'verified' });
   pl = (await call('/api/payday')).json.plans.find(p => p.status !== 'shortfall'); const gi = pl.lines.findIndex(l => l.kind === 'giving'), mi = pl.lines.findIndex(l => l.kind === 'bill'); assert.ok(gi > mi);
   const shortPlan = PD.generatePlans({ frequency: 'monthly', anchor: '2026-12-01', expected: 1000, bills: [{ name: 'Rent', amount: 950, dueDay: 2 }], giving: { pct: 10, name: 'Giving', first: true }, count: 1 }).plans[0];

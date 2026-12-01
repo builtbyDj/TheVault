@@ -1,0 +1,56 @@
+'use strict';
+// Recurring-obligation detector (re-engineering Phase 2, RE-15). Statements show payments that repeat - rent, a car
+// payment, power, phone, insurance - long before anyone types them in as bills. The detector finds them from the rows of
+// every cash account (checking, savings and wallets, so rent paid from a wallet counts once, and the transfer that funded
+// the wallet never counts), by payee, amount band and cadence, and PROPOSES them. Nothing becomes a bill or a debt until
+// you confirm it. Each proposal carries the rows it came from. Discretionary spending (groceries, dining, fuel, shopping)
+// is never proposed, even when it happens to repeat: it is spending, not an obligation.
+const AC = require('./accounts');
+const r2 = n => Math.round(n * 100) / 100; const day = d => Date.parse(d + 'T00:00:00Z') / 864e5;
+// subscriptions are reviewed on their own screen (keep or cancel) and counted in day-to-day spending, so they are not proposed here
+const DISCRETIONARY = ['Subscriptions', 'Groceries', 'Dining', 'Gas', 'Shopping', 'Entertainment', 'Personal care', 'Travel', 'Savings transfer', 'Refund', 'Cash advance', 'Fees & interest', 'Fees', 'Income', 'Other deposit', 'Reimbursement', 'Loan proceeds', 'Investment transfer', 'Card payment'];
+const payeeKey = d => String(d || '').toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\b(pos|debit|purchase|ach|web|pmt|online|recurring|autopay|bill|card|ending|the|to|from|id|ref)\b/g, ' ').trim().split(/\s+/).filter(Boolean).slice(0, 3).join(' ');
+const median = a => { const s = [...a].sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const mode = a => { const c = {}; for (const x of a) c[x] = (c[x] || 0) + 1; return Number(Object.entries(c).sort((x, y) => y[1] - x[1] || x[0] - y[0])[0][0]); };
+// an amount that changes month to month is proposed only for metered services (by category), or when it lands once every month on about
+// the same day and is at least $25 (how a bill behaves, whatever the payee is called); small varying purchases are ordinary spending
+const METERED = ['Utilities', 'Phone/Internet', 'Insurance'];
+const LOAN_RE = /\bloan\b|\bauto fin|\bfinance\b|\bfinancing\b|\bmortgage\b|\blending\b|\bcredit acceptance\b/i;
+const words = s => String(s || '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length >= 4 && !['bill', 'payment', 'monthly', 'auto', 'card'].includes(w));
+
+/**
+ * txs: rows that are not own-account transfers, with {id, account_id, date, amount, description, category, debt_id}
+ * accounts, bills, debts: as stored. dismissed: keys you said are not obligations.
+ */
+function detect({ txs, accounts, bills = [], debts = [], dismissed = [] }) {
+  const cash = new Set(accounts.filter(a => AC.CASH_TYPES.includes(a.type || 'checking') && a.active !== 0).map(a => a.id));
+  const rows = txs.filter(t => t.amount < 0 && cash.has(t.account_id) && !t.debt_id && !t.pair_id && !DISCRETIONARY.includes(t.category));
+  const g = {}; for (const t of rows) { const k = payeeKey(t.description); if (k.length >= 3) (g[k] ||= []).push(t); }
+  const proposals = [];
+  for (const [key, ts] of Object.entries(g)) {
+    ts.sort((a, b) => a.date.localeCompare(b.date)); const months = [...new Set(ts.map(t => t.date.slice(0, 7)))]; if (months.length < 2) continue;
+    if (ts.length / months.length > 1.5) continue; // more than about once a month: not a monthly obligation
+    const gaps = ts.slice(1).map((t, i) => day(t.date) - day(ts[i].date)); const gap = median(gaps); if (gap < 25 || gap > 36) continue;
+    const amts = ts.map(t => -t.amount); const med = median(amts); const fixed = amts.every(a => Math.abs(a - med) <= Math.max(2, med * 0.02)); const doms = ts.map(t => Number(t.date.slice(8, 10))); const steadyDay = ts.length === months.length && doms.every(d => Math.abs(d - median(doms)) <= 4);
+    const variable = !fixed && amts.every(a => Math.abs(a - med) <= med * 0.35) && (METERED.includes(ts[ts.length - 1].category) || (med >= 25 && steadyDay));
+    if (!fixed && !variable) continue;
+    const loan = ['Debt payment', 'Car loan'].includes(ts[0].category) || LOAN_RE.test(ts[0].description);
+    const amount = fixed ? r2(amts[amts.length - 1]) : r2(amts.reduce((s, a) => s + a, 0) / amts.length);
+    const dueDay = mode(ts.map(t => Number(t.date.slice(8, 10))));
+    // already on file: a bill or debt with a matching name word, or the same amount within 2% due within 3 days
+    const onFile = bills.find(b => words(b.name).some(w => key.includes(w) || ts[0].description.toLowerCase().includes(w)) || (Math.abs(b.amount - amount) <= amount * 0.02 && Math.abs((b.due_day || 0) - dueDay) <= 3)) ||
+      (loan && debts.find(d => words(d.name).some(w => ts[0].description.toLowerCase().includes(w)) || (d.min_payment != null && Math.abs(d.min_payment - amount) <= amount * 0.02)));
+    if (onFile) continue; if (dismissed.includes(key)) continue;
+    proposals.push({ key, name: ts[ts.length - 1].description, kind: loan ? 'loan' : 'bill', category: ts[ts.length - 1].category, amount, amountBand: fixed ? 'fixed' : 'varies', low: r2(Math.min(...amts)), high: r2(Math.max(...amts)), frequency: 'monthly', dueDay, months: months.length,
+      paidFrom: ts[ts.length - 1].account_id, rows: ts.map(t => ({ id: t.id, date: t.date, amount: t.amount, account_id: t.account_id })),
+      why: `${ts.length} payments in ${months.length} months, about every ${Math.round(gap)} days, ${fixed ? 'the same amount' : `between $${Math.min(...amts).toFixed(2)} and $${Math.max(...amts).toFixed(2)}`}, around day ${dueDay}`,
+      note: loan ? 'Looks like a loan payment. Confirming adds it as a debt with this monthly payment; its balance stays unknown until you enter it or upload a statement.' : null });
+  }
+  return proposals.sort((a, b) => b.amount - a.amount);
+}
+// what is known about your obligations: on file, confirmed none, incomplete (statements show regular payments not on file), or unknown
+function state({ billCount, noBills, proposals }) {
+  if (proposals.length) return 'incomplete';
+  if (billCount) return 'on file'; if (noBills) return 'you confirmed none'; return 'unknown';
+}
+module.exports = { detect, state, payeeKey, DISCRETIONARY };

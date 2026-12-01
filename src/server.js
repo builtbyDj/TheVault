@@ -4,7 +4,7 @@ const http = require('node:http'), fs = require('node:fs'), path = require('node
 const SAFETY = require('./safety'); const TR = require('./transform'), L = require('./learn'), X = require('./extract'), I = require('./intel'), DB = require('./debt'), PD = require('./payday'), E = require('./engine');
 const D = require('./db'), { compute, subKey } = require('./brain'), { parseStatement, categorize } = require('./parse');
 const G = require('./game'), CSV = require('./csv'), SAMPLE = require('./sample'), ST = require('./statement');
-const IN = require('./intake'), RDR = require('./readers'); const AC = require('./accounts'), XF = require('./transfers'), QN = require('./questions'), AP = require('./accountplan');
+const IN = require('./intake'), RDR = require('./readers'); const AC = require('./accounts'), RC = require('./reconcile'), PIC = require('./picture'), XF = require('./transfers'), QN = require('./questions'), AP = require('./accountplan');
 const MODEL = (typeof process !== 'undefined' && process.env && process.env.VAULT_MODEL) || 'claude-opus-5-5';
 // AI features are switched off until every model answer is checked against the app's own numbers (owner decision, Nov 2026).
 const AI_ENABLED = false;
@@ -96,7 +96,10 @@ function createApp(db, opts = {}) {
     txs = load(); const r = XF.detect({ txs, accounts: accts, rules, ownNames: own, debts });
     for (const p of r.autoPairs) linkPair(uid, p.out.id, p.in.id, 'auto');
     const maybe = db.prepare("UPDATE transactions SET xfer='maybe' WHERE id=? AND user_id=? AND xfer IS NULL AND pair_id IS NULL");
-    for (const p of r.askPairs) { maybe.run(p.out.id, uid); maybe.run(p.in.id, uid); } for (const t of r.oneSided) maybe.run(t.id, uid);
+    for (const p of r.askPairs) { maybe.run(p.out.id, uid); maybe.run(p.in.id, uid); }
+    // a transfer that names an account of yours with no statements here (added from "mentioned accounts"): its other side can never appear, so it is your own money moving
+    { const withRows = new Set(txs.map(t => t.account_id)); const own = db.prepare("UPDATE transactions SET xfer='yes' WHERE id=? AND user_id=? AND pair_id IS NULL");
+      for (const t of r.oneSided) { const mm = RC.mention(t.description); const a = mm && accts.find(x => x.id !== t.account_id && x.active !== 0 && !withRows.has(x.id) && (x.type || 'checking') === mm.type && (!mm.last4 || x.last4 === mm.last4)); if (a) own.run(t.id, uid); else maybe.run(t.id, uid); } }
     for (const d of r.debtPayments) db.prepare('UPDATE transactions SET debt_id=? WHERE id=? AND user_id=?').run(d.debt.id, d.tx.id, uid);
     return r;
   }
@@ -721,6 +724,30 @@ function createApp(db, opts = {}) {
     if (p === '/api/intel/script' && m === 'POST') { const b = await body(req); if (b.topic && b.topic !== 'billing') { const r = I.negotiationCoach(String(b.topic), b); return json(res, r.error ? 400 : 200, r); } return json(res, 200, I.negotiationScript({ provider: b.provider || 'your provider', type: b.type || 'service', currentAmount: b.currentAmount, goal: b.goal })); }
     if (p === '/api/intel/compound' && m === 'POST') { const b = await body(req); return json(res, 200, I.compound(+b.monthly, +b.years, +b.annualPct)); }
     if (p === '/api/integrity' && m === 'GET') return json(res, 200, INT.forUser(db, uid, todayStr()));
+    // cross-document reconciliation: pairs between your own accounts, and accounts that appear only in transfer descriptions
+    if (p === '/api/reconcile' && m === 'GET') { const txs = db.prepare('SELECT id,account_id,date,amount,description,category,pair_id,xfer,debt_id FROM transactions WHERE user_id=?').all(uid); const accts = accountsOf(uid);
+      const pairs = {}; for (const t of txs.filter(t => t.pair_id && ['auto', 'yes'].includes(t.xfer))) (pairs[t.pair_id] ||= []).push(t);
+      const own = Object.values(pairs).map(ps => ({ out: ps.find(t => t.amount < 0), in: ps.find(t => t.amount > 0) })).filter(x => x.out && x.in && !x.out.debt_id && !x.in.debt_id && accts.some(a => a.id === x.in.account_id && isCash(a)));
+      return json(res, 200, { ownTransfers: own.map(x => ({ date: x.out.date, amount: -x.out.amount, from: x.out.account_id, to: x.in.account_id, out: x.out.description, in: x.in.description, category: x.out.category })), waiting: txs.filter(t => t.xfer === 'maybe').length, mentioned: RC.mentionedAccounts(txs.filter(t => t.xfer !== 'yes'), accts) }); }
+    // the financial picture every engine reads (re-engineering Phase 2, RE-16)
+    if (p === '/api/picture' && m === 'GET') return json(res, 200, PIC.build(db, uid, todayStr()));
+    // regular payments the statements show that are not on file: proposed, never added without your confirmation (RE-15)
+    if (p === '/api/obligations' && m === 'GET') { const pc = PIC.build(db, uid, todayStr()); return json(res, 200, { state: pc.obligations.state, proposals: pc.obligations.proposals, bills: pc.obligations.bills, debtMinimums: pc.obligations.debtMinimums }); }
+    if (p === '/api/obligations/confirm' && m === 'POST') { const b = await body(req); const pc = PIC.build(db, uid, todayStr()); const byKey = Object.fromEntries(pc.obligations.proposals.map(x => [x.key, x])); const done = [];
+      for (const it of (b.confirm || [])) { const pr = byKey[it.key]; if (!pr) continue; const amt = it.amount != null ? Number(it.amount) : pr.amount; const dd = it.dueDay != null ? Number(it.dueDay) : pr.dueDay; const nm = String(it.name || pr.name).trim().slice(0, 60) || pr.name;
+        if (!(amt > 0) || !(dd >= 1 && dd <= 31)) return json(res, 400, { error: `Check the amount and due day for ${pr.name}.` });
+        if ((it.kind || pr.kind) === 'loan') { const r0 = db.prepare("INSERT INTO debts(user_id,name,balance,apr,min_payment,due_day,prov_balance,prov_apr,paid_from_account_id) VALUES(?,?,NULL,NULL,?,?,'missing','missing',?)").run(uid, nm, amt, dd, pr.paidFrom); done.push({ key: pr.key, debtId: Number(r0.lastInsertRowid) }); }
+        else { const r0 = db.prepare("INSERT INTO bills(user_id,name,amount,due_day,prov,frequency,paid_from_account_id) VALUES(?,?,?,?,'verified','monthly',?)").run(uid, nm, amt, dd, pr.paidFrom); done.push({ key: pr.key, billId: Number(r0.lastInsertRowid) }); }
+        D.audit(db, uid, 'obligation_confirmed', `${pr.key} ${amt}`); }
+      const dis = new Set(String((db.prepare("SELECT value FROM profile WHERE user_id=? AND key='obligations_dismissed'").get(uid) || {}).value || '').split('|').filter(Boolean)); for (const k of (b.dismiss || [])) if (byKey[k]) { dis.add(k); D.audit(db, uid, 'obligation_dismissed', k); }
+      if ((b.dismiss || []).length) setProfile(uid, 'obligations_dismissed', [...dis].join('|'), 'verified', 'you said these are not regular obligations');
+      const after = PIC.build(db, uid, todayStr()); return json(res, 200, { ok: true, done, state: after.obligations.state, proposals: after.obligations.proposals.length }); }
+    if (p === '/api/reconcile/mentioned' && m === 'POST') { const b = await body(req); const txs = db.prepare('SELECT id,account_id,date,amount,description,category,pair_id,xfer,debt_id FROM transactions WHERE user_id=?').all(uid);
+      const g = RC.mentionedAccounts(txs.filter(t => t.xfer !== 'yes'), accountsOf(uid)).find(x => x.key === b.key); if (!g) return json(res, 404, { error: 'That account is no longer only mentioned in transfers.' });
+      if (b.confirm !== true) return json(res, 400, { error: 'Confirm that this account is yours.' });
+      const nm = String(b.name || g.suggestedName).trim().slice(0, 40) || g.suggestedName; const r0 = db.prepare("INSERT INTO accounts(user_id,name,type,last4,balance_prov,active,created,identity_set) VALUES(?,?,?,?,'missing',1,?,'you')").run(uid, nm, g.type, g.last4, todayStr());
+      const st = db.prepare("UPDATE transactions SET xfer='yes' WHERE id=? AND user_id=? AND pair_id IS NULL"); for (const t of g.rows) st.run(t.id, uid); D.audit(db, uid, 'mentioned_account_added', `${r0.lastInsertRowid} ${g.type} ${g.rows.length} rows`);
+      return json(res, 200, { ok: true, accountId: Number(r0.lastInsertRowid), name: nm, rows: g.rows.length }); }
     // ---------------- profile repair and guided re-import (re-engineering Phase 0, decision D2) ----------------
     if (p === '/api/repair/scan' && m === 'GET') return json(res, 200, { ...RP.scan(uid, a.dek), log: RP.log(uid) });
     if (p === '/api/repair/apply' && m === 'POST') { const b = await body(req); const r = RP.apply(uid, a.dek, b); return json(res, r.status, r); }

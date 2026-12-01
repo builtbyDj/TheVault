@@ -1,0 +1,84 @@
+'use strict';
+// The financial picture (re-engineering Phase 2, RE-16). One object, rebuilt from evidence every time it is asked for -
+// never edited in place - that every engine reads: accounts and balances with their as-of dates, income from the pay
+// schedule, obligations (bills and loan payments you confirmed, plus what statements show that is not on file yet),
+// debts, flexible spending, transfers between your own accounts, the monthly margin as a range, the integrity checks and
+// the open questions. Every figure says where it came from. Unknown is never zero: an unknown figure is null with a reason.
+const AC = require('./accounts'); const INC = require('./income'); const OBL = require('./obligations'); const RC = require('./reconcile'); const INT = require('./integrity');
+const r2 = n => Math.round(n * 100) / 100; const sum = a => a.reduce((x, y) => x + y, 0);
+const PER_YEAR = { weekly: 52, biweekly: 26, semimonthly: 24, 'semi-monthly': 24, monthly: 12, quarterly: 4, yearly: 1, once: 0 };
+const FINANCING = ['Debt payment', 'Car loan', 'Card payment'];
+const NOT_SPENDING = ['Savings transfer', 'Refund', 'Income', 'Other deposit', 'Reimbursement', 'Loan proceeds', 'Investment transfer', 'Cash advance', ...FINANCING];
+const words = s => String(s || '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length >= 4 && !['bill', 'payment', 'monthly', 'auto', 'card'].includes(w));
+
+function build(db, uid, asOf = new Date().toISOString().slice(0, 10)) {
+  const prof = {}; for (const r of db.prepare('SELECT key, value, provenance FROM profile WHERE user_id=?').all(uid)) prof[r.key] = r;
+  const accounts = db.prepare('SELECT * FROM accounts WHERE user_id=?').all(uid); const statements = db.prepare('SELECT * FROM statements WHERE user_id=?').all(uid);
+  const debts = db.prepare('SELECT * FROM debts WHERE user_id=?').all(uid); const bills = db.prepare('SELECT * FROM bills WHERE user_id=?').all(uid);
+  const all = db.prepare('SELECT id, account_id, date, amount, description, category, pair_id, xfer, debt_id FROM transactions WHERE user_id=? ORDER BY date').all(uid);
+  const isCash = id => { const a = accounts.find(x => x.id === id); return !!a && a.active !== 0 && AC.CASH_TYPES.includes(a.type || 'checking'); };
+  // own-account transfers (paired, confirmed, or waiting for your answer) are never spending or income
+  const own = t => t.pair_id && ['auto', 'yes', 'mark'].includes(t.xfer) || ['yes', 'maybe', 'mark'].includes(t.xfer);
+  const live = all.filter(t => !own(t)); const cashRows = live.filter(t => isCash(t.account_id));
+  const mc = {}; for (const t of cashRows) { const k = t.date.slice(0, 7); mc[k] = (mc[k] || 0) + 1; } const months = Object.keys(mc).filter(k => mc[k] >= 10).sort(); const nM = months.length;
+
+  // accounts and balances, each with its date and source
+  const bal = AC.balances(accounts, statements, debts);
+  const acctOut = bal.filter(a => a.active !== 0 && !a.alias_of).map(a => ({ id: a.id, name: a.name, type: a.type, role: AC.roleOfAccount ? AC.roleOfAccount(a) : null, balance: a.balance ?? null, balanceDate: a.balanceDate || null, source: a.balance == null ? 'unknown' : a.source || 'statement' }));
+  const cashKnown = acctOut.filter(a => AC.CASH_TYPES.includes(a.type || 'checking') && a.balance != null);
+
+  // income: what you told me wins; otherwise the pay schedule found in your deposits; otherwise a calendar-month estimate
+  const sched = INC.paySchedule(cashRows, asOf); const stated = prof.monthly_income && prof.monthly_income.value !== '' && prof.monthly_income.value != null ? Number(prof.monthly_income.value) : null;
+  const byMonth = {}; for (const t of cashRows) if (t.amount > 0 && t.category === 'Income') byMonth[t.date.slice(0, 7)] = r2((byMonth[t.date.slice(0, 7)] || 0) + t.amount);
+  const calendarAvg = Object.keys(byMonth).length ? r2(sum(Object.values(byMonth)) / Object.keys(byMonth).length) : null;
+  const income = { monthly: stated ?? sched.monthly ?? calendarAvg, source: stated != null ? 'you entered it' : sched.monthly != null ? 'pay schedule from your deposits' : calendarAvg != null ? 'calendar-month average (no regular schedule found yet)' : 'unknown',
+    basis: stated != null ? `You entered $${stated.toFixed(2)} a month.` : sched.basis, frequency: sched.primary ? sched.primary.frequency : null, perPaycheck: sched.primary ? sched.primary.mean : null, weekday: sched.primary ? sched.primary.weekday : null,
+    nextPayday: sched.next, lastPayday: sched.primary ? sched.primary.last : null, streams: sched.streams.map(s => ({ label: s.label, frequency: s.frequency, count: s.count, mean: s.mean, monthly: s.monthly, next: s.next, why: s.why })), detected: sched.monthly, calendarAvg, byMonth };
+  income.mismatch = stated != null && sched.monthly != null && Math.abs(stated - sched.monthly) > Math.max(25, sched.monthly * 0.05) ? `You entered $${stated.toFixed(2)} a month; your deposits show about $${sched.monthly.toFixed(2)} (${sched.basis}).` : null;
+
+  // obligations: confirmed bills and loan payments, plus regular payments the statements show that are not on file
+  const dismissed = String((prof.obligations_dismissed || {}).value || '').split('|').filter(Boolean);
+  const proposals = OBL.detect({ txs: cashRows, accounts, bills, debts, dismissed });
+  const nb = (() => { try { const r = db.prepare("SELECT value FROM facts WHERE user_id=? AND key='no_bills' ORDER BY updated DESC LIMIT 1").get(uid); return !!(r && r.value === 'confirmed'); } catch { return false; } })();
+  const monthlyOf = b => b.amount * (PER_YEAR[b.frequency || 'monthly'] ?? 12) / 12;
+  const billLines = bills.filter(b => b.amount != null).map(b => ({ name: b.name, monthly: r2(monthlyOf(b)), dueDay: b.due_day, frequency: b.frequency || 'monthly', source: b.prov === 'verified' ? 'confirmed from your statements' : 'you entered it' }));
+  const debtLines = debts.map(d => ({ id: d.id, name: d.name, balance: d.balance, apr: d.apr, minPayment: d.min_payment, limit: d.card_limit, dueDay: d.due_day, asOf: d.source_date || d.balance_date || null, source: d.source_doc ? 'newest statement' : d.prov_balance === 'missing' ? 'balance unknown' : 'you entered it' }));
+  const minimums = debts.some(d => d.min_payment == null && (d.balance == null || d.balance > 0)) ? null : r2(sum(debts.map(d => d.min_payment || 0)));
+  const billsMonthly = r2(sum(billLines.map(b => b.monthly)));
+  const obligations = { state: OBL.state({ billCount: bills.length, noBills: nb, proposals }), bills: billLines, billsMonthly, debtMinimums: minimums, proposals, pendingMonthly: r2(sum(proposals.map(p => p.amount))),
+    monthly: minimums == null ? null : r2(billsMonthly + minimums) };
+
+  // flexible spending: what left your cash accounts that is not a transfer between your own accounts, a payment toward a
+  // debt, or an obligation (confirmed or proposed). Card purchases are reported separately: no cash leaves until the card is paid.
+  const oblRow = t => { const d = t.description.toLowerCase(); const k = OBL.payeeKey(t.description); return proposals.some(p => p.rows.some(r => r.id === t.id)) || bills.some(b => OBL.payeeKey(b.name) === k || words(b.name).some(w => d.includes(w)) || (b.amount > 20 && Math.abs(-t.amount - b.amount) <= b.amount * 0.02 && Math.abs((b.due_day || 0) - Number(t.date.slice(8, 10))) <= 3)); };
+  // a subscription you marked "cancel" stops counting going forward (the same merchant key the subscription review uses)
+  const subKey = d => String(d || '').toLowerCase().replace(/[^a-z]/g, '').slice(0, 14); let cancelled = new Set(); try { cancelled = new Set(db.prepare("SELECT key FROM sub_reviews WHERE user_id=? AND decision='cancel'").all(uid).map(r => r.key)); } catch {}
+  const flexRows = cashRows.filter(t => t.amount < 0 && !t.debt_id && !NOT_SPENDING.includes(t.category) && !oblRow(t) && !cancelled.has(subKey(t.description)) && months.includes(t.date.slice(0, 7)));
+  const flexByMonth = months.map(m => r2(-sum(flexRows.filter(t => t.date.startsWith(m)).map(t => t.amount))));
+  const cardCharges = live.filter(t => !isCash(t.account_id) && t.amount < 0 && !/interest|fee/i.test(t.description) && !['Fees & interest', 'Fees'].includes(t.category));
+  const spending = { flexibleMonthly: nM ? r2(sum(flexByMonth) / nM) : null, flexByMonth: Object.fromEntries(months.map((m, i) => [m, flexByMonth[i]])), low: nM ? Math.min(...flexByMonth) : null, high: nM ? Math.max(...flexByMonth) : null,
+    cardChargesMonthly: nM ? r2(-sum(cardCharges.filter(t => months.includes(t.date.slice(0, 7))).map(t => t.amount)) / nM) : null, basis: 'Money that left your cash accounts, other than transfers between your own accounts, debt payments and obligations.' };
+
+  // transfers between your own accounts
+  const pairs = {}; for (const t of all.filter(t => t.pair_id && ['auto', 'yes'].includes(t.xfer))) (pairs[t.pair_id] ||= []).push(t);
+  const ownPairs = Object.values(pairs).filter(ps => ps.every(t => isCash(t.account_id)) && ps.length === 2).length;
+  const transfers = { ownPairs, waitingForYou: all.filter(t => t.xfer === 'maybe').length, mentioned: RC.mentionedAccounts(all.filter(t => t.xfer !== 'yes'), accounts).map(m => ({ key: m.key, type: m.type, last4: m.last4, rows: m.rows.length, note: m.note })) };
+
+  // integrity, then the margin as a range; held (null with the reason) whenever a check suspends margins
+  const integrity = INT.forUser(db, uid, asOf);
+  // with no statements, day-to-day spending is unknown: the margin is then an upper bound (income less obligations), labelled so
+  const can = income.monthly != null && obligations.monthly != null; const base = can ? income.monthly - obligations.monthly - obligations.pendingMonthly : null; const flexKnown = nM > 0;
+  const margin = { monthly: can ? r2(base - (flexKnown ? spending.flexibleMonthly : 0)) : null, low: can && flexKnown ? r2(base - spending.high) : null, high: can ? r2(base - (flexKnown ? spending.low : 0)) : null, flexibleUnknown: !flexKnown,
+    held: integrity.suspend.margins || (can ? null : ['MISSING_INPUTS']), basis: flexKnown ? 'income - bills - loan and card minimums - flexible spending (range: your highest and lowest month)' : 'income - bills - loan and card minimums; day-to-day spending is not known yet (no statements), so this is the most it could be',
+    missing: [income.monthly == null ? 'income' : null, obligations.monthly == null ? 'a minimum payment' : null, !nM ? 'a full month of statements' : null].filter(Boolean) };
+
+  const questions = [];
+  if (income.mismatch) questions.push({ id: 'income_mismatch', text: income.mismatch + ' Which is right?' });
+  for (const p of proposals) questions.push({ id: 'obl:' + p.key, text: `${p.name}: ${p.why}. Is this a regular ${p.kind === 'loan' ? 'loan payment' : 'bill'}?`, amount: p.amount });
+  for (const m of transfers.mentioned) questions.push({ id: 'mentioned:' + m.key, text: m.note });
+  for (const d of debts.filter(d => d.balance == null)) questions.push({ id: 'debt_balance:' + d.id, text: `${d.name}: what is the balance now?` });
+  if (!cashKnown.length && acctOut.some(a => AC.CASH_TYPES.includes(a.type || 'checking'))) questions.push({ id: 'cash_balance', text: 'What are your account balances today?' });
+  return { asOf, monthsCovered: months, accounts: acctOut, income, obligations, debts: debtLines, spending, transfers, margin, integrity: { level: integrity.level, issues: integrity.issues.map(i => ({ code: i.code, level: i.level, text: i.text })), suspend: integrity.suspend }, questions,
+    cash: { known: cashKnown.length ? r2(sum(cashKnown.map(a => a.balance))) : null, asOf: cashKnown.length ? cashKnown.map(a => a.balanceDate).filter(Boolean).sort().slice(-1)[0] || null : null } };
+}
+module.exports = { build, NOT_SPENDING, FINANCING };

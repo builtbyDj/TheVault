@@ -13,9 +13,9 @@ let A, B; // account ids
 // ---------- engines ----------
 test('detection reads only the header; matching explains itself and asks when unsure', () => {
   const da = AC.detectAccount(MAR.a, 'a.pdf', ST.readStatement(MAR.a)), db2 = AC.detectAccount(MAR.b, 'b.pdf', ST.readStatement(MAR.b));
-  assert.deepEqual([da.institution, da.last4, db2.last4], ['Chime', '1111', '2222'], 'a payee "savings ending 9999" must not be taken as the account');
+  assert.deepEqual([da.institution, da.last4, db2.last4], [null, '1111', '2222'], 'a payee "savings ending 9999" must not be taken as the account; a bank the statement does not name is not guessed from its layout (re-engineering Phase 2)');
   const accts = [{ id: 1, name: 'Chime checking', institution: 'Chime', last4: '1111', active: 1, txCount: 10 }];
-  const hit = AC.matchAccount(da, accts); assert.equal(hit.confidence, 'high'); assert.match(hit.reason, /Chime \+ ending 1111/);
+  const hit = AC.matchAccount(da, accts); assert.equal(hit.confidence, 'high'); assert.match(hit.reason, /ending 1111/);
   const miss = AC.matchAccount(db2, accts); assert.equal(miss.match, null); assert.equal(miss.needsChoice, true);
   assert.equal(AC.matchAccount({ evidence: [] }, [{ id: 1, name: 'Main', active: 1, txCount: 0 }]).confidence, 'high', 'a brand-new first account is the obvious home');
   assert.equal(AC.matchAccount({ evidence: [] }, [{ id: 1, name: 'Main', active: 1, txCount: 5 }, { id: 2, name: 'Other', active: 1, txCount: 3 }]).needsChoice, true);

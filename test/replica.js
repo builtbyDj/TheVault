@@ -70,4 +70,43 @@ function caseSet() {
     monthCard({ issuer: 'Harborline Bank', last4: '7720', start: '2026-10-21', end: '2026-11-19', previous: 535, rows: [{ date: '2026-11-02', desc: 'PAYMENT - THANK YOU', amount: -30 }, { date: '2026-11-04', desc: 'RETURNED PAYMENT', amount: 30 }, { date: '2026-11-14', desc: 'PAST DUE FEE', amount: 40 }, { date: '2026-11-19', desc: 'INTEREST CHARGE:PURCHASES', amount: 13.4 }], minDue: 90, dueDate: '2026-12-14', pastDue: 52, apr: 29.24, limit: 500 })];
   return { checking, cardA, cardB, wallet, cardC };
 }
-module.exports = { bankStatement, cardStatement, walletStatement, monthCard, caseSet, usd };
+
+// Phase 2 household set (Sep-Nov 2026): one checking account (biweekly pay on Fridays, a reimbursement, utilities, phone,
+// insurance, a car payment, card payments, savings sweeps to a savings account that has no statements here, a payment to
+// another person), a wallet that pays the rent and is funded from checking, a numeric-date card that is paid every month and
+// a month-name secured card that is not. All names, numbers and amounts are invented. The expected figures are worked out
+// by hand from these lists in test/reeng-phase2.test.js (HAND), never by the app's own code.
+const H = {
+  pays: [['2026-09-04', 1750.5], ['2026-09-18', 1750.5], ['2026-10-02', 1762.25], ['2026-10-16', 1750.5], ['2026-10-30', 1738.9], ['2026-11-13', 1750.5], ['2026-11-27', 1750.5]],
+  walletIn: [['2026-09-01', '2026-09-01'], ['2026-10-01', '2026-10-02'], ['2026-11-02', '2026-11-03']],
+  rent: ['2026-09-02', '2026-10-03', '2026-11-03'], car: ['2026-09-17', '2026-10-17', '2026-11-17'], power: [['2026-09-24', 96.3], ['2026-10-23', 88.4], ['2026-11-24', 101.9]],
+  phone: ['2026-09-27', '2026-10-27', '2026-11-27'], insurance: ['2026-09-08', '2026-10-08', '2026-11-09'], cardPay: ['2026-09-20', '2026-10-20', '2026-11-20'],
+  fromSavings: [['2026-10-05', 50], ['2026-11-16', 40]], zelle: ['2026-10-12', 60], reimb: ['2026-10-09', 86.4],
+  groceries: [['2026-09-05', 92.15], ['2026-09-12', 64.3], ['2026-09-19', 88.7], ['2026-09-26', 71.05], ['2026-10-03', 95.4], ['2026-10-10', 58.25], ['2026-10-17', 83.1], ['2026-10-24', 77.9], ['2026-10-31', 66.35], ['2026-11-07', 91.2], ['2026-11-14', 69.85], ['2026-11-21', 84.6], ['2026-11-28', 73.15]],
+  dining: [['2026-09-11', 18.75], ['2026-09-25', 22.4], ['2026-10-09', 16.9], ['2026-10-23', 24.15], ['2026-11-06', 19.8], ['2026-11-20', 21.35]],
+  gas: [['2026-09-06', 44.1], ['2026-09-21', 47.35], ['2026-10-05', 42.8], ['2026-10-19', 49.6], ['2026-11-03', 45.25], ['2026-11-18', 43.9]],
+  deli: [['2026-09-14', 12.5], ['2026-10-15', 9.75], ['2026-11-12', 14.2]],
+  checkingStart: 412.35, walletStart: 35
+};
+function household() {
+  const months = [['2026-09-01', '2026-09-30'], ['2026-10-01', '2026-10-31'], ['2026-11-01', '2026-11-30']]; const inM = (d, [a, b]) => d >= a && d <= b;
+  const rowsFor = mo => { const R0 = []; const add = (date, desc, type, amount, detail) => inM(date, mo) && R0.push({ date, desc, type, amount: r2(amount), detail: detail || desc.toUpperCase() });
+    H.pays.forEach(([d, a]) => { add(d, 'Payroll Deposit - Example Services Co', 'Deposit', a, 'EXAMPLE SERVICES PAYROLL'); add(d, 'Transfer to Savings 4410', 'Transfer', -25); });
+    H.walletIn.forEach(([d]) => add(d, 'POCKETPAY *ALEX EXAMPLE', 'Transfer', -1200)); H.car.forEach(d => add(d, 'Auto Finance Payment', 'Purchase', -410.6)); H.power.forEach(([d, a]) => add(d, 'Power and Light', 'Purchase', -a));
+    H.phone.forEach(d => add(d, 'Phone Co', 'Purchase', -82.1)); H.insurance.forEach(d => add(d, 'Harbor Mutual Insurance', 'Purchase', -128)); H.cardPay.forEach(d => add(d, 'Northwind Bank Payment', 'Purchase', -37));
+    H.fromSavings.forEach(([d, a]) => add(d, 'Transfer from Savings 4410', 'Deposit', a)); add(H.zelle[0], 'Zelle to Jordan Sample', 'Transfer', -H.zelle[1]); add(H.reimb[0], 'Expense Reimbursement - Example Services Co', 'Deposit', H.reimb[1], 'EXAMPLE SERVICES AP');
+    H.groceries.forEach(([d, a]) => add(d, 'Fresh Market', 'Purchase', -a)); H.dining.forEach(([d, a]) => add(d, 'Burger Spot', 'Purchase', -a)); H.gas.forEach(([d, a]) => add(d, 'Fuel Stop', 'Purchase', -a)); return R0; };
+  let bal = H.checkingStart; const checking = months.map(mo => { const rows = rowsFor(mo); const t = bankStatement({ start: mo[0], end: mo[1], beginning: bal, rows }); bal = r2(bal + rows.reduce((x, r) => x + r.amount, 0)); return t; });
+  let wb = H.walletStart; const wallet = months.map(mo => { const rows = []; H.walletIn.forEach(([, d]) => inM(d, mo) && rows.push({ date: d, desc: 'From Example Checking', amount: 1200 })); H.rent.forEach(d => inM(d, mo) && rows.push({ date: d, desc: 'Rent - Maple Court', details: 'Wallet Pay', amount: -1180 }));
+    H.deli.forEach(([d, a]) => inM(d, mo) && rows.push({ date: d, desc: 'Corner Deli', details: 'Card', amount: -a })); const t = walletStatement({ start: mo[0], end: mo[1], beginning: wb, rows }); wb = r2(wb + rows.reduce((x, r) => x + r.amount, 0)); return t; });
+  const cardA = [
+    cardStatement({ issuer: 'Northwind Bank', start: '2026-08-27', end: '2026-09-26', previous: 610.4, rows: [{ date: '2026-09-03', desc: 'Streaming Plus', amount: 15.99 }, { date: '2026-09-09', desc: 'Grocery Depot', amount: 42.1 }, { date: '2026-09-20', desc: 'Payment - Thank You', amount: -37 }, { date: '2026-09-26', desc: 'Interest Charge on Purchases', amount: 13.2 }], minDue: 37, dueDate: '2026-10-21', apr: 27.99, limit: 750 }),
+    cardStatement({ issuer: 'Northwind Bank', start: '2026-09-27', end: '2026-10-26', previous: 644.69, rows: [{ date: '2026-10-03', desc: 'Streaming Plus', amount: 15.99 }, { date: '2026-10-11', desc: 'Grocery Depot', amount: 38.75 }, { date: '2026-10-20', desc: 'Payment - Thank You', amount: -37 }, { date: '2026-10-26', desc: 'Interest Charge on Purchases', amount: 13.05 }], minDue: 37, dueDate: '2026-11-21', apr: 27.99, limit: 750 }),
+    cardStatement({ issuer: 'Northwind Bank', start: '2026-10-27', end: '2026-11-26', previous: 675.48, rows: [{ date: '2026-11-03', desc: 'Streaming Plus', amount: 15.99 }, { date: '2026-11-10', desc: 'Grocery Depot', amount: 40.2 }, { date: '2026-11-20', desc: 'Payment - Thank You', amount: -37 }, { date: '2026-11-26', desc: 'Interest Charge on Purchases', amount: 12.9 }], minDue: 38, dueDate: '2026-12-21', apr: 27.99, limit: 750 })];
+  const cardB = [
+    monthCard({ issuer: 'Lumen Credit', last4: '3391', start: '2026-08-15', end: '2026-09-14', previous: 220, rows: [{ date: '2026-08-29', desc: 'FUEL STOP', amount: 20 }, { date: '2026-09-14', desc: 'INTEREST CHARGE:PURCHASES', amount: 5.1 }], minDue: 35, dueDate: '2026-10-10', apr: 24.99, limit: 300 }),
+    monthCard({ issuer: 'Lumen Credit', last4: '3391', start: '2026-09-15', end: '2026-10-14', previous: 245.1, rows: [{ date: '2026-10-11', desc: 'LATE FEE', amount: 15 }, { date: '2026-10-14', desc: 'INTEREST CHARGE:PURCHASES', amount: 5.3 }], minDue: 40, dueDate: '2026-11-10', pastDue: 35, apr: 24.99, limit: 300 }),
+    monthCard({ issuer: 'Lumen Credit', last4: '3391', start: '2026-10-15', end: '2026-11-14', previous: 265.4, rows: [{ date: '2026-11-11', desc: 'LATE FEE', amount: 15 }, { date: '2026-11-14', desc: 'INTEREST CHARGE:PURCHASES', amount: 5.55 }], minDue: 52, dueDate: '2026-12-10', pastDue: 40, apr: 24.99, limit: 300 })];
+  return { checking, wallet, cardA, cardB, H };
+}
+module.exports = { bankStatement, cardStatement, walletStatement, monthCard, caseSet, household, H, usd };

@@ -11,7 +11,7 @@ function detectAccount(text, fileName = '', read = {}) {
   // Only the statement header counts (before the first transaction line), so a payee like "savings ending 9999" is never mistaken for this account.
   const all = String(text || ''); const firstTx = all.search(/^\s*(?:\d{1,2}\/\d{1,2}(?:\/\d{2,4})?|\d{4}-\d{2}-\d{2}|[A-Z][a-z]{2}\s+\d{1,2})\s+\S/m);
   const head = all.slice(0, Math.min(2500, firstTx > 0 ? firstTx : 2500)); const fn = String(fileName || ''); const evidence = [];
-  const idn = read.identity || null; let institution = (idn && idn.institution) || (read.format === 'chime' ? 'Chime' : read.bank || null);
+  const idn = read.identity || null; let institution = (idn && idn.institution) || read.bank || null;
   if (!institution) { const m = BANKS.find(([re]) => re.test(head)) || BANKS.find(([re]) => re.test(fn.replace(/[_-]/g, ' '))); if (m) institution = m[1]; }
   if (institution) evidence.push(institution);
   let last4 = null, m;

@@ -35,7 +35,9 @@ function identify(text, name = '') {
   const scored = Object.entries(KINDS).map(([kind, k]) => { const hits = k.sig.filter(([re]) => re.test(scope)); const score = hits.reduce((s, [, w]) => s + w, 0); const vetoed = k.veto.some(re => re.test(scope));
     return { kind, role: k.role, score, need: k.need, vetoed, signals: hits.map(([, , l]) => l) }; }).filter(x => !x.vetoed && x.score >= x.need).sort((a, b) => b.score - a.score);
   const top = scored[0], tie = scored[1] && scored[1].score === top.score;
-  const inst = (KNOWN.find(([re]) => re.test(R.head) || re.test(R.foot)) || [])[1] || (R.head.match(ISSUER) || [])[1] || null;
+  let inst = (KNOWN.find(([re]) => re.test(R.head) || re.test(R.foot)) || [])[1] || (R.head.match(ISSUER) || [])[1] || null;
+  // a wallet statement prints its provider's name as the first line of the header; used only when nothing else names it
+  if (!inst && top && top.kind === 'wallet_statement') { const first = R.head.split('\n').map(l => l.trim()).find(Boolean) || ''; if (/^[A-Z][A-Za-z&.' -]{1,30}$/.test(first) && first.split(/\s+/).length <= 3 && !/statement|summary|account|monthly/i.test(first)) { inst = first; evidence.push('provider name: the first line of the header'); } }
   const l4 = (R.head.match(/(?:account|acct|card)[^\n\d]{0,30}?(?:ending(?:\s+in)?|x{2,}|\*{2,}|•+|\.{3})\s?(\d{4})\b/i) || R.head.match(/\bending\s+in\s+(\d{4})\b/i) || [])[1] || null;
   if (!top) return { kind: 'unknown', role: 'unknown', layout: null, institution: inst ? inst.trim() : null, last4: l4, period: null, confidence: 'none', evidence: [], alternatives: [], rows: R.rows, note: 'The document\'s own header and summary do not say what it is. Nothing is read from it until you say which account it belongs to.' };
   if (tie) return { kind: 'unknown', role: 'unknown', layout: null, institution: inst ? inst.trim() : null, last4: l4, confidence: 'none', evidence: top.signals, alternatives: scored.filter(s => s.score === top.score).map(s => s.kind), rows: R.rows, note: 'The structure fits more than one kind of document equally - you choose.' };

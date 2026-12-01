@@ -5,9 +5,9 @@
 //   - everything else that looks similar becomes a question; nothing uncertain is ever auto-confirmed
 //   - payments from a debit account to a card or loan are DEBT PAYMENTS (linked to the debt), never transfers
 //   - Cash App / Zelle / Venmo are only treated as transfers when the person says so (or they pay themselves by name)
-const r2 = n => Math.round(n * 100) / 100;
+const r2 = n => Math.round(n * 100) / 100; const RC = require('./reconcile');
 const day = d => Date.parse(d + 'T00:00:00Z') / 864e5;
-const XFER_RE = /\btransfer\b|\bxfer\b|\bfrom checking\b|\bto checking\b|\bfrom savings\b|\bto savings\b|\bonline (banking )?transfer\b|\bmobile transfer\b|\binternal\b|\bmove money\b|\bround ?up\b|\bown account\b/i;
+const XFER_RE = /\btransfer\b|\bxfer\b|\bfrom checking\b|\bto checking\b|\bfrom savings\b|\bto savings\b|\bonline (banking )?transfer\b|\bmobile transfer\b|\binternal\b|\bmove money\b|\bround ?up\b|\bown account\b|automatic sav|auto[- ]?save|save when|savings (?:transfer|sweep|deposit|withdrawal)/i;
 const P2P_RE = /zelle|cash ?app|venmo|apple cash|paypal/i;
 const merchantKey = d => String(d || '').toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\b(transfer|to|from|the|on|ach|web|pmt|payment|online|mobile|id|ref|conf)\b/g, ' ').trim().split(/\s+/).slice(0, 3).join(' ');
 const pairKey = (a, b) => `acct:${Math.min(a, b)}-${Math.max(a, b)}`;
@@ -33,10 +33,10 @@ function detect({ txs, accounts, rules = {}, ownNames = [], debts = [] }) {
   const cands = [];
   for (const o of outs) for (const i of ins) {
     if (i.account_id === o.account_id) continue; const gap = Math.abs(day(i.date) - day(o.date)); const diff = Math.abs(i.amount + o.amount);
-    const exact = diff < 0.005; const sig = signal(o, ownNames) || signal(i, ownNames);
+    const exact = diff < 0.005; const acctOf = id => accounts.find(a => a.id === id); const named = RC.namesAccount(o.description, acctOf(i.account_id)) || RC.namesAccount(i.description, acctOf(o.account_id)); const sig = signal(o, ownNames) || signal(i, ownNames) || named;
     const rule = rules['m:' + merchantKey(o.description)] || rules['m:' + merchantKey(i.description)] || rules[pairKey(o.account_id, i.account_id)];
     if (rule === 'no') continue;
-    if (exact && gap <= 3) cands.push({ o, i, gap, sig, rule, kind: (rule === 'yes' || sig) && gap <= 1 ? 'auto' : 'ask', reason: rule === 'yes' ? 'you told me these are your own transfers' : sig ? `same amount, ${gap} day${gap === 1 ? '' : 's'} apart, ${sig}` : `same amount, ${gap === 0 ? 'same day' : gap + ' day' + (gap === 1 ? '' : 's') + ' apart'}, but nothing in the wording says "transfer"` });
+    if (exact && gap <= 3) cands.push({ o, i, gap, sig, rule, kind: (rule === 'yes' || sig) && gap <= 1 || named && gap <= 3 ? 'auto' : 'ask', reason: rule === 'yes' ? 'you told me these are your own transfers' : sig ? `same amount, ${gap} day${gap === 1 ? '' : 's'} apart, ${sig}` : `same amount, ${gap === 0 ? 'same day' : gap + ' day' + (gap === 1 ? '' : 's') + ' apart'}, but nothing in the wording says "transfer"` });
     else if ((exact && gap <= 7) || (!exact && diff <= Math.max(1, Math.abs(o.amount) * 0.02) && gap <= 3)) cands.push({ o, i, gap, sig, rule, kind: 'near', reason: exact ? `same amount but ${gap} days apart` : `${gap === 0 ? 'same day' : gap + ' day(s) apart'} but the amounts differ by $${r2(diff).toFixed(2)}` });
   }
   const rank = { auto: 0, ask: 1, near: 2 }; cands.sort((a, b) => rank[a.kind] - rank[b.kind] || a.gap - b.gap);

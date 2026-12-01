@@ -1,7 +1,7 @@
 'use strict';
 // The unified financial brain: reads the user's verified profile + data, runs the deterministic engine,
 // and returns one state object. Every number carries provenance; nothing is invented.
-const E = require('./engine'); const AC = require('./accounts');
+const E = require('./engine'); const AC = require('./accounts'); const PIC = require('./picture');
 const REQUIRED = ['monthly_income', 'emergency_saved', 'pay_schedule'];
 // Same merchant key the recurring detector uses (letters only, first 14) so decisions follow the merchant across months.
 const subKey = d => String(d || '').toLowerCase().replace(/[^a-z]/g, '').slice(0, 14);
@@ -43,8 +43,10 @@ function compute(db, uid, asOf = new Date().toISOString().slice(0, 10)) {
   const goals = db.prepare('SELECT * FROM goals WHERE user_id=?').all(uid);
   const income = E.incomeProfile(txs);
   const statedIncome = num('monthly_income');
-  const incomeMonthly = statedIncome ?? (income.months ? income.avg : null);
-  const incomeProv = statedIncome != null ? prof.monthly_income.provenance : income.months ? 'estimated' : 'missing';
+  // re-engineering Phase 2: the financial picture is the one source of income, obligations, spending and the margin
+  const pic = PIC.build(db, uid, asOf);
+  const incomeMonthly = pic.income.monthly;
+  const incomeProv = statedIncome != null ? prof.monthly_income.provenance : incomeMonthly != null ? 'estimated' : 'missing';
   const mc = {}; txs.forEach(t => { const k = t.date.slice(0, 7); mc[k] = (mc[k] || 0) + 1; });
   const months = Object.keys(mc).filter(k => mc[k] >= 10).sort(); // stray carry-over days don't count as a month
   const monthsN = Math.max(1, months.length);
@@ -71,7 +73,11 @@ function compute(db, uid, asOf = new Date().toISOString().slice(0, 10)) {
   const flexAvg = E.r2(flexTx.reduce((s, t) => s - t.amount, 0) / monthsN);
   const outAvg = E.r2(txs.filter(t => t.amount < 0 && isCashTx(t) && t.category !== 'Savings transfer' && months.includes(t.date.slice(0, 7))).reduce((a, t) => a - t.amount, 0) / monthsN);
   const observed = months.length ? { incomeAvg: income.avg, outflowAvg: outAvg, netAvg: E.r2(income.avg - outAvg), months: months.length } : null;
-  const flow = incomeMonthly == null || !bills.length ? null : E.monthlyCashFlow({ incomeMonthly, bills: billsActive.map(b => ({ ...b, amount: monthlyOf(b) })), debtMinimums: debtMin, flexibleSpend: flexAvg });
+  // the monthly flow comes from the picture: income from the pay schedule, confirmed bills, minimums, and flexible spending from
+  // cash accounts (own transfers, debt payments and obligations left out). Held (null) whenever an integrity check suspends margins.
+  const marginsHeld = pic.integrity.suspend.margins; const picFlex = pic.spending.flexibleMonthly;
+  const flow = incomeMonthly == null || !bills.length || marginsHeld || pic.obligations.debtMinimums == null ? null : E.monthlyCashFlow({ incomeMonthly, bills: billsActive.map(b => ({ ...b, amount: monthlyOf(b) })), debtMinimums: pic.obligations.debtMinimums, flexibleSpend: picFlex ?? flexAvg });
+  if (observed && marginsHeld) { observed.netAvg = null; observed.held = marginsHeld; }
   const debtsReady = debts.filter(d => d.apr != null && d.balance != null && d.min_payment != null);
   const debtsNeedApr = debts.filter(d => d.apr == null).map(d => d.name);
   const budget = num('debt_budget');
@@ -124,6 +130,6 @@ function compute(db, uid, asOf = new Date().toISOString().slice(0, 10)) {
   ];
   const confirmedMonthly = E.r2(Object.values(catAvg).reduce((s, v) => s + v, 0)); const unresolvedMonthly = E.r2(unresolved.out / monthsN);
   const spendingBounds = { confirmedMonthly, unresolvedMonthly, upperMonthly: E.r2(confirmedMonthly + unresolvedMonthly), note: unresolved.count ? 'Confirmed spending, and the most it could be if every unanswered item turns out to be spending.' : null };
-  return { financingMonthlyAvg, asOf, savingsVerified, bucketPools, netWorth, cashOnHand, cashSource, spendingBounds, unresolved, bucketsTotal, bucketsOver, onboarding, profile: prof, completeness, income: { ...income, monthly: incomeMonthly, provenance: incomeProv }, monthsOfData: months, subscriptions: subs, transactionCount: txs.length + unresolved.count, categoryMonthlyAvg: catAvg, flow, observed, flexAvg, essentials, debts, bills, goals, payoff, debtsNeedApr, emergency: ef, roadmap, week, recurring, util, opportunities: opps, missingPrompts };
+  return { picture: { asOf: pic.asOf, monthsCovered: pic.monthsCovered, income: { monthly: pic.income.monthly, source: pic.income.source, basis: pic.income.basis, frequency: pic.income.frequency, nextPayday: pic.income.nextPayday, calendarAvg: pic.income.calendarAvg, mismatch: pic.income.mismatch }, obligations: { state: pic.obligations.state, proposals: pic.obligations.proposals.length, monthly: pic.obligations.monthly }, spending: { flexibleMonthly: pic.spending.flexibleMonthly, low: pic.spending.low, high: pic.spending.high }, margin: pic.margin, questions: pic.questions.length }, flowHeld: marginsHeld || null, financingMonthlyAvg, asOf, savingsVerified, bucketPools, netWorth, cashOnHand, cashSource, spendingBounds, unresolved, bucketsTotal, bucketsOver, onboarding, profile: prof, completeness, income: { ...income, monthly: incomeMonthly, provenance: incomeProv }, monthsOfData: months, subscriptions: subs, transactionCount: txs.length + unresolved.count, categoryMonthlyAvg: catAvg, flow, observed, flexAvg, essentials, debts, bills, goals, payoff, debtsNeedApr, emergency: ef, roadmap, week, recurring, util, opportunities: opps, missingPrompts };
 }
 module.exports = { compute, REQUIRED, subKey, subscriptions };
