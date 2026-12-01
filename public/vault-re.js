@@ -1,7 +1,7 @@
 /* Re-engineering Phase 0 (owner authorization 2026-12-01): the integrity banner, Payday's held and overdraft lines, and the
    repair screen (dry-run preview, encrypted backup, apply, undo, guided re-import). Nothing here changes records without the
    person's confirmation, and every change can be undone. Black and white, keyboard and screen-reader labels. */
-var IG = null, RPS = null, RPI = null, RPBK = false, RPREP = null, RPOV = {};
+var EXQ = []; var IG = null, RPS = null, RPI = null, RPBK = false, RPREP = null, RPOV = {};
 const reMoney = x => x == null ? 'unknown' : (x < 0 ? '-$' : '$') + Math.abs(Number(x)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const _apiRE = api; api = async function (p, m = 'GET', b) { const r = await _apiRE(p, m, b); if (m !== 'GET' && r.ok && !/^\/api\/(coach2|x\/coach|ripple\/preview|ripple\/read)/.test(p)) { IG = null; RPS = null; } return r; };
 function reLoadIG() { _api('/api/integrity').then(r => { IG = r.ok ? r.j : { level: 'ok', issues: [] }; render(); }); }
@@ -46,15 +46,16 @@ SUB2.push('repair');
 /* ---------- upload report and one confirmation pass (Phase 1, RE-20) ---------- */
 var UPR = null, UPOV = {};
 upload = async function () {
-  const files = [...$('#file').files]; const lines = [], pending = []; EX = null;
+  const files = [...$('#file').files]; const lines = [], pending = []; EX = null; EXQ = [];
   for (const f of files) { let text = null; try { text = await fileText(f); } catch (e) { text = null; }
     if (/^image\//.test(f.type) && !text) { lines.push({ name: f.name, status: 'not read', note: 'no text found in the image' }); continue; }
     const b64 = await new Promise(r => { const x = new FileReader(); x.onload = () => r(x.result.split(',')[1]); x.readAsDataURL(f); });
     const r = await api('/api/upload', 'POST', { name: f.name, mime: f.type, data: b64, text: text || undefined }); const idn = r.j && r.j.identity;
     const what = idn ? `${idn.kind.replace('_', ' ')}${idn.institution ? ' from ' + idn.institution : ''}${idn.last4 ? ' ending ' + idn.last4 : ''}` : 'unidentified';
-    if (r.ok) { lines.push({ name: f.name, status: r.j.found ? 'filed' : 'stored, not read', what, note: r.j.found ? `${r.j.added} new of ${r.j.found} rows${r.j.reconciles ? ', reconciled to its own totals' : r.j.reconciles === false ? ', did NOT reconcile - check it' : ''}` : (r.j.warning || (r.j.warnings || [])[0] || '') }); if (r.j.extraction && r.j.extraction.type !== 'unknown') EX = r.j.extraction; if (r.j.state) S = r.j.state; }
+    if (r.ok) { lines.push({ name: f.name, status: r.j.found ? 'filed' : 'stored, not read', what, note: r.j.found ? `${r.j.added} new of ${r.j.found} rows${r.j.reconciles ? ', reconciled to its own totals' : r.j.reconciles === false ? ', did NOT reconcile - check it' : ''}` : (r.j.warning || (r.j.warnings || [])[0] || '') }); if (r.j.extraction && r.j.extraction.type !== 'unknown') { EXQ.push({ ...r.j.extraction, _file: f.name }); const ln = lines[lines.length - 1]; ln.status = 'values to review'; ln.note = `values read from it wait for your review below (${EXQ.length})`; } if (r.j.state) S = r.j.state; }
     else if (r.j && r.j.needsAccount && r.j.docId) { lines.push({ name: f.name, status: 'needs your confirmation', what, note: r.j.roleClash || (r.j.match && r.j.match.reason) || '' }); pending.push({ docId: r.j.docId, text: text || '' }); }
     else lines.push({ name: f.name, status: 'not stored', what, note: (r.j && r.j.error) || 'failed' }); }
+  EX = EXQ[0] || null; /* INV-1: every document's proposed values are queued and reviewed in turn; none is replaced by the next */
   UPR = { lines, pending, plan: null, results: null }; UPOV = {};
   if (pending.length) { const p = await _api('/api/upload/plan', 'POST', { docs: pending }); if (p.ok) UPR.plan = p.j; }
   XD = null; BUD = null; IG = null; if (EX && !pending.length) return render(); render(); };

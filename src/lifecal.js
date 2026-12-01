@@ -20,7 +20,7 @@ function build({ from, to, today, bills = [], debts = [], deadlines = [], payday
   const status = (name, date, amount, sinking) => { if (isPaid(name, date)) return 'paid'; if (date < today) return planned[norm(name) + '|' + date] || (coveredThrough && days(date, coveredThrough) >= 3) ? 'overdue' : 'not confirmed'; const r = reserved[norm(name) + '|' + date] ?? reserved[norm(name)] ?? 0;
     if (amount && r >= amount - 0.005) return 'reserved'; if (sinking && r > 0) return 'reserving'; return 'unconfirmed'; };
   for (const b of bills.filter(b => !b.cancelled)) {
-    const f = b.frequency || 'monthly'; const sinking = PD.SINKING.includes(f); const rec = { weekly: 'every week', biweekly: 'every 2 weeks', semimonthly: 'twice a month', monthly: 'monthly', quarterly: 'every 3 months', yearly: 'every year', once: 'one time' }[f];
+    const f = b.frequency || 'monthly'; const sinking = PD.SINKING.includes(f); const rec = { weekly: 'every week', biweekly: 'every 2 weeks', semimonthly: 'twice a month', monthly: 'monthly', quarterly: 'every 3 months', semiannual: 'every 6 months', yearly: 'every year', once: 'one time' }[f];
     let dates = [];
     if (sinking) { let d = from; for (let k = 0; k < 8; k++) { const n = PD.nextDue({ frequency: f, dueMonth: b.due_month, dueDay: b.due_day, dueDate: b.due_date }, d); if (!n || n > to) break; dates.push(n); if (f === 'once') break; d = PD.addDays(n, 1); } }
     else dates = PD.occurrences([{ name: b.name, amount: b.amount, dueDay: b.due_day, dueDay2: b.due_day2, freq: f, anchor: b.due_date }], from, PD.addDays(to, 1)).map(o => o.due);

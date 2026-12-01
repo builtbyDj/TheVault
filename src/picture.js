@@ -4,11 +4,12 @@
 // schedule, obligations (bills and loan payments you confirmed, plus what statements show that is not on file yet),
 // debts, flexible spending, transfers between your own accounts, the monthly margin as a range, the integrity checks and
 // the open questions. Every figure says where it came from. Unknown is never zero: an unknown figure is null with a reason.
-const AC = require('./accounts'); const INC = require('./income'); const OBL = require('./obligations'); const RC = require('./reconcile'); const INT = require('./integrity');
+const AC = require('./accounts'); const INC = require('./income'); const OBL = require('./obligations'); const RC = require('./reconcile'); const INT = require('./integrity'); const BH = require('./behaviour');
 const r2 = n => Math.round(n * 100) / 100; const sum = a => a.reduce((x, y) => x + y, 0);
-const PER_YEAR = { weekly: 52, biweekly: 26, semimonthly: 24, 'semi-monthly': 24, monthly: 12, quarterly: 4, yearly: 1, once: 0 };
+const PER_YEAR = { weekly: 52, biweekly: 26, semimonthly: 24, 'semi-monthly': 24, monthly: 12, quarterly: 4, semiannual: 2, yearly: 1, once: 0 };
 const FINANCING = ['Debt payment', 'Car loan', 'Card payment'];
 const NOT_SPENDING = ['Savings transfer', 'Refund', 'Income', 'Other deposit', 'Reimbursement', 'Loan proceeds', 'Investment transfer', 'Cash advance', ...FINANCING];
+const ESSENTIAL_CATS = ['Groceries', 'Gas', 'Medical', 'Child care', 'Utilities', 'Phone/Internet', 'Insurance', 'Transportation'];
 const words = s => String(s || '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length >= 4 && !['bill', 'payment', 'monthly', 'auto', 'card'].includes(w));
 
 function build(db, uid, asOf = new Date().toISOString().slice(0, 10)) {
@@ -20,7 +21,7 @@ function build(db, uid, asOf = new Date().toISOString().slice(0, 10)) {
   // own-account transfers (paired, confirmed, or waiting for your answer) are never spending or income
   const own = t => t.pair_id && ['auto', 'yes', 'mark'].includes(t.xfer) || ['yes', 'maybe', 'mark'].includes(t.xfer);
   const live = all.filter(t => !own(t)); const cashRows = live.filter(t => isCash(t.account_id));
-  const mc = {}; for (const t of cashRows) { const k = t.date.slice(0, 7); mc[k] = (mc[k] || 0) + 1; } const months = Object.keys(mc).filter(k => mc[k] >= 10).sort(); const nM = months.length;
+  const mc = {}; for (const t of (cashRows.length ? cashRows : live)) { const k = t.date.slice(0, 7); mc[k] = (mc[k] || 0) + 1; } const months = Object.keys(mc).filter(k => mc[k] >= 10).sort(); const nM = months.length;
 
   // accounts and balances, each with its date and source
   const bal = AC.balances(accounts, statements, debts);
@@ -45,7 +46,7 @@ function build(db, uid, asOf = new Date().toISOString().slice(0, 10)) {
   const debtLines = debts.map(d => ({ id: d.id, name: d.name, balance: d.balance, apr: d.apr, minPayment: d.min_payment, limit: d.card_limit, dueDay: d.due_day, asOf: d.source_date || d.balance_date || null, source: d.source_doc ? 'newest statement' : d.prov_balance === 'missing' ? 'balance unknown' : 'you entered it' }));
   const minimums = debts.some(d => d.min_payment == null && (d.balance == null || d.balance > 0)) ? null : r2(sum(debts.map(d => d.min_payment || 0)));
   const billsMonthly = r2(sum(billLines.map(b => b.monthly)));
-  const obligations = { state: OBL.state({ billCount: bills.length, noBills: nb, proposals }), bills: billLines, billsMonthly, debtMinimums: minimums, proposals, pendingMonthly: r2(sum(proposals.map(p => p.amount))),
+  const obligations = { state: OBL.state({ billCount: bills.length, noBills: nb, proposals }), bills: billLines, billsMonthly, debtMinimums: minimums, proposals, pendingMonthly: r2(sum(proposals.map(p => p.monthly ?? p.amount))),
     monthly: minimums == null ? null : r2(billsMonthly + minimums) };
 
   // flexible spending: what left your cash accounts that is not a transfer between your own accounts, a payment toward a
@@ -56,9 +57,17 @@ function build(db, uid, asOf = new Date().toISOString().slice(0, 10)) {
   const flexRows = cashRows.filter(t => t.amount < 0 && !t.debt_id && !NOT_SPENDING.includes(t.category) && !oblRow(t) && !cancelled.has(subKey(t.description)) && months.includes(t.date.slice(0, 7)));
   const flexByMonth = months.map(m => r2(-sum(flexRows.filter(t => t.date.startsWith(m)).map(t => t.amount))));
   const cardCharges = live.filter(t => !isCash(t.account_id) && t.amount < 0 && !/interest|fee/i.test(t.description) && !['Fees & interest', 'Fees'].includes(t.category));
+  // by category (re-engineering Phase 3: the one source for Payday's essentials, budgets and Financial DNA)
+  const avgBy = rows => { const c = {}; for (const t of rows) c[t.category || 'Other'] = (c[t.category || 'Other'] || 0) - t.amount; return Object.fromEntries(Object.entries(c).map(([k, v]) => [k, nM ? r2(v / nM) : 0])); };
+  const flexByCategory = avgBy(flexRows); const essentialSpend = Object.fromEntries(Object.entries(flexByCategory).filter(([k]) => ESSENTIAL_CATS.includes(k)));
+  // purchases on every account (cards included) by category: what Budgets and spending trends show; transfers, debt payments and fees on cards left out
+  const purchases = live.filter(t => t.amount < 0 && !t.debt_id && !['Savings transfer', 'Refund', 'Cash advance', ...FINANCING].includes(t.category));
+  const avgAll = rows => { const c = {}; for (const t of rows) c[t.category || 'Other'] = (c[t.category || 'Other'] || 0) - t.amount; return Object.fromEntries(Object.entries(c).map(([k, v]) => [k, r2(v / Math.max(1, nM))])); };
   const spending = { flexibleMonthly: nM ? r2(sum(flexByMonth) / nM) : null, flexByMonth: Object.fromEntries(months.map((m, i) => [m, flexByMonth[i]])), low: nM ? Math.min(...flexByMonth) : null, high: nM ? Math.max(...flexByMonth) : null,
-    cardChargesMonthly: nM ? r2(-sum(cardCharges.filter(t => months.includes(t.date.slice(0, 7))).map(t => t.amount)) / nM) : null, basis: 'Money that left your cash accounts, other than transfers between your own accounts, debt payments and obligations.' };
+    cardChargesMonthly: nM ? r2(-sum(cardCharges.filter(t => months.includes(t.date.slice(0, 7))).map(t => t.amount)) / nM) : null, basis: 'Money that left your cash accounts, other than transfers between your own accounts, debt payments and obligations.', byCategory: flexByCategory, essentials: essentialSpend, essentialsMonthly: r2(sum(Object.values(essentialSpend))), purchasesByCategory: avgAll(purchases) };
 
+  // essentials: bills, minimums and essential day-to-day spending (groceries, fuel, medical, child care, and metered services not on file as bills)
+  const essentialsMonthly = r2(billsMonthly + (minimums || 0) + spending.essentialsMonthly);
   // transfers between your own accounts
   const pairs = {}; for (const t of all.filter(t => t.pair_id && ['auto', 'yes'].includes(t.xfer))) (pairs[t.pair_id] ||= []).push(t);
   const ownPairs = Object.values(pairs).filter(ps => ps.every(t => isCash(t.account_id)) && ps.length === 2).length;
@@ -78,7 +87,9 @@ function build(db, uid, asOf = new Date().toISOString().slice(0, 10)) {
   for (const m of transfers.mentioned) questions.push({ id: 'mentioned:' + m.key, text: m.note });
   for (const d of debts.filter(d => d.balance == null)) questions.push({ id: 'debt_balance:' + d.id, text: `${d.name}: what is the balance now?` });
   if (!cashKnown.length && acctOut.some(a => AC.CASH_TYPES.includes(a.type || 'checking'))) questions.push({ id: 'cash_balance', text: 'What are your account balances today?' });
-  return { asOf, monthsCovered: months, accounts: acctOut, income, obligations, debts: debtLines, spending, transfers, margin, integrity: { level: integrity.level, issues: integrity.issues.map(i => ({ code: i.code, level: i.level, text: i.text })), suspend: integrity.suspend }, questions,
+  // behaviour on the same evidence (Phase 3, RE-19): overdraft use, short-term borrowing, saving and taking it back out
+  const behaviour = BH.analyse({ txs: all, accounts, statements, payDates: sched.primary ? sched.primary.dates : [] });
+  return { asOf, monthsCovered: months, essentialsMonthly, behaviour, accounts: acctOut, income, obligations, debts: debtLines, spending, transfers, margin, integrity: { level: integrity.level, issues: integrity.issues.map(i => ({ code: i.code, level: i.level, text: i.text })), suspend: integrity.suspend }, questions,
     cash: { known: cashKnown.length ? r2(sum(cashKnown.map(a => a.balance))) : null, asOf: cashKnown.length ? cashKnown.map(a => a.balanceDate).filter(Boolean).sort().slice(-1)[0] || null : null } };
 }
 module.exports = { build, NOT_SPENDING, FINANCING };

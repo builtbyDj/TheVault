@@ -17,7 +17,7 @@ function obligations() {
     <div class="row"><span><b>Left each month</b><div class="mut" style="font-size:12px">${esc(M.basis)}</div></span><b id="picleft">${picLeft(M)}</b></div>
     ${M.held ? `<div class="q">Held until this is answered: ${P.integrity.issues.filter(i => i.level !== 'info').map(i => esc(i.text)).join(' ')}</div>` : ''}</div>`;
   const props = O.proposals.length ? `<div class="card" id="oblreview"><h3>Regular payments your statements show</h3><div class="mut">These repeat every month but are not in your plan yet. Nothing is added until you confirm. Untick anything that is not a regular obligation.</div>
-    ${O.proposals.map(p => { const k = esc(p.key); const o = OBOV[p.key] || {}; const on = o.on !== false; return `<div class="q" style="margin-top:8px"><label style="display:block"><input type="checkbox" style="width:auto" ${on ? 'checked' : ''} onchange="(OBOV['${k}']=OBOV['${k}']||{}).on=this.checked"> <b>${esc(p.name)}</b> ${p.kind === 'loan' ? '<span class="pill">loan payment</span>' : ''}</label>
+    ${O.proposals.map(p => { const k = esc(p.key); const o = OBOV[p.key] || {}; const on = o.on !== false; return `<div class="q" style="margin-top:8px"><label style="display:block"><input type="checkbox" style="width:auto" ${on ? 'checked' : ''} onchange="(OBOV['${k}']=OBOV['${k}']||{}).on=this.checked"> <b>${esc(p.name)}</b> ${p.kind === 'loan' ? '<span class="pill">loan payment</span>' : ''}${p.frequency && p.frequency !== 'monthly' ? ` <span class="pill">${esc({ quarterly: 'every 3 months', semiannual: 'every 6 months', yearly: 'once a year' }[p.frequency] || p.frequency)}</span>` : ''}</label>
       <div class="mut" style="font-size:12px">${esc(p.why)}${p.note ? '. ' + esc(p.note) : ''}</div>
       <div class="g2"><div><label class="mut" for="ob_a_${k}">Amount${p.amountBand === 'varies' ? ' (average)' : ''}</label><input id="ob_a_${k}" type="number" step="0.01" value="${o.amount ?? p.amount}" onchange="(OBOV['${k}']=OBOV['${k}']||{}).amount=this.value"></div>
       <div><label class="mut" for="ob_d_${k}">Due day</label><input id="ob_d_${k}" type="number" min="1" max="31" value="${o.dueDay ?? p.dueDay}" onchange="(OBOV['${k}']=OBOV['${k}']||{}).dueDay=this.value"></div></div></div>`; }).join('')}
@@ -43,3 +43,9 @@ async function obAddMentioned(key) {
 SUB2.push('obligations');
 /* after an upload is filed, the report links to the rebuilt picture */
 { const _rep2 = reUploadReport; reUploadReport = function () { const h = _rep2(); if (!h || !UPR || (!UPR.results && UPR.pending.length)) return h; PIC = null; return h + `<div class="card"><a class="chip" id="topicture" onclick="tab='obligations';PIC=null;render()">See your money picture and confirm what your statements show</a></div>`; }; }
+/* INV-1 (re-engineering Phase 3): documents whose values were read (card terms, paystubs, loans) are reviewed one after another.
+   In the original upload screen each new proposal replaced the last and the per-file messages vanished, so files disappeared. */
+function exNext() { EXQ.shift(); EX = EXQ[0] || null; render(); }
+{ const _exCard = exCard; exCard = function () { const h = _exCard(); if (!h || !EXQ.length) return h; const k = EXQ.indexOf(EX); const head = `<div class="mut" id="exqueue" style="margin:0 0 6px">Document ${k < 0 ? 1 : k + 1} of ${EXQ.length}${EX && EX._file ? ': ' + esc(EX._file) : ''}</div>`;
+  return h.replace('onclick="EX=null;render()"', 'onclick="exNext()"').replace(/(<div class="card"[^>]*>)/, '$1' + head); }; }
+{ const _applyEx = applyEx; applyEx = async function () { const rest = EXQ.slice(EXQ.indexOf(EX) + 1); await _applyEx(); if (!EX && rest.length) { EXQ = rest; EX = rest[0]; tab = 'docs'; render(); } else if (!EX) EXQ = []; }; }

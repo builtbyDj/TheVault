@@ -21,7 +21,26 @@ function flatten(obj, path = '', out = { nums: [], dates: new Set(), records: []
   return out;
 }
 const unitOf = path => /monthly|perMonth|Monthly|\.monthly|month/i.test(path) ? 'month' : /yearly|annual|Year|perYear/i.test(path) ? 'year' : /perPaycheck|paycheck/i.test(path) ? 'paycheck' : null;
-function validate(text, facts, { entities = [] } = {}) {
+// re-engineering Phase 3 (RE-23): typed metrics from the financial picture. A figure is checked for what it is said to be, not
+// only for whether the number exists somewhere: "$3,792.80 left each month" fails when $3,792.80 is the take-home pay.
+const KINDS = [
+  ['margin', /\b(?:left (?:over|each month|every month|after)|surplus|spare|free each month|left a month|you keep)\b/i],
+  ['income', /\b(?:take-?home|income|earn(?:s|ings)?|you(?:'re| are) paid|paycheck|pay of)\b/i],
+  ['minimums', /\bminimum(?:s| payments?)?\b/i],
+  ['bills', /\b(?:bills|obligations|fixed costs|bills and minimums)\b/i],
+  ['spending', /\b(?:spend(?:ing)?|day-to-day)\b/i],
+  ['balance', /\b(?:balance|in (?:your )?(?:checking|wallet|savings|account))\b/i]];
+function typedMetrics(pc) {
+  if (!pc) return null; const M = { margin: [], income: [], minimums: [], bills: [], spending: [], balance: [] }; const push = (k, v, period) => { if (v != null && Number.isFinite(Number(v))) M[k].push({ v: Number(v), period }); };
+  push('income', pc.income && pc.income.monthly, 'month'); push('income', pc.income && pc.income.perPaycheck, 'paycheck'); for (const s of (pc.income && pc.income.streams) || []) { push('income', s.monthly, 'month'); push('income', s.mean, 'paycheck'); }
+  const m = pc.margin || {}; if (!m.held) { push('margin', m.monthly, 'month'); push('margin', m.low, 'month'); push('margin', m.high, 'month'); }
+  const o = pc.obligations || {}; push('bills', o.billsMonthly, 'month'); push('bills', o.monthly, 'month'); for (const b of o.bills || []) push('bills', b.monthly, 'month'); push('minimums', o.debtMinimums, 'month');
+  for (const d of pc.debts || []) { push('minimums', d.minPayment, 'month'); push('balance', d.balance, null); }
+  const sp = pc.spending || {}; push('spending', sp.flexibleMonthly, 'month'); push('spending', sp.low, 'month'); push('spending', sp.high, 'month'); for (const v of Object.values(sp.byCategory || {})) push('spending', v, 'month'); for (const v of Object.values(sp.purchasesByCategory || {})) push('spending', v, 'month'); for (const v of Object.values(sp.flexByMonth || {})) push('spending', v, 'month');
+  for (const a of pc.accounts || []) push('balance', a.balance, null); if (pc.cash) push('balance', pc.cash.known, null);
+  return { M, marginHeld: !!m.held };
+}
+function validate(text, facts, { entities = [], metrics = null } = {}) {
   const t = String(text || ''); const F = flatten(facts); const problems = [];
   const near = (v, tol = 0.011) => F.nums.filter(n => Math.abs(n.v - v) <= tol);
   if (GUARANTEE.test(t)) problems.push({ kind: 'guarantee', detail: (t.match(GUARANTEE) || [''])[0] });
@@ -41,6 +60,13 @@ function validate(text, facts, { entities = [] } = {}) {
       const clause = (() => { const st0 = Math.max(-1, ...cuts.filter(c => c < a.at)), en0 = Math.min(low.length, ...cuts.filter(c => c > a.at)); return norm(low.slice(st0 + 1, en0)); })();
       if (F.records.some(r => r.name.length >= 4 && clause.includes(r.name) && (r.json.includes(String(a.v)) || r.json.includes(a.v.toFixed(2))))) continue;
       for (const e of ownerAt(a.at)) { const recs = F.records.filter(r => r.name.includes(norm(e))); if (recs.length && !recs.some(r => r.json.includes(String(a.v)) || r.json.includes(a.v.toFixed(2)))) problems.push({ kind: 'wrong entity', detail: `${a.raw.trim()} is not ${e}'s figure` }); } }
+    // typed meaning (RE-23): the words nearest a figure say what it is; it must be that figure in the picture
+    const cuts2 = [...low.matchAll(/(?<!\d),(?!\d)|;|:|\(|\)| and | but | while /g)].map(m => m.index); // a comma inside $3,792.80 does not end a clause
+    if (metrics) for (const a of amts) { const st0 = Math.max(-1, ...cuts2.filter(c => c < a.at)), en0 = Math.min(low.length, ...cuts2.filter(c => c > a.at)); const clause = s.slice(st0 + 1, en0);
+      const rel = a.at - st0 - 1; const claimed = KINDS.map(([k, re]) => { const m = clause.match(re); return m ? { k, i: clause.indexOf(m[0]), len: m[0].length } : null; }).filter(Boolean).map(x => ({ ...x, d: x.i > rel ? x.i - (rel + a.raw.length) : rel - (x.i + x.len) })).filter(x => x.d <= 40).sort((x, y) => x.d - y.d)[0]; if (!claimed) continue; // the label must sit next to the figure
+      const same = (metrics.M[claimed.k] || []).some(x => Math.abs(x.v - a.v) <= 0.011);
+      if (claimed.k === 'margin' && metrics.marginHeld) { problems.push({ kind: 'held figure', detail: `${a.raw.trim()} is given as what is left each month, but that figure is held until your records are complete` }); continue; }
+      if (!same) { const other = Object.entries(metrics.M).find(([k, xs]) => k !== claimed.k && xs.some(x => Math.abs(x.v - a.v) <= 0.011)); if (other) problems.push({ kind: 'wrong meaning', detail: `${a.raw.trim()} is your ${other[0]} figure, not your ${claimed.k}` }); } }
     for (const p of pcts) if (!near(p, 0.051).length) problems.push({ kind: 'unverified number', detail: p + '%' });
     for (const { d, at } of dates) { if (![...F.dates].some(x => x === d || x.startsWith(d) || d.startsWith(x))) problems.push({ kind: 'unverified date', detail: d });
       else for (const e of ownerAt(at)) { const recs = F.records.filter(r => r.name.includes(norm(e))); if (recs.length && !recs.some(r => r.json.includes(d))) problems.push({ kind: 'wrong entity', detail: `${d} is not ${e}'s date` }); } }
@@ -105,4 +131,4 @@ function explain(q) { const t = String(q || '').toLowerCase(); const hit = Objec
 const PREF = /\b(?:i prefer|i(?:'d| would) rather|i like|i love|i (?:don't|do not) like|i hate|never suggest|don't suggest|do not suggest|i (?:never|don't ever|do not ever|don't|do not) want|i always want|i want|don't (?:cut|cancel|touch)|never (?:cut|cancel|touch|ask)|important to me|matters to me)\b/;
 function memoryLayerOf(text) { const t = String(text || '').toLowerCase().replace(/[\u2018\u2019]/g, "'"); return /\b(i decided|we decided|my decision)\b/.test(t) ? 'decision' : PREF.test(t) ? 'preference' : /\b(i will|i'll|i promise|i commit|my plan is to|going to)\b/.test(t) ? 'commitment' : /\bdecision\b/.test(t) ? 'decision' : /\b(i have|i owe|my .* is|i earn|i make|i pay)\b/.test(t) ? 'fact' : 'context'; }
 
-module.exports = { validate, resolveRefs, route, explain, SYSTEMS, memoryLayerOf, flatten, GUARANTEE };
+module.exports = { typedMetrics, KINDS, validate, resolveRefs, route, explain, SYSTEMS, memoryLayerOf, flatten, GUARANTEE };

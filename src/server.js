@@ -191,7 +191,8 @@ function createApp(db, opts = {}) {
     const rows = db.prepare('SELECT * FROM paychecks WHERE user_id=?').all(uid); const actualByDate = {}, ovr = {}, conf = {};
     for (const r of rows) { if (r.actual != null) actualByDate[r.pay_date] = r.actual; if (r.overrides) ovr[r.pay_date] = JSON.parse(r.overrides); if (r.confirmed) { const c2 = JSON.parse(r.confirmed); delete c2._applied; conf[r.pay_date] = c2; } }
     const billNames = st.bills.map(b => b.name).join(' ');
-    const catM = st.categoryMonthlyAvg; const ess = [];
+    // re-engineering Phase 3: essentials come from the picture (cash spending by category, with rows that pay a bill already left out)
+    const catM = (st.picture && st.picture.spending && st.picture.spending.essentials) || {}; const ess = [];
     const learned = k => P['learn_' + k]?.value != null ? Number(P['learn_' + k].value) : null;
     for (const [name, cats, skip] of [['Groceries', ['Groceries'], null], ['Gas', ['Gas'], null], ['Insurance', ['Insurance'], /insur|progressive|geico|state ?farm/i], ['Phone/Internet', ['Phone/Internet'], /phone|internet|comcast|xfinity|verizon|t-?mobile|at&t/i], ['Utilities', ['Utilities'], /electric|water|energy|duke|utilit/i]]) {
       if (skip && skip.test(billNames)) continue; const m = learned(name) ?? cats.reduce((a, c) => a + (catM[c] || 0), 0); if (m > 0) ess.push({ name, monthly: E.r2(m) });
@@ -594,7 +595,7 @@ function createApp(db, opts = {}) {
     if (tm) {
       const t = tm[1], id = tm[2], cols = COLS[t];
       const NUM = { debts: ['balance', 'apr', 'min_payment', 'due_day', 'card_limit', 'promo_apr', 'annual_fee', 'closing_day', 'deferred_accrued'], bills: ['amount', 'due_day', 'due_month', 'due_day2'], goals: ['target', 'saved'] }[t] || [];
-      const bad = b => { for (const c of NUM) if (b[c] != null && b[c] !== '' && !Number.isFinite(Number(b[c]))) return `Enter a number for ${c.replace('_', ' ')}.`; if (b.due_day != null && b.due_day !== '' && !(Number(b.due_day) >= 1 && Number(b.due_day) <= 31)) return 'Due day must be 1 to 31.'; if (t === 'bills' && b.frequency != null && !['weekly', 'biweekly', 'semimonthly', 'monthly', 'quarterly', 'yearly', 'once'].includes(b.frequency)) return 'How often: weekly, biweekly, semimonthly, monthly, quarterly, yearly or once.';
+      const bad = b => { for (const c of NUM) if (b[c] != null && b[c] !== '' && !Number.isFinite(Number(b[c]))) return `Enter a number for ${c.replace('_', ' ')}.`; if (b.due_day != null && b.due_day !== '' && !(Number(b.due_day) >= 1 && Number(b.due_day) <= 31)) return 'Due day must be 1 to 31.'; if (t === 'bills' && b.frequency != null && !['weekly', 'biweekly', 'semimonthly', 'monthly', 'quarterly', 'semiannual', 'yearly', 'once'].includes(b.frequency)) return 'How often: weekly, biweekly, semimonthly, monthly, quarterly, yearly or once.';
         if (b.due_date != null && b.due_date !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(String(b.due_date))) return 'Enter the date as YYYY-MM-DD.';
         if (t === 'bills' && ['weekly', 'biweekly', 'once'].includes(b.frequency) && !b.due_date) return b.frequency === 'once' ? 'A one-time bill needs its due date.' : 'Enter the next date it is due, so I can find every one after it.';
         if (t === 'bills' && b.frequency === 'semimonthly' && !(Number(b.due_day2) >= 1)) return 'Twice a month: enter both due days.'; if (b.due_month != null && b.due_month !== '' && !(Number(b.due_month) >= 1 && Number(b.due_month) <= 12)) return 'Month must be 1 to 12.';
@@ -746,7 +747,7 @@ function createApp(db, opts = {}) {
       for (const it of (b.confirm || [])) { const pr = byKey[it.key]; if (!pr) continue; const amt = it.amount != null ? Number(it.amount) : pr.amount; const dd = it.dueDay != null ? Number(it.dueDay) : pr.dueDay; const nm = String(it.name || pr.name).trim().slice(0, 60) || pr.name;
         if (!(amt > 0) || !(dd >= 1 && dd <= 31)) return json(res, 400, { error: `Check the amount and due day for ${pr.name}.` });
         if ((it.kind || pr.kind) === 'loan') { const r0 = db.prepare("INSERT INTO debts(user_id,name,balance,apr,min_payment,due_day,prov_balance,prov_apr,paid_from_account_id) VALUES(?,?,NULL,NULL,?,?,'missing','missing',?)").run(uid, nm, amt, dd, pr.paidFrom); done.push({ key: pr.key, debtId: Number(r0.lastInsertRowid) }); }
-        else { const r0 = db.prepare("INSERT INTO bills(user_id,name,amount,due_day,prov,frequency,paid_from_account_id) VALUES(?,?,?,?,'verified','monthly',?)").run(uid, nm, amt, dd, pr.paidFrom); done.push({ key: pr.key, billId: Number(r0.lastInsertRowid) }); }
+        else { const r0 = db.prepare("INSERT INTO bills(user_id,name,amount,due_day,prov,frequency,due_month,paid_from_account_id) VALUES(?,?,?,?,'verified',?,?,?)").run(uid, nm, amt, dd, pr.frequency || 'monthly', pr.dueMonth || null, pr.paidFrom); done.push({ key: pr.key, billId: Number(r0.lastInsertRowid) }); }
         D.audit(db, uid, 'obligation_confirmed', `${pr.key} ${amt}`); }
       const dis = new Set(String((db.prepare("SELECT value FROM profile WHERE user_id=? AND key='obligations_dismissed'").get(uid) || {}).value || '').split('|').filter(Boolean)); for (const k of (b.dismiss || [])) if (byKey[k]) { dis.add(k); D.audit(db, uid, 'obligation_dismissed', k); }
       if ((b.dismiss || []).length) setProfile(uid, 'obligations_dismissed', [...dis].join('|'), 'verified', 'you said these are not regular obligations');

@@ -48,10 +48,10 @@ function compute(db, uid, asOf = new Date().toISOString().slice(0, 10)) {
   const incomeMonthly = pic.income.monthly;
   const incomeProv = statedIncome != null ? prof.monthly_income.provenance : incomeMonthly != null ? 'estimated' : 'missing';
   const mc = {}; txs.forEach(t => { const k = t.date.slice(0, 7); mc[k] = (mc[k] || 0) + 1; });
-  const months = Object.keys(mc).filter(k => mc[k] >= 10).sort(); // stray carry-over days don't count as a month
+  const months = pic.monthsCovered; // the picture's months (stray carry-over days do not count as a month)
   const monthsN = Math.max(1, months.length);
   // card/loan payments linked to a debt are not spending
-  const cats = E.categoryTotals(txs.filter(t => !t.debt_id)); const catAvg = Object.fromEntries(Object.entries(cats).map(([k, v]) => [k, E.r2(v / monthsN)]));
+  const catAvg = pic.spending.purchasesByCategory; // re-engineering Phase 3: categories come from the picture (one definition of the months and of what counts)
   // payments toward cards and loans (with or without a known debt) are financing: cash leaves, but it is not spending
   const financingMonthlyAvg = Object.fromEntries(Object.entries(E.financingTotals(txs)).map(([k, v]) => [k, E.r2(v / monthsN)]));
   const debtMin = E.r2(debts.reduce((s, d) => s + (d.min_payment || 0), 0));
@@ -61,7 +61,7 @@ function compute(db, uid, asOf = new Date().toISOString().slice(0, 10)) {
   for (const b of bills) b.cancelled = cancelled.has(subKey(b.name)) || subs.items.some(s => s.decision === 'cancel' && s.billId === b.id);
   const billsActive = bills.filter(b => !b.cancelled);
   // a yearly bill is 1/12 of its amount per month, a weekly bill 52/12 of it, and so on
-  const PER_YEAR = { weekly: 52, biweekly: 26, semimonthly: 24, monthly: 12, quarterly: 4, yearly: 1, once: 0 }; const monthlyOf = b => b.amount * (PER_YEAR[b.frequency || 'monthly'] ?? 12) / 12;
+  const PER_YEAR = { weekly: 52, biweekly: 26, semimonthly: 24, monthly: 12, quarterly: 4, semiannual: 2, yearly: 1, once: 0 }; const monthlyOf = b => b.amount * (PER_YEAR[b.frequency || 'monthly'] ?? 12) / 12;
   const billTotal = E.r2(billsActive.reduce((s, b) => s + monthlyOf(b), 0));
   // A bill you entered is already counted once as a fixed cost. Payments that match it (same name word, or the same
   // amount within 2%) are left out of "flexible" spending so rent paid from checking is not counted twice.
@@ -90,7 +90,7 @@ function compute(db, uid, asOf = new Date().toISOString().slice(0, 10)) {
   const pools = {}; for (const g of goals) { const k = g.account_id ? 'acct:' + g.account_id : 'self'; (pools[k] ||= { key: k, accountId: g.account_id || null, goals: [], inBuckets: 0 }); pools[k].goals.push(g.id); pools[k].inBuckets = E.r2(pools[k].inBuckets + (g.saved || 0)); }
   for (const p of Object.values(pools)) { const a = p.accountId ? savAccts.find(x => x.id === p.accountId) : null; p.available = p.accountId ? (a ? a.balance : 0) : (saved ?? 0); p.over = p.inBuckets > p.available + 0.005 ? E.r2(p.inBuckets - p.available) : 0; p.name = p.accountId ? (a ? a.name : 'linked account') : 'the savings you told me about'; }
   const bucketsTotal = E.r2(goals.reduce((s, g) => s + (g.saved || 0), 0)); const bucketsOver = E.r2(Object.values(pools).reduce((s, p) => s + p.over, 0)); const bucketPools = Object.values(pools);
-  const essentials = E.r2(billTotal + debtMin + (catAvg.Groceries || 0) + (catAvg.Gas || 0) + (catAvg.Insurance || 0));
+  const essentials = pic.essentialsMonthly; // re-engineering Phase 3: one definition of essentials (bills, minimums, essential day-to-day spending)
   const ef = saved != null ? E.emergencyFund({ saved, monthlyEssentials: essentials || 1 }) : null;
   const cards = debts.filter(d => d.card_limit != null);
   const util = cards.length ? E.utilization(cards.map(d => ({ name: d.name, balance: d.balance, limit: d.card_limit }))) : null;
@@ -130,6 +130,6 @@ function compute(db, uid, asOf = new Date().toISOString().slice(0, 10)) {
   ];
   const confirmedMonthly = E.r2(Object.values(catAvg).reduce((s, v) => s + v, 0)); const unresolvedMonthly = E.r2(unresolved.out / monthsN);
   const spendingBounds = { confirmedMonthly, unresolvedMonthly, upperMonthly: E.r2(confirmedMonthly + unresolvedMonthly), note: unresolved.count ? 'Confirmed spending, and the most it could be if every unanswered item turns out to be spending.' : null };
-  return { picture: { asOf: pic.asOf, monthsCovered: pic.monthsCovered, income: { monthly: pic.income.monthly, source: pic.income.source, basis: pic.income.basis, frequency: pic.income.frequency, nextPayday: pic.income.nextPayday, perPaycheck: pic.income.perPaycheck, payDays: pic.income.payDays, weekday: pic.income.weekday, calendarAvg: pic.income.calendarAvg, mismatch: pic.income.mismatch }, obligations: { state: pic.obligations.state, proposals: pic.obligations.proposals.length, monthly: pic.obligations.monthly }, spending: { flexibleMonthly: pic.spending.flexibleMonthly, low: pic.spending.low, high: pic.spending.high }, margin: pic.margin, questions: pic.questions.length }, flowHeld: marginsHeld || null, financingMonthlyAvg, asOf, savingsVerified, bucketPools, netWorth, cashOnHand, cashSource, spendingBounds, unresolved, bucketsTotal, bucketsOver, onboarding, profile: prof, completeness, income: { ...income, monthly: incomeMonthly, provenance: incomeProv }, monthsOfData: months, subscriptions: subs, transactionCount: txs.length + unresolved.count, categoryMonthlyAvg: catAvg, flow, observed, flexAvg, essentials, debts, bills, goals, payoff, debtsNeedApr, emergency: ef, roadmap, week, recurring, util, opportunities: opps, missingPrompts };
+  return { picture: { asOf: pic.asOf, monthsCovered: pic.monthsCovered, behaviour: pic.behaviour, income: { monthly: pic.income.monthly, source: pic.income.source, basis: pic.income.basis, frequency: pic.income.frequency, nextPayday: pic.income.nextPayday, perPaycheck: pic.income.perPaycheck, payDays: pic.income.payDays, weekday: pic.income.weekday, streams: pic.income.streams, calendarAvg: pic.income.calendarAvg, mismatch: pic.income.mismatch }, obligations: { state: pic.obligations.state, proposals: pic.obligations.proposals.length, monthly: pic.obligations.monthly, billsMonthly: pic.obligations.billsMonthly, debtMinimums: pic.obligations.debtMinimums, bills: pic.obligations.bills }, debts: pic.debts, accounts: pic.accounts, cash: pic.cash, spending: { flexibleMonthly: pic.spending.flexibleMonthly, low: pic.spending.low, high: pic.spending.high, essentials: pic.spending.essentials, essentialsMonthly: pic.spending.essentialsMonthly, byCategory: pic.spending.byCategory, flexByMonth: pic.spending.flexByMonth }, essentialsMonthly: pic.essentialsMonthly, margin: pic.margin, questions: pic.questions.length }, flowHeld: marginsHeld || null, financingMonthlyAvg, asOf, savingsVerified, bucketPools, netWorth, cashOnHand, cashSource, spendingBounds, unresolved, bucketsTotal, bucketsOver, onboarding, profile: prof, completeness, income: { ...income, monthly: incomeMonthly, provenance: incomeProv }, monthsOfData: months, subscriptions: subs, transactionCount: txs.length + unresolved.count, categoryMonthlyAvg: catAvg, flow, observed, flexAvg, essentials, debts, bills, goals, payoff, debtsNeedApr, emergency: ef, roadmap, week, recurring, util, opportunities: opps, missingPrompts };
 }
 module.exports = { compute, REQUIRED, subKey, subscriptions };

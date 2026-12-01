@@ -81,7 +81,7 @@ test('P2-04 regular payments are proposed from every cash account with their row
   assert.equal(by['Rent - Maple Court'].amount, HAND.obligations.rent, 'rent from the wallet, once - not the $1,200 top-up from checking');
   assert.equal(db.prepare('SELECT type FROM accounts WHERE id=?').get(by['Rent - Maple Court'].paidFrom).type, 'wallet'); assert.equal(by['Rent - Maple Court'].rows.length, 3);
   assert.equal(by['Auto Finance Payment'].kind, 'loan'); assert.equal(by['Power and Light'].amountBand, 'varies'); assert.equal(by['Power and Light'].amount, HAND.obligations.power);
-  for (const nm of ['Fresh Market', 'Burger Spot', 'Fuel Stop', 'Corner Deli', 'Zelle to Jordan Sample', 'Streaming Plus']) assert.ok(!by[nm], nm + ' is spending, not an obligation');
+  for (const nm of ['Fresh Market Grocery', 'Burger Spot', 'Fuel Stop', 'Corner Deli', 'Zelle to Jordan Sample', 'Streaming Plus']) assert.ok(!by[nm], nm + ' is spending, not an obligation');
   assert.equal(db.prepare('SELECT count(*) n FROM bills WHERE user_id=?').get(Pp.uid).n, 0, 'nothing added before confirmation');
   const ig = (await Pp.c('/api/integrity')).j; assert.ok(ig.issues.some(i => i.code === 'OBLIGATIONS_INCOMPLETE')); assert.ok(ig.suspend.margins && ig.suspend.freeToSpend);
   // confirm four, dismiss one: four on file, the dismissed one never comes back

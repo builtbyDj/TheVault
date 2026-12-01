@@ -23,20 +23,26 @@ const PROFILES = {
 //        hasShortage, quizOverall, facts: {key: value}, goals: n, budgets: n }
 function profiles(ctx) {
   const a = k => (ctx.a[k] && ctx.a[k].status === 'ok' ? ctx.a[k].value : null); const f = k => ctx.facts[k]; const out = [];
-  const add = (key, evidence, basis) => out.push({ key, ...PROFILES[key], evidence, basis, status: 'needs your confirmation' });
+  // re-engineering Phase 3 (INV-9): a profile from records needs at least 2 months of statements; one data point never assigns a profile
+  const enough = ctx.monthsCovered == null || ctx.monthsCovered >= 2; const held = [];
+  const add = (key, evidence, basis) => basis === 'records' && !enough ? held.push(key) : out.push({ key, ...PROFILES[key], evidence, basis, status: 'needs your confirmation' });
+  const B = k => (ctx.pictureBehaviour || []).find(x => x.key === k) || null; const bor = B('borrowing'), od = B('overdraft');
   const pay = a('payday'), freq = a('frequency');
   if (pay && pay.shareFirst3Days >= 50 && freq && freq.perWeek >= 10) add('impulsive', [`${pay.shareFirst3Days}% of each pay period's spending happens in the first 3 days`, `about ${freq.perWeek} purchases a week`], 'records');
   if (ctx.incomeMonthly > 0 && ctx.necessitiesMonthly >= ctx.incomeMonthly * 0.85) add('survivor', [`necessities ${money(ctx.necessitiesMonthly)} take ${Math.round((ctx.necessitiesMonthly / ctx.incomeMonthly) * 100)}% of take-home ${money(ctx.incomeMonthly)}`], 'records');
   const cyc = a('cycling'), dep = a('dependency'); const dhits = Array.isArray(dep) ? dep.filter(d => ['payday loans', 'cash-advance apps', 'buy now, pay later', 'overdraft fees'].includes(d.kind)) : [];
-  if ((cyc && cyc.cardsCycling > 0) || dhits.length) add('cycler', [...(cyc && cyc.cardsCycling ? [`${cyc.cardsCycling} card(s) paid down then up again`] : []), ...dhits.map(d => `${d.kind}: ${d.count} time(s)`)], 'records');
+  // Breaking the Debt Cycle needs a REPEATING pattern (INV-9): advances repaid and taken again in 2+ months, or a card paid down and run up again together with other borrowing, or short-term credit used 3+ times or of 2+ kinds
+  { const ev = []; if (bor && bor.pattern === 'repeating') ev.push(bor.text); if (cyc && cyc.cardsCycling > 0 && (bor && bor.status === 'seen' || dhits.length)) ev.push(`${cyc.cardsCycling} card(s) paid down then up again`); if (dhits.length >= 2 || dhits.some(d => d.count >= 3)) ev.push(...dhits.map(d => `${d.kind}: ${d.count} time(s)`));
+    if (ev.length) add('cycler', ev, 'records'); }
   const life = a('lifestyle'); if (life && life.incomeChangePct > 5 && life.spendingChangePct >= life.incomeChangePct) add('expander', [`income up ${life.incomeChangePct}%, spending up ${life.spendingChangePct}%`], 'records');
   if (/^y|yes|often|sometimes/i.test(String(f('avoid_reviewing') || ''))) add('avoider', ['you said you tend to avoid looking at bills or balances'], 'you said');
   const amb = ['career_goal', 'business_plan', 'desired_lifestyle', 'top_goals', 'vehicle_plan', 'housing_plan'].filter(k => f(k)); if (amb.length >= 2 && !(ctx.goals > 0)) add('builder', [`${amb.length} ambitions shared (${amb.join(', ').replace(/_/g, ' ')}) and no funded goals yet`], 'you said');
   if (/^low/i.test(String(f('risk_tolerance') || '')) || (ctx.emergencyMonths >= 3 && a('savings') && a('savings').monthsWithDeposit >= 3)) add('security', [/^low/i.test(String(f('risk_tolerance') || '')) ? 'you described your risk tolerance as low' : `${ctx.emergencyMonths} months of essentials saved and saving every month`], /^low/i.test(String(f('risk_tolerance') || '')) ? 'you said' : 'records');
   const sav = a('savings'); if (sav && sav.months >= 3 && sav.monthsWithDeposit / sav.months >= 0.66 && ctx.budgets > 0 && !ctx.hasShortage) add('planner', [`saved in ${sav.monthsWithDeposit} of ${sav.months} months`, 'budgets set', 'no shortage ahead'], 'records');
   if ((ctx.quizOverall != null && ctx.quizOverall < 50) || /^new/i.test(String(f('experience') || ''))) add('beginner', [ctx.quizOverall != null && ctx.quizOverall < 50 ? `knowledge check ${Math.round(ctx.quizOverall)}%` : 'you said you are new to financial products'], ctx.quizOverall != null && ctx.quizOverall < 50 ? 'knowledge check' : 'you said');
+  if (od && od.pattern === 'repeating' && od.value.endedByPaycheck >= 2 && !(ctx.incomeMonthly > 0 && ctx.incomeMonthly >= ctx.necessitiesMonthly + ctx.debtMinimums && ctx.hasShortage)) add('cashflow', [od.text, 'each time the next paycheck brought it back'], 'records');
   if (ctx.incomeMonthly > 0 && ctx.incomeMonthly >= ctx.necessitiesMonthly + ctx.debtMinimums && ctx.hasShortage) add('cashflow', [`take-home ${money(ctx.incomeMonthly)} covers ${money(ctx.necessitiesMonthly + ctx.debtMinimums)} of needs and minimums over a month, but money runs short before a payday`], 'records');
-  return out;
+  out.held = held; return out;
 }
 
 // MRI dimensions: formula, inputs, unknown when data is insufficient
@@ -71,7 +77,13 @@ function rootCause(c) {
   const inc = c.incomeMonthly || 0, need = c.necessitiesMonthly || 0, mins = c.debtMinimums || 0, disc = c.discretionaryMonthly || 0;
   if (inc > 0 && need > inc) add('structural', 'Structural shortage: necessities cost more than take-home pay', 5, 5, 2, [`necessities ${money(need)} vs take-home ${money(inc)} (short ${money(need - inc)} a month)`], 'Income growth or restructuring costs (housing, transport, debt terms) - a budget template cannot fix this.', 'recovery');
   else if (inc > 0 && need + mins > inc) add('income', 'Income does not cover necessities plus minimum payments', 5, 4, 2, [`${money(need + mins)} of needs and minimums vs ${money(inc)} take-home`], 'Income gap planning, hardship plans with lenders, recovery steps.', 'recovery');
-  if (inc > 0 && need + mins <= inc && disc > 0 && (c.monthlyNet ?? 0) < 0) add('spending', 'Spending beyond what is left after necessities', 4, 4, 4, [`after necessities and minimums ${money(inc - need - mins)} is left; flexible spending is ${money(disc)}`], 'Behaviour-first changes: spending plan, cooling-off list, intentional allowance.', 'afford');
+  const B = k => (c.pictureBehaviour || []).find(x => x.key === k) || null; const bor = B('borrowing'), od = B('overdraft'), sv = B('savings');
+  // re-engineering Phase 3: the margin comes from the financial picture, not from a raw net of every row
+  const net = c.pictureMargin != null ? c.pictureMargin : (c.monthlyNet ?? 0);
+  if (bor && bor.pattern === 'repeating') add('borrowing', 'Each paycheck starts by paying back the last advance', 4, 3, 3, [bor.text], 'Stop the cycle in steps: a small buffer built over a few paychecks so the next advance is not needed; never a new loan to repay the old one.', 'payday');
+  if (od && od.pattern === 'repeating') add('overdraft', 'The balance dips below zero before payday', 4, 3, 4, [od.text], 'Move bill due dates or reserve them across paychecks so the low point stays above zero; a small buffer first.', 'forecast');
+  if (sv && sv.pattern === 'round trips') add('roundtrips', 'Savings go in and come back out', 2, 2, 4, [sv.text], 'Save an amount that can stay - smaller and steady beats larger and returned.', 'payday');
+  if (inc > 0 && need + mins <= inc && disc > 0 && net < 0) add('spending', 'Spending beyond what is left after necessities', 4, 4, 4, [`after necessities and minimums ${money(inc - need - mins)} is left; flexible spending is ${money(disc)}`], 'Behaviour-first changes: spending plan, cooling-off list, intentional allowance.', 'afford');
   if (inc > 0 && need + mins <= inc && c.hasShortage) add('timing', 'Timing: bills land before the paycheck that covers them', 4, 3, 5, ['money runs short inside a pay period although the month adds up'], 'Dated forecast, moving due dates, reserving bills across paychecks.', 'forecast');
   if (inc > 0 && mins > inc * 0.2) add('debt', 'Debt payments take a large share of income', 3, 4, 3, [`minimums ${money(mins)} = ${Math.round((mins / inc) * 100)}% of take-home`], 'Debt strategy, hardship or refinance comparison (no new borrowing).', 'debt');
   if (c.emergencyMonths != null && c.emergencyMonths < 0.5) add('emergency', 'No cushion for surprises', 3, 3, 4, [`about ${c.emergencyMonths} months of essentials saved`], 'Starter emergency fund, a little each paycheck.', 'payday');

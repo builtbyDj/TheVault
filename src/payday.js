@@ -11,8 +11,8 @@ const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 // How many times a year a bill comes due. Weekly, every-2-weeks, twice-a-month and monthly bills are planned on their real due
 // dates. Quarterly, yearly and one-time bills are saved up from every paycheck (a sinking fund, kind 'sinking') and then paid
 // from that fund when due - the due payment itself is listed separately and never taken from the paycheck a second time.
-const PER_YEAR = { weekly: 52, biweekly: 26, semimonthly: 24, monthly: 12, quarterly: 4, yearly: 1, once: 0 };
-const DATED = ['weekly', 'biweekly', 'semimonthly', 'monthly'], SINKING = ['quarterly', 'yearly', 'once'];
+const PER_YEAR = { weekly: 52, biweekly: 26, semimonthly: 24, monthly: 12, quarterly: 4, semiannual: 2, yearly: 1, once: 0 };
+const DATED = ['weekly', 'biweekly', 'semimonthly', 'monthly'], SINKING = ['quarterly', 'semiannual', 'yearly', 'once'];
 const monthlyOf = b => b.amount * (PER_YEAR[b.frequency || 'monthly'] ?? 12) / 12;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -41,7 +41,7 @@ function occurrences(items, from, to) { // items: {name, amount, dueDay, dueDay2
 // next due date (on/after `from`) of a quarterly / yearly / one-time bill
 function nextDue(b, from) {
   if (b.frequency === 'once') return b.dueDate && b.dueDate >= from ? b.dueDate : null;
-  if (!b.dueMonth) return null; const step = b.frequency === 'quarterly' ? 3 : 12; let y = Number(from.slice(0, 4)) - 1, mo = b.dueMonth - 1;
+  if (!b.dueMonth) return null; const step = b.frequency === 'quarterly' ? 3 : b.frequency === 'semiannual' ? 6 : 12; let y = Number(from.slice(0, 4)) - 1, mo = b.dueMonth - 1;
   for (let k = 0; k < 40; k++) { const ds = clampDay(y, mo, b.dueDay || 1); if (ds >= from) return ds; mo += step; while (mo > 11) { mo -= 12; y++; } }
   return null;
 }

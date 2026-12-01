@@ -72,9 +72,11 @@ const CONSUMPTION_SKIP = ['Income', 'Other deposit', 'Loan proceeds', 'Investmen
 const merchantKey = d => String(d || '').toLowerCase().replace(/[#*]\S*|\d{3,}|\b(pos|debit|purchase|card|ach|online|payment|pmt|www|com|inc|llc)\b/g, ' ').replace(/[^a-z& ]/g, ' ').trim().split(/\s+/).slice(0, 2).join(' ');
 const CONVENIENCE = /doordash|uber ?eats|grubhub|postmates|instacart|seamless|caviar|7-?eleven|wawa|sheetz|circle k|quiktrip|starbucks|dunkin|mcdonald|taco bell|chick-?fil|wendy|burger king|chipotle|domino|pizza hut/i;
 const SHORT_TERM = [[/overdraft|nsf|insufficient funds|od fee/i, 'overdraft fees'], [/cash advance/i, 'cash advances'], [/advance america|check ?n ?go|ace cash|speedy cash|payday loan/i, 'payday loans'], [/dave\b|earnin|brigit|moneylion|cleo|klover|floatme/i, 'cash-advance apps'], [/afterpay|klarna|affirm|sezzle|zip ?pay|quadpay/i, 'buy now, pay later']];
-function analyses({ today, txs, accounts, statements, bills, debts, incomeMonthly, cashOnHand, essentialsMonthly }) {
+function analyses({ today, txs, accounts, statements, bills, debts, incomeMonthly, cashOnHand, essentialsMonthly, monthsCovered = null }) {
   const acctType = id => (accounts.find(a => a.id === id) || {}).type || 'checking';
-  const cash = txs.filter(t => require('./accounts').CASH_TYPES.includes(acctType(t.account_id)));
+  // re-engineering Phase 3: the picture's months (full months of statements) when given, so every analysis covers the same period as the picture
+  const inMonths = t => !monthsCovered || !monthsCovered.length || monthsCovered.includes(t.date.slice(0, 7));
+  const cash = txs.filter(t => require('./accounts').CASH_TYPES.includes(acctType(t.account_id)) && inMonths(t));
   const own = t => ['auto', 'yes', 'mark'].includes(t.xfer);
   const spend = cash.filter(t => t.amount < 0 && !own(t) && t.xfer !== 'maybe' && !t.debt_id && !CONSUMPTION_SKIP.includes(t.category));
   const income = cash.filter(t => t.amount > 0 && t.category === 'Income');
@@ -86,9 +88,9 @@ function analyses({ today, txs, accounts, statements, bills, debts, incomeMonthl
   const A = []; const add = (key, label, ok, need, value, text, evidence) => A.push(ok ? { key, label, status: 'ok', value, text, evidence } : { key, label, status: 'not_enough_history', need, text: `Not enough history yet (needs ${need}).` });
   const payDates = [...new Set(income.map(t => t.date))].sort();
   // 1 income
-  { const inc = byMonth(income, t => t.amount); const avg = nM ? r2(Object.values(inc).reduce((a, b) => a + b, 0) / nM) : 0; const gaps = payDates.slice(1).map((d, i) => dDiff(payDates[i], d)); const g = gaps.length ? gaps.sort((a, b) => a - b)[Math.floor(gaps.length / 2)] : null;
+  { const inc = byMonth(income, t => t.amount); const calAvg = nM ? r2(Object.values(inc).reduce((a, b) => a + b, 0) / nM) : 0; const avg = incomeMonthly > 0 ? r2(incomeMonthly) : calAvg; /* re-engineering Phase 3: the picture's income (pay schedule first) */ const gaps = payDates.slice(1).map((d, i) => dDiff(payDates[i], d)); const g = gaps.length ? gaps.sort((a, b) => a - b)[Math.floor(gaps.length / 2)] : null;
     const freq = g == null ? null : g <= 8 ? 'weekly' : g <= 16 ? (g >= 13 ? 'every 2 weeks' : 'twice a month') : g <= 35 ? 'monthly' : 'irregular'; const stab = nM >= 3 ? cv(Object.values(inc)) : null;
-    add('income', 'Income', nM >= 1 && income.length > 0, '1 month with a paycheck', { monthlyAverage: avg, frequency: freq, variationPct: stab }, `Deposits labelled income average ${money(avg)} a month${freq ? `, usually ${freq}` : ''}.${stab != null ? ` Month-to-month they vary about ${stab}%${stab <= 10 ? ' (stable)' : stab <= 25 ? ' (somewhat variable)' : ' (variable)'}.` : ' Stability needs 3 months.'}`, `${income.length} income deposits over ${nM} month(s)`); }
+    add('income', 'Income', nM >= 1 && income.length > 0, '1 month with a paycheck', { monthlyAverage: avg, frequency: freq, variationPct: stab }, `Take-home about ${money(avg)} a month${freq ? `, usually ${freq}` : ''}.${stab != null ? ` Month-to-month they vary about ${stab}%${stab <= 10 ? ' (stable)' : stab <= 25 ? ' (somewhat variable)' : ' (variable)'}.` : ' Stability needs 3 months.'}`, `${income.length} income deposits over ${nM} month(s)`); }
   // 2 spending frequency
   add('frequency', 'Spending frequency', spanDays >= 21, 'about 3 weeks of transactions', { perWeek: r2(spend.length / weeks) }, `About ${spend.length / weeks < 3 ? (Math.round((spend.length / weeks) * 10) / 10) : Math.round(spend.length / weeks)} purchases a week.`, `${spend.length} purchases over ${spanDays} days`);
   // 3 merchants
@@ -128,7 +130,7 @@ function analyses({ today, txs, accounts, statements, bills, debts, incomeMonthl
   // 13 volatility
   { const sm = byMonth(spend); const v = nM >= 3 ? cv(Object.values(sm)) : null; add('volatility', 'How much spending changes month to month', nM >= 3, '3 months', { variationPct: v, byMonth: sm }, `Spending varies about ${v}% from month to month.`, `${nM} months`); }
   // 14 fixed-cost burden
-  { const fixed = r2(bills.reduce((s, b) => s + (b.frequency === 'yearly' ? b.amount / 12 : b.frequency === 'quarterly' ? b.amount / 3 : b.frequency === 'weekly' ? b.amount * 52 / 12 : b.frequency === 'biweekly' ? b.amount * 26 / 12 : b.frequency === 'semimonthly' ? b.amount * 2 : b.frequency === 'once' ? 0 : b.amount), 0) + debts.reduce((s, d) => s + (d.min_payment || 0), 0));
+  { const fixed = r2(bills.reduce((s, b) => s + (b.frequency === 'yearly' ? b.amount / 12 : b.frequency === 'semiannual' ? b.amount / 6 : b.frequency === 'quarterly' ? b.amount / 3 : b.frequency === 'weekly' ? b.amount * 52 / 12 : b.frequency === 'biweekly' ? b.amount * 26 / 12 : b.frequency === 'semimonthly' ? b.amount * 2 : b.frequency === 'once' ? 0 : b.amount), 0) + debts.reduce((s, d) => s + (d.min_payment || 0), 0));
     add('fixed', 'Share of income already committed', incomeMonthly > 0 && bills.length > 0, 'your take-home income and bills', { fixedMonthly: fixed, pct: incomeMonthly ? Math.round((fixed / incomeMonthly) * 100) : null }, `Bills and minimum payments take ${Math.round((fixed / incomeMonthly) * 100)}% of take-home pay (${money(fixed)} of ${money(incomeMonthly)} a month).`, `${bills.length} bills, ${debts.length} debts`); }
   // 15 resilience
   { const months0 = essentialsMonthly > 0 && cashOnHand != null ? r2(Math.max(0, cashOnHand) / essentialsMonthly) : null;
