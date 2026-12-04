@@ -1,0 +1,198 @@
+{
+  "build": "single-file",
+  "errors": [],
+  "external": [],
+  "checks": {
+    "filed": [
+      [
+        "filed",
+        true
+      ],
+      [
+        "filed",
+        true
+      ],
+      [
+        "filed",
+        true
+      ],
+      [
+        "filed",
+        true
+      ],
+      [
+        "filed",
+        true
+      ],
+      [
+        "filed",
+        true
+      ],
+      [
+        "filed",
+        true
+      ],
+      [
+        "filed",
+        true
+      ],
+      [
+        "filed",
+        true
+      ]
+    ],
+    "before": {
+      "left": "held",
+      "proposals": [
+        [
+          "Rent - Maple Court",
+          "bill",
+          1180
+        ],
+        [
+          "Auto Finance Payment",
+          "loan",
+          410.6
+        ],
+        [
+          "Harbor Mutual Insurance",
+          "bill",
+          128
+        ],
+        [
+          "Power and Light",
+          "bill",
+          95.53
+        ],
+        [
+          "Phone Co",
+          "bill",
+          82.1
+        ]
+      ],
+      "mentioned": [
+        "savings:4410"
+      ],
+      "held": [
+        "OBLIGATIONS_INCOMPLETE"
+      ]
+    },
+    "after": {
+      "left": "$1,222.37 to $1,345.27",
+      "income": 3792.8,
+      "next": "2026-12-11",
+      "weekday": "Friday",
+      "billsMonthly": 1485.63,
+      "minimums": 500.6,
+      "flex": 502.93,
+      "flexByMonth": {
+        "2026-09": 461.3,
+        "2026-10": 584.2,
+        "2026-11": 463.3
+      },
+      "margin": {
+        "monthly": 1303.64,
+        "low": 1222.37,
+        "high": 1345.27,
+        "flexibleUnknown": false,
+        "held": null,
+        "basis": "income - bills - loan and card minimums - flexible spending (range: your highest and lowest month)",
+        "missing": []
+      },
+      "months": [
+        "2026-09",
+        "2026-10",
+        "2026-11"
+      ],
+      "accounts": [
+        [
+          "Main account",
+          "checking"
+        ],
+        [
+          "Lumen Credit card ending 3391",
+          "credit card"
+        ],
+        [
+          "Northwind Bank card",
+          "credit card"
+        ],
+        [
+          "Pocketpay wallet",
+          "wallet"
+        ],
+        [
+          "Savings ending 4410",
+          "savings"
+        ]
+      ]
+    },
+    "matchesHand": {
+      "income": true,
+      "bills": true,
+      "minimums": true,
+      "flex": true,
+      "margin": true,
+      "months": true,
+      "friday": true,
+      "flow": true
+    },
+    "payday": {
+      "payFrom": [
+        "pay_schedule",
+        "paycheck_amount",
+        "next_payday"
+      ],
+      "first": [
+        "2026-12-11",
+        1750.52,
+        "ok"
+      ]
+    },
+    "mri": {
+      "same": true,
+      "dna": [
+        [
+          "income",
+          60
+        ],
+        [
+          "cashflow",
+          80
+        ],
+        [
+          "debt",
+          5
+        ],
+        [
+          "emergency",
+          0
+        ],
+        [
+          "spending",
+          94
+        ],
+        [
+          "savings",
+          0
+        ],
+        [
+          "knowledge",
+          null
+        ],
+        [
+          "goals",
+          null
+        ]
+      ],
+      "months": 3,
+      "overall": [
+        40,
+        40
+      ]
+    },
+    "state": {
+      "flowRemaining": 1303.64
+    }
+  }
+}

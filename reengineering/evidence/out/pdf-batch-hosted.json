@@ -1,0 +1,777 @@
+{
+  "build": "hosted",
+  "errors": [],
+  "external": [],
+  "steps": {
+    "afterReload": {
+      "storedWhenReloaded": 5,
+      "total": 5,
+      "missing": [
+        [
+          "card-monthname.pdf",
+          "never arrived"
+        ],
+        [
+          "cu-savings.pdf",
+          "never arrived"
+        ],
+        [
+          "paystub.pdf",
+          "never arrived"
+        ],
+        [
+          "letter.pdf",
+          "never arrived"
+        ],
+        [
+          "scanned.pdf",
+          "never arrived"
+        ]
+      ],
+      "docs": [
+        [
+          "bank-ledger.pdf",
+          "filed",
+          "Filed",
+          null
+        ],
+        [
+          "bank-sections.pdf",
+          "needs your confirmation",
+          "Reconciled",
+          "Confirmed"
+        ],
+        [
+          "wallet-a.pdf",
+          "needs your confirmation",
+          "Reconciled",
+          "Confirmed"
+        ],
+        [
+          "wallet-b.pdf",
+          "needs your confirmation",
+          "Reconciled",
+          "Confirmed"
+        ],
+        [
+          "card-numeric.pdf",
+          "needs your confirmation",
+          "Reconciled",
+          "Confirmed"
+        ]
+      ]
+    },
+    "secondReport": {
+      "lines": [
+        [
+          "bank-ledger.pdf",
+          "already in your Vault",
+          ""
+        ],
+        [
+          "bank-sections.pdf",
+          "needs your confirmation",
+          "bank statement from Riverbend Savings Bank, N.A. ending 6609"
+        ],
+        [
+          "wallet-a.pdf",
+          "needs your confirmation",
+          "wallet statement from Pocketpay"
+        ],
+        [
+          "wallet-b.pdf",
+          "needs your confirmation",
+          "wallet statement from Waypoint Wallet"
+        ],
+        [
+          "card-numeric.pdf",
+          "needs your confirmation",
+          "card statement from NORTHWIND BANK ending 4821"
+        ],
+        [
+          "card-monthname.pdf",
+          "needs your confirmation",
+          "card statement from Lumen Credit ending 5590"
+        ],
+        [
+          "cu-savings.pdf",
+          "needs your confirmation",
+          "bank statement from Cedar Valley Federal Credit Union ending 2207"
+        ],
+        [
+          "paystub.pdf",
+          "values to review",
+          "paystub"
+        ],
+        [
+          "letter.pdf",
+          "stored, not read",
+          "unknown"
+        ],
+        [
+          "scanned.pdf",
+          "stored, not read",
+          "unidentified"
+        ]
+      ],
+      "groups": [
+        [
+          "NORTHWIND BANK card ending 4821",
+          "credit card",
+          "NORTHWIND BANK",
+          "4821",
+          1
+        ],
+        [
+          "Lumen Credit card ending 5590",
+          "credit card",
+          "Lumen Credit",
+          "5590",
+          1
+        ],
+        [
+          "Riverbend Savings checking ending 6609",
+          "checking",
+          "Riverbend Savings Bank, N.A.",
+          "6609",
+          1
+        ],
+        [
+          "Cedar Valley Federal savings ending 2207",
+          "savings",
+          "Cedar Valley Federal Credit Union",
+          "2207",
+          1
+        ],
+        [
+          "Waypoint Wallet wallet",
+          "wallet",
+          "Waypoint Wallet",
+          null,
+          1
+        ],
+        [
+          "Pocketpay wallet",
+          "wallet",
+          "Pocketpay",
+          null,
+          1
+        ]
+      ]
+    },
+    "reviewQueue": [
+      [
+        "paystub.pdf",
+        "paystub",
+        "gross_pay,net_pay,pay_date,pay_frequency_guess"
+      ]
+    ],
+    "heldoutReport": {
+      "lines": [
+        [
+          "granite-bank.pdf",
+          "needs your confirmation",
+          "bank statement from Granite Peak Community Bank ending 1180",
+          "this looks like a bank statement, and none of your accounts is that kind - it needs a new account"
+        ],
+        [
+          "orchard-card.pdf",
+          "needs your confirmation",
+          "card statement from Orchard Card Services ending 7702",
+          "this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account"
+        ],
+        [
+          "breezepay-wallet.pdf",
+          "needs your confirmation",
+          "wallet statement from Breezepay",
+          "this looks like a wallet statement, and none of your accounts is that kind - it needs a new account"
+        ],
+        [
+          "cu-two-accounts.pdf",
+          "stored, not read",
+          "bank statement from Lakeshore Members Credit Union ending 3301",
+          "This document holds 2 accounts (ending 3301 and 3302). Reading one document into several accounts is not supported yet, so nothing was read from it and nothing was merged into one account. Add each account's own statement, or enter them by hand."
+        ],
+        [
+          "paystub-b.pdf",
+          "values to review",
+          "paystub",
+          "values read from it wait for your review below (1)"
+        ],
+        [
+          "utility-bill.pdf",
+          "stored, not read",
+          "unknown",
+          "Stored, but I could not tell what this document is, and no transactions were recognized. The reader found 1 page, 10 lines of text and 0 lines starting with a date. Nothing was guessed."
+        ],
+        [
+          "card-paren.pdf",
+          "needs your confirmation",
+          "card statement from Summit Ridge Bank ending 0915",
+          "this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account"
+        ]
+      ],
+      "groups": [
+        [
+          "Orchard Card Services card ending 7702",
+          "credit card",
+          "Orchard Card Services",
+          "7702",
+          1
+        ],
+        [
+          "Summit Ridge Bank card ending 0915",
+          "credit card",
+          "Summit Ridge Bank",
+          "0915",
+          1
+        ],
+        [
+          "Granite Peak checking ending 1180",
+          "checking",
+          "Granite Peak Community Bank",
+          "1180",
+          1
+        ],
+        [
+          "Breezepay wallet",
+          "wallet",
+          "Breezepay",
+          null,
+          1
+        ]
+      ]
+    },
+    "duplicate": {
+      "line": [
+        [
+          "bank-ledger.pdf",
+          "already in your Vault",
+          "This exact file is already in your Vault (filed, Northfield Digital Banking checking). Nothing was added twice."
+        ]
+      ],
+      "rowsBefore": 290,
+      "rowsAfter": 290
+    },
+    "documents": [
+      {
+        "name": "bank-ledger.pdf",
+        "status": "filed",
+        "rows": 75,
+        "account": "Northfield Digital Banking checking",
+        "reached": "Filed",
+        "stopped": null
+      },
+      {
+        "name": "bank-sections.pdf",
+        "status": "filed",
+        "rows": 31,
+        "account": "Riverbend Savings checking ending 6609",
+        "reached": "Filed",
+        "stopped": null
+      },
+      {
+        "name": "wallet-a.pdf",
+        "status": "filed",
+        "rows": 21,
+        "account": "Pocketpay wallet",
+        "reached": "Filed",
+        "stopped": null
+      },
+      {
+        "name": "wallet-b.pdf",
+        "status": "filed",
+        "rows": 14,
+        "account": "Waypoint Wallet wallet",
+        "reached": "Filed",
+        "stopped": null
+      },
+      {
+        "name": "card-numeric.pdf",
+        "status": "filed",
+        "rows": 38,
+        "account": "NORTHWIND BANK card ending 4821",
+        "reached": "Filed",
+        "stopped": null
+      },
+      {
+        "name": "card-monthname.pdf",
+        "status": "filed",
+        "rows": 18,
+        "account": "Lumen Credit card ending 5590",
+        "reached": "Filed",
+        "stopped": null
+      },
+      {
+        "name": "cu-savings.pdf",
+        "status": "filed",
+        "rows": 4,
+        "account": "Cedar Valley Federal savings ending 2207",
+        "reached": "Filed",
+        "stopped": null
+      },
+      {
+        "name": "paystub.pdf",
+        "status": "values to review",
+        "rows": 0,
+        "account": null,
+        "reached": "Extracted",
+        "stopped": "Confirmed: Values were read from it and wait for your review."
+      },
+      {
+        "name": "letter.pdf",
+        "status": "not read",
+        "rows": 0,
+        "account": null,
+        "reached": "Read",
+        "stopped": "Extracted: No transactions were recognized and it is not a document type the app knows. The reader found 1 page, 4 lines of text and 0 lines starting with a date. Nothing was guessed."
+      },
+      {
+        "name": "scanned.pdf",
+        "status": "not read",
+        "rows": 0,
+        "account": null,
+        "reached": "Stored",
+        "stopped": "Read: No text could be read from it (a scanned image or a photo has no text layer). Add its numbers by hand, or upload a text copy."
+      },
+      {
+        "name": "granite-bank.pdf",
+        "status": "filed",
+        "rows": 47,
+        "account": "Granite Peak checking ending 1180",
+        "reached": "Filed",
+        "stopped": null
+      },
+      {
+        "name": "orchard-card.pdf",
+        "status": "filed",
+        "rows": 15,
+        "account": "Orchard Card Services card ending 7702",
+        "reached": "Filed",
+        "stopped": null
+      },
+      {
+        "name": "breezepay-wallet.pdf",
+        "status": "filed",
+        "rows": 14,
+        "account": "Breezepay wallet",
+        "reached": "Filed",
+        "stopped": null
+      },
+      {
+        "name": "cu-two-accounts.pdf",
+        "status": "not read",
+        "rows": 0,
+        "account": null,
+        "reached": "Read",
+        "stopped": "Extracted: This document holds 2 accounts (ending 3301 and 3302). Reading one document into several accounts is not supported yet, so nothing was read from it and nothing was merged into one account. Add each account's own statement, or enter them by hand."
+      },
+      {
+        "name": "paystub-b.pdf",
+        "status": "values to review",
+        "rows": 0,
+        "account": null,
+        "reached": "Extracted",
+        "stopped": "Confirmed: Values were read from it and wait for your review."
+      },
+      {
+        "name": "utility-bill.pdf",
+        "status": "not read",
+        "rows": 0,
+        "account": null,
+        "reached": "Read",
+        "stopped": "Extracted: No transactions were recognized and it is not a document type the app knows. The reader found 1 page, 10 lines of text and 0 lines starting with a date. Nothing was guessed."
+      },
+      {
+        "name": "card-paren.pdf",
+        "status": "filed",
+        "rows": 13,
+        "account": "Summit Ridge Bank card ending 0915",
+        "reached": "Filed",
+        "stopped": null
+      }
+    ],
+    "missingAtEnd": 0,
+    "accounts": [
+      {
+        "id": 1,
+        "name": "Northfield Digital Banking checking",
+        "type": "checking",
+        "institution": "Northfield Digital Banking",
+        "last4": "7314",
+        "balance": -1163.31,
+        "txCount": 75,
+        "stmtCount": 1
+      },
+      {
+        "id": 2,
+        "name": "NORTHWIND BANK card ending 4821",
+        "type": "credit card",
+        "institution": "NORTHWIND BANK",
+        "last4": "4821",
+        "balance": -3012.18,
+        "txCount": 38,
+        "stmtCount": 1
+      },
+      {
+        "id": 3,
+        "name": "Lumen Credit card ending 5590",
+        "type": "credit card",
+        "institution": "Lumen Credit",
+        "last4": "5590",
+        "balance": -917.07,
+        "txCount": 18,
+        "stmtCount": 1
+      },
+      {
+        "id": 4,
+        "name": "Riverbend Savings checking ending 6609",
+        "type": "checking",
+        "institution": "Riverbend Savings Bank, N.A.",
+        "last4": "6609",
+        "balance": 3675.86,
+        "txCount": 31,
+        "stmtCount": 1
+      },
+      {
+        "id": 5,
+        "name": "Cedar Valley Federal savings ending 2207",
+        "type": "savings",
+        "institution": "Cedar Valley Federal Credit Union",
+        "last4": "2207",
+        "balance": 485.53,
+        "txCount": 4,
+        "stmtCount": 1
+      },
+      {
+        "id": 6,
+        "name": "Waypoint Wallet wallet",
+        "type": "wallet",
+        "institution": "Waypoint Wallet",
+        "last4": null,
+        "balance": 12,
+        "txCount": 14,
+        "stmtCount": 1
+      },
+      {
+        "id": 7,
+        "name": "Pocketpay wallet",
+        "type": "wallet",
+        "institution": "Pocketpay",
+        "last4": null,
+        "balance": -309.35,
+        "txCount": 21,
+        "stmtCount": 1
+      },
+      {
+        "id": 8,
+        "name": "Orchard Card Services card ending 7702",
+        "type": "credit card",
+        "institution": "Orchard Card Services",
+        "last4": "7702",
+        "balance": -1308.19,
+        "txCount": 15,
+        "stmtCount": 1
+      },
+      {
+        "id": 9,
+        "name": "Summit Ridge Bank card ending 0915",
+        "type": "credit card",
+        "institution": "Summit Ridge Bank",
+        "last4": "0915",
+        "balance": -718.09,
+        "txCount": 13,
+        "stmtCount": 1
+      },
+      {
+        "id": 10,
+        "name": "Granite Peak checking ending 1180",
+        "type": "checking",
+        "institution": "Granite Peak Community Bank",
+        "last4": "1180",
+        "balance": 2201.89,
+        "txCount": 47,
+        "stmtCount": 1
+      },
+      {
+        "id": 11,
+        "name": "Breezepay wallet",
+        "type": "wallet",
+        "institution": "Breezepay",
+        "last4": null,
+        "balance": 8.03,
+        "txCount": 14,
+        "stmtCount": 1
+      }
+    ],
+    "picture": {
+      "keys": [
+        "asOf",
+        "monthsCovered",
+        "essentialsMonthly",
+        "behaviour",
+        "accounts",
+        "income",
+        "obligations",
+        "debts",
+        "spending",
+        "transfers",
+        "margin",
+        "integrity",
+        "questions",
+        "cash"
+      ],
+      "income": {
+        "monthly": 3507.63,
+        "sources": 0
+      },
+      "accounts": 11,
+      "debts": [
+        [
+          "NORTHWIND BANK card ending 4821",
+          3012.18
+        ],
+        [
+          "Lumen Credit card ending 5590",
+          917.07
+        ],
+        [
+          "Orchard Card Services card ending 7702",
+          1308.19
+        ],
+        [
+          "Summit Ridge Bank card ending 0915",
+          718.09
+        ]
+      ]
+    },
+    "debts": [
+      {
+        "name": "NORTHWIND BANK card ending 4821",
+        "balance": 3012.18,
+        "min": 52,
+        "apr": 29.99,
+        "limit": 2500
+      },
+      {
+        "name": "Lumen Credit card ending 5590",
+        "balance": 917.07,
+        "min": 35,
+        "apr": 26.49,
+        "limit": 800
+      },
+      {
+        "name": "Orchard Card Services card ending 7702",
+        "balance": 1308.19,
+        "min": 40,
+        "apr": 24.74,
+        "limit": 1500
+      },
+      {
+        "name": "Summit Ridge Bank card ending 0915",
+        "balance": 718.09,
+        "min": 35,
+        "apr": 27.24,
+        "limit": 2000
+      }
+    ],
+    "journey": [
+      [
+        "upload",
+        false,
+        "17 documents added; 11 read into accounts; 6 not read yet. Open Add statements to see why and read them again"
+      ],
+      [
+        "understand",
+        true,
+        "Northfield Digital Banking checking (checking), NORTHWIND BANK card ending 4821 (credit card), Lumen Credit card ending 5590 (credit card), Riverbend Savings checking ending 6609 (checking), Cedar Valley Federal savings ending 2207 (savings), Waypoint Wallet wallet (wallet), Pocketpay wallet (wallet), Orchard Card Services card ending 7702 (credit card), Summit Ridge Bank card ending 0915 (credit card), Granite Peak checking ending 1180 (checking), Breezepay wallet (wallet)"
+      ],
+      [
+        "confirm",
+        false,
+        "0 regular payments and 1 account to confirm"
+      ],
+      [
+        "position",
+        true,
+        "Northfield Digital Banking checking -$1,163.31 (2026-09-30); Riverbend Savings checking ending 6609 $3,675.86 (2026-10-31); Cedar Valley Federal savings ending 2207 $485.53 (2026-11-30); Waypoint Wallet wallet $12.00 (2026-09-30); Pocketpay wallet -$309.35 (2026-10-31); Granite Peak checking ending 1180 $2,201.89 (2026-03-31); Breezepay wallet $8.03 (2026-05-31)"
+      ],
+      [
+        "priorities",
+        false,
+        "Bring Northfield Digital Banking checking back above zero; Bring Pocketpay wallet back above zero; Is the savings account ending 8890 yours?; Keep the low point above zero"
+      ],
+      [
+        "patterns",
+        true,
+        "Overdraft use, Saving and taking it back out"
+      ],
+      [
+        "plan",
+        false,
+        "Needs your pay schedule (found from paychecks in your statements, or entered)."
+      ]
+    ]
+  },
+  "compare": [
+    {
+      "doc": "bank-ledger.pdf",
+      "account": "Northfield Digital Banking checking",
+      "balance": -1163.31,
+      "wantBalance": -1163.31,
+      "rows": 75,
+      "wantRows": 75,
+      "type": "checking",
+      "ok": true
+    },
+    {
+      "doc": "bank-sections.pdf",
+      "account": "Riverbend Savings checking ending 6609",
+      "balance": 3675.86,
+      "wantBalance": 3675.86,
+      "rows": 31,
+      "wantRows": 31,
+      "type": "checking",
+      "ok": true
+    },
+    {
+      "doc": "wallet-a.pdf",
+      "account": "Pocketpay wallet",
+      "balance": -309.35,
+      "wantBalance": -309.35,
+      "rows": 21,
+      "wantRows": 21,
+      "type": "wallet",
+      "ok": true
+    },
+    {
+      "doc": "wallet-b.pdf",
+      "account": "Waypoint Wallet wallet",
+      "balance": 12,
+      "wantBalance": 12,
+      "rows": 14,
+      "wantRows": 14,
+      "type": "wallet",
+      "ok": true
+    },
+    {
+      "doc": "card-numeric.pdf",
+      "account": "NORTHWIND BANK card ending 4821",
+      "balance": -3012.18,
+      "wantBalance": -3012.18,
+      "rows": 38,
+      "wantRows": 38,
+      "type": "credit card",
+      "debt": [
+        3012.18,
+        52,
+        29.99,
+        2500
+      ],
+      "wantDebt": [
+        3012.18,
+        52,
+        29.99,
+        2500
+      ],
+      "ok": true
+    },
+    {
+      "doc": "card-monthname.pdf",
+      "account": "Lumen Credit card ending 5590",
+      "balance": -917.07,
+      "wantBalance": -917.07,
+      "rows": 18,
+      "wantRows": 18,
+      "type": "credit card",
+      "debt": [
+        917.07,
+        35,
+        26.49,
+        800
+      ],
+      "wantDebt": [
+        917.07,
+        35,
+        26.49,
+        800
+      ],
+      "ok": true
+    },
+    {
+      "doc": "cu-savings.pdf",
+      "account": "Cedar Valley Federal savings ending 2207",
+      "balance": 485.53,
+      "wantBalance": 485.53,
+      "rows": 4,
+      "wantRows": 4,
+      "type": "savings",
+      "ok": true
+    },
+    {
+      "doc": "granite-bank.pdf",
+      "account": "Granite Peak checking ending 1180",
+      "balance": 2201.89,
+      "wantBalance": 2201.89,
+      "rows": 47,
+      "wantRows": 47,
+      "type": "checking",
+      "ok": true
+    },
+    {
+      "doc": "orchard-card.pdf",
+      "account": "Orchard Card Services card ending 7702",
+      "balance": -1308.19,
+      "wantBalance": -1308.19,
+      "rows": 15,
+      "wantRows": 15,
+      "type": "credit card",
+      "debt": [
+        1308.19,
+        40,
+        24.74,
+        1500
+      ],
+      "wantDebt": [
+        1308.19,
+        40,
+        24.74,
+        1500
+      ],
+      "ok": true
+    },
+    {
+      "doc": "breezepay-wallet.pdf",
+      "account": "Breezepay wallet",
+      "balance": 8.03,
+      "wantBalance": 8.03,
+      "rows": 14,
+      "wantRows": 14,
+      "type": "wallet",
+      "ok": true
+    },
+    {
+      "doc": "card-paren.pdf",
+      "account": "Summit Ridge Bank card ending 0915",
+      "balance": -718.09,
+      "wantBalance": -718.09,
+      "rows": 13,
+      "wantRows": 13,
+      "type": "credit card",
+      "debt": [
+        718.09,
+        35,
+        27.24,
+        2000
+      ],
+      "wantDebt": [
+        718.09,
+        35,
+        27.24,
+        2000
+      ],
+      "ok": true
+    }
+  ],
+  "compareSummary": "11 of 11 statements match the independent figures"
+}

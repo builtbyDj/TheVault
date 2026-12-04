@@ -86,14 +86,14 @@ function accountNumbers(M, skip, first) {
 
 /* ---------- institution ---------- */
 const ISSUER_WORDS = /(?:bank(?:ing)?|credit union|credit|financial|wallet|pay|card services|bancorp)$/i;
-const NOT_NAME = /\b(?:statement|summary|account|page|period|date|balance|member|customer|billing|payment|transactions?|description|amount|questions?|continued|monthly|information|number|ending|total|fees?|interest|rewards card|platinum|gold|signature)\b|\d|[:@$%]/i;
+const NOT_NAME = /\b(?:statement|summary|account|page|period|date|balance|member|customer|billing|payment|transactions?|description|amount|questions?|continued|monthly|information|number|ending|total|fees?|interest|rewards card|platinum|gold|signature|earnings|gross|net|deductions|taxes|employee|hours|rate|current|ytd)\b|\d|[:@$%]/i;
 // The institution is a name in the header: preferably one ending in an issuer word (Bank, Banking, Credit Union, Wallet,
 // Pay...), otherwise the first name-like cell of the page when the same name appears again elsewhere in the document
 // (a disclaimer, a footer, a page-2 header) - a person's name or a slogan does not repeat as a name.
 function institution(M, headEnd) {
   const head = M.rows.filter(r => r.i < headEnd); const all = M.rows.map(r => r.raw).join('\n');
   for (const r of head) for (const c of r.cells) { const t = c.text.replace(/,?\s+N\.?A\.?$/i, m => m).trim(); const core = t.replace(/,?\s+N\.?A\.?$/i, '');
-    if (core.split(/\s+/).length <= 6 && /^[A-Za-z][A-Za-z&.'\- ]+$/.test(core) && ISSUER_WORDS.test(core) && !/\b(?:statement|summary|account|balance|payment|credit limit|available credit|credit line|other credits|deposits|money|checking|savings account)\b/i.test(core)) return { name: t, how: 'issuer name in the header' }; }
+    if (core.split(/\s+/).length <= 6 && /^[A-Za-z][A-Za-z&.'\- ]+$/.test(core) && ISSUER_WORDS.test(core) && !/\b(?:statement|summary|account|balance|payment|credit limit|available credit|credit line|other credits|deposits|money|checking|savings account|gross|net|take[- ]home|earnings|deductions|total)\b/i.test(core)) return { name: t, how: 'issuer name in the header' }; }
   for (const r of head.slice(0, 6)) for (const c of r.cells.slice(0, 1)) { const t = c.text.trim();
     if (t.split(/\s+/).length <= 4 && /^[A-Za-z][A-Za-z&.'\- ]+$/.test(t) && !NOT_NAME.test(t)) { const esc = t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); const n = (all.match(new RegExp('\\b' + esc + '\\b', 'g')) || []).length; if (n >= 2) return { name: t, how: 'the header name, repeated in the document' }; } }
   return null;

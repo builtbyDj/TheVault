@@ -41,7 +41,7 @@ function identify(text, name = '') {
   // institution and account number by position (requirement 6): see src/layout.js
   const M = L.model(t); const lines = t.replace(/\r/g, '').split('\n'); const firstRow = lines.findIndex(isRow); const headEnd = firstRow < 0 ? Math.min(lines.length, 80) : firstRow;
   const laidInst = L.institution(M, headEnd);
-  let inst = (KNOWN.find(([re]) => re.test(R.head) || re.test(R.foot)) || [])[1] || (laidInst && /issuer/.test(laidInst.how) ? laidInst.name : null) || (R.head.match(ISSUER) || [])[1] || (laidInst ? laidInst.name : null) || null;
+  let inst = (KNOWN.find(([re]) => re.test(R.head) || re.test(R.foot)) || [])[1] || (laidInst && /issuer/.test(laidInst.how) ? laidInst.name : null) || [(R.head.match(ISSUER) || [])[1]].filter(x => x && !/\b(?:gross|net|take[- ]home|earnings|deductions|total|payment|balance|statement)\b/i.test(x))[0] || (laidInst ? laidInst.name : null) || null;
   if (laidInst && inst === laidInst.name) evidence.push(`institution: ${laidInst.how}`);
   // a wallet statement prints its provider's name as the first line of the header; used only when nothing else names it
   if (!inst && top && top.kind === 'wallet_statement') { const first = R.head.split('\n').map(l => l.trim()).find(Boolean) || ''; if (/^[A-Z][A-Za-z&.' -]{1,30}$/.test(first) && first.split(/\s+/).length <= 3 && !/statement|summary|account|monthly/i.test(first)) { inst = first; evidence.push('provider name: the first line of the header'); } }

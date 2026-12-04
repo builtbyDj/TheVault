@@ -122,6 +122,8 @@ function createApp(db, opts = {}) {
     return { found: st.transactions.length, added, accountId: acct, beginning: st.beginning, ending: st.ending, reconciles: st.reconciles, format: st.format, bank: st.bank, skipped: st.skipped || 0, warnings: st.warnings, note: st.warnings[0] };
   }
   // Is this a card statement / paystub (review its numbers) rather than a list of bank transactions?
+  /* an account name within 40 characters that keeps its kind and last four whole: the institution is shortened at a word, never the ending */
+  const fitName = (inst, word, last4) => { const tail = ` ${word}${last4 ? ' ending ' + last4 : ''}`; let i = String(inst || '').trim(); if ((i + tail).length > 40) i = i.replace(/,?\s+(?:N\.?A\.?|Inc\.?|LLC|Corp\.?|Co\.?)$/i, ''); while ((i + tail).length > 40 && i.includes(' ')) i = i.slice(0, i.lastIndexOf(' ')); return (i + tail).length > 40 ? (i.slice(0, 40 - tail.length) + tail) : i + tail; };
   const isExtractDoc = (text, st) => ['card_statement', 'paystub'].includes(X.detectType(text)) && !['chime', 'csv', 'card'].includes(st.format);
   /* how each stored document was read, kept on the server so it survives closing the upload report (F-62) */
   const OUTK = 'doc_outcomes';
@@ -131,7 +133,7 @@ function createApp(db, opts = {}) {
      the Vault still knows which files of the batch arrived and which never did. Only names and sizes are kept, never content. */
   const BATK = 'upload_batches';
   const batches = uid => getJ(uid, BATK, []);
-  const linkBatch = (uid, batchId, index, patch) => { if (!batchId) return; const all = batches(uid); const b = all.find(x => x.id === batchId); const f = b && b.files[Number(index)]; if (!f) return; Object.assign(f, patch); putJ(uid, BATK, all, 'upload session'); };
+  const linkBatch = (uid, batchId, index, patch) => { if (!batchId) return; const all = batches(uid); const b = all.find(x => x.id === batchId); const f = b && b.files[Number(index)]; if (!f) return; Object.assign(f, patch); if (patch.docId) for (const x of all) for (const g of x.files) if (!g.docId && g.name === f.name && g.size === f.size) { g.docId = patch.docId; delete g.reason; } putJ(uid, BATK, all, 'upload session'); };
   /* the explicit processing states (requirement 5): a document is Received, Stored, Read, Extracted, Reconciled, Confirmed and
      Filed in that order, and each is shown on its own - stored is never reported as read, nor read as filed */
   const STAGES = ['Received', 'Stored', 'Read', 'Extracted', 'Reconciled', 'Confirmed', 'Filed'];
@@ -168,7 +170,7 @@ function createApp(db, opts = {}) {
     if (res2.needsAccount) { const why = res2.roleClash || (res2.match && res2.match.reason) || 'it does not say which account it is'; note({ status: 'needs your confirmation', what, note: `Not filed yet: ${why}. Choose the account on Add statements.`, found: res2.found || 0 }); return { code: 409, body: { ...res2, docId, identity: ident, error: `Not filed yet - ${why}. Use Add a month to choose the account or create a new one; nothing was guessed.` } }; }
     if (!res2.found) { const ex = await X.extractDocument(text, { key: aiKey(uid) }); const known = ex && ex.type !== 'unknown';
       note(known ? { status: 'values to review', what: ex.type.replace('_', ' '), note: 'Values were read from it (not transactions). Review them on Add statements.' } : { status: 'not read', what, note: pre.multipleAccounts ? (pre.warnings || [])[0] : `No transactions were recognized${ident && ident.kind && ident.kind !== 'unknown' ? ` in this ${what}` : ' and it is not a document type the app knows'}. ${shapeText(sh)} Nothing was guessed.` });
-      return { code: 200, body: { ...res2, docId, identity: ident, extraction: ex, shape: sh, warning: known ? null : 'Stored, but I could not tell what this document is, and no transactions were recognized. ' + shapeText(sh) + ' Nothing was guessed.' } }; }
+      return { code: 200, body: { ...res2, docId, identity: ident, extraction: ex, shape: sh, warning: known ? null : pre.multipleAccounts ? (pre.warnings || [])[0] : ident && ident.kind && ident.kind !== 'unknown' ? `Stored. It looks like a ${what}, but no transactions could be read from it. ${shapeText(sh)} Nothing was guessed.` : 'Stored, but I could not tell what this document is, and no transactions were recognized. ' + shapeText(sh) + ' Nothing was guessed.' } }; }
     note({ status: 'filed', what, note: `${res2.added} new of ${res2.found} rows${res2.reconciles ? ', reconciled to its own totals' : res2.reconciles === false ? ', did NOT reconcile - check it' : ''}`, found: res2.found, added: res2.added });
     return { code: 200, body: { ...res2, docId, identity: ident, state: snapshot(uid) } };
   }
@@ -611,8 +613,13 @@ function createApp(db, opts = {}) {
       if (dup) { linkBatch(uid, b.batchId, b.index, { docId: dup.id }); const ds = docStatus(uid).docs.find(d => d.id === dup.id);
         if (ds && ds.read) return json(res, 200, { duplicate: true, docId: dup.id, found: 0, added: 0, status: ds.status, warnings: [], note: `This exact file is already in your Vault (${ds.status}${ds.account ? ', ' + ds.account : ''}). Nothing was added twice.` });
         const dt0 = await docText(b); if (dt0.error) return json(res, dt0.status, { error: dt0.error }); const rr0 = await readStored(uid, dup.id, dup.name, dt0.text, b.accountId); return json(res, rr0.code, { ...rr0.body, retried: true }); }
-      const dt = await docText(b); if (dt.error) return json(res, dt.status, { error: dt.error }); const text = dt.text;
+      const dt = await docText(b); const text = dt.text;
+      if (dt.error && !(buf.length && (/\.pdf$/i.test(b.name) || /^image\//.test(b.mime || '') || b.mime === 'application/pdf'))) return json(res, dt.status, { error: dt.error });
       const e = D.encrypt(a.dek, buf);
+      if (dt.error) { /* a scanned page or photo with no text layer: stored, and the stage where it stopped is recorded (requirement 5) */
+        const r0 = db.prepare('INSERT INTO documents(user_id,name,mime,iv,tag,data,sha,created) VALUES(?,?,?,?,?,?,?,?)').run(uid, b.name, b.mime || '', e.iv, e.tag, e.data, sha, new Date().toISOString()); const id0 = Number(r0.lastInsertRowid); linkBatch(uid, b.batchId, b.index, { docId: id0 });
+        const why = 'No text could be read from it (a scanned image or a photo has no text layer). Add its numbers by hand, or upload a text copy.'; noteOutcome(uid, id0, { status: 'not read', what: 'unidentified', note: why, shape: { pages: 1, lines: 0, dated: 0 }, found: 0 });
+        return json(res, 200, { found: 0, added: 0, docId: id0, warnings: [why], warning: 'Stored. ' + why }); }
       const r = db.prepare('INSERT INTO documents(user_id,name,mime,iv,tag,data,sha,created) VALUES(?,?,?,?,?,?,?,?)').run(uid, b.name, b.mime || '', e.iv, e.tag, e.data, sha, new Date().toISOString());
       linkBatch(uid, b.batchId, b.index, { docId: Number(r.lastInsertRowid) }); const rr = await readStored(uid, Number(r.lastInsertRowid), b.name, text, b.accountId); return json(res, rr.code, rr.body);
     }
@@ -639,10 +646,10 @@ function createApp(db, opts = {}) {
       const accts = accountsOf(uid); for (const a2 of accts) a2.stmts = db.prepare('SELECT opening, closing FROM statements WHERE account_id=?').all(a2.id); const groups = [];
       for (const role of ['liability', 'asset', 'unknown']) for (const kind of [...new Set(items.filter(i => i.det.role === role).map(i => (i.st.identity || {}).kind || 'unknown'))]) { const its = items.filter(i => i.det.role === role && ((i.st.identity || {}).kind || 'unknown') === kind);
         const gs = RPG.groupCardStatements(its.map(i => ({ id: i.docId, doc_id: i.docId, period_start: i.period_start, period_end: i.period_end || '0000-00-00', opening: i.opening, closing: i.closing, format: i.st.format })), s2 => { const it = its.find(i => i.docId === s2.id); return { institution: it.det.institution, last4: it.det.last4 }; });
-        for (const g of gs) { const first = its.find(i => i.docId === g.statements[0].id); const word = kind === 'wallet_statement' ? 'wallet' : kind === 'card_statement' ? 'card' : kind === 'loan_statement' ? 'loan' : role === 'asset' ? 'checking' : 'account'; const m0 = AC.matchAccount({ ...first.det, opening: first.opening, ending: first.closing }, accts);
+        for (const g of gs) { const first = its.find(i => i.docId === g.statements[0].id); const word = kind === 'wallet_statement' ? 'wallet' : kind === 'card_statement' ? 'card' : kind === 'loan_statement' ? 'loan' : role === 'asset' ? (first.det.type === 'savings' ? 'savings' : 'checking') : 'account'; const m0 = AC.matchAccount({ ...first.det, opening: first.opening, ending: first.closing }, accts);
           const type = kind === 'wallet_statement' ? 'wallet' : kind === 'card_statement' ? 'credit card' : kind === 'loan_statement' ? 'loan' : first.det.type || (role === 'asset' ? 'checking' : null);
           groups.push({ key: 'g' + (groups.length + 1), role, kind, type, files: g.statements.map(s2 => ({ docId: s2.id, name: its.find(i => i.docId === s2.id).name, period: [s2.from, s2.to], reconciles: its.find(i => i.docId === s2.id).st.reconciles, rows: its.find(i => i.docId === s2.id).st.transactions.length })),
-            existing: m0.match && m0.confidence !== 'none' ? { id: m0.match, confidence: m0.confidence, reason: m0.reason } : null, suggestedName: (g.institution ? `${g.institution} ${word}` : `${word[0].toUpperCase() + word.slice(1)} ${groups.filter(x => x.kind === kind).length + 1}`) + (g.last4 ? ` ending ${g.last4}` : ''), institution: g.institution, last4: g.last4,
+            existing: m0.match && m0.confidence !== 'none' ? { id: m0.match, confidence: m0.confidence, reason: m0.reason } : null, suggestedName: g.institution ? fitName(g.institution, word, g.last4) : `${word[0].toUpperCase() + word.slice(1)} ${groups.filter(x => x.kind === kind).length + 1}` + (g.last4 ? ` ending ${g.last4}` : ''), institution: g.institution, last4: g.last4,
             identifiedBy: g.identifiedBy, needsConfirmation: g.needsConfirmation, note: g.note, unreadable: its.filter(i => g.statements.some(s2 => s2.id === i.docId) && !i.st.transactions.length).map(i => ({ name: i.name, why: (i.st.warnings || [])[0] || 'no rows could be read' })) }); } }
       return json(res, 200, { groups, accounts: accts.filter(a2 => a2.active !== 0).map(a2 => ({ id: a2.id, name: a2.name, type: a2.type })), note: 'Nothing has been filed yet. Check each group, then file them all at once.' }); }
     if (p === '/api/upload/confirm' && m === 'POST') { const b = await body(req); const out = [];

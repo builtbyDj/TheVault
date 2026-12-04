@@ -230,7 +230,7 @@
     "expectKind": "paystub",
     "textChars": 1183,
     "kind": "paystub",
-    "institution": "NET PAY",
+    "institution": null,
     "last4": null,
     "checks": [
       {

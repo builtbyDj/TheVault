@@ -463,7 +463,7 @@
     "expectKind": "paystub",
     "textChars": 926,
     "kind": "paystub",
-    "institution": "Gross Pay",
+    "institution": null,
     "last4": null,
     "checks": [
       {

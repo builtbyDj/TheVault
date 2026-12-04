@@ -41,7 +41,7 @@ const placeholder = a => fresh(a) && a.name === 'Main account';
 // accounts: [{id, name, institution, last4, type, active, txCount}]
 function matchAccount(det, accounts) {
   const act = accounts.filter(a => a.active !== 0); const same = (x, y) => x && y && String(x).toLowerCase() === String(y).toLowerCase(); const role = det.role || 'unknown';
-  const word = role === 'liability' ? 'card or loan' : 'bank';
+  const word = role === 'liability' ? 'card or loan' : det.type === 'wallet' ? 'wallet' : det.type === 'savings' ? 'savings' : 'bank';
   const suggest = { type: role === 'liability' ? (det.type === 'loan' ? 'loan' : 'credit card') : det.type || 'checking', institution: det.institution || null, last4: det.last4 || null };
   const out = (match, confidence, reason, extra = {}) => ({ match, confidence, reason, role, suggest, needsChoice: confidence !== 'high', candidates: act.filter(a => role === 'unknown' || roleOfAccount(a) === role || fresh(a)).map(a => ({ id: a.id, name: a.name, institution: a.institution, last4: a.last4, type: a.type })), ...extra });
   // an account of the other role is never a match: a card statement never joins a bank account, and a bank statement never joins a card
