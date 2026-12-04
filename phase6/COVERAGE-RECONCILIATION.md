@@ -14,8 +14,8 @@ Generated from `spec/MASTER-REQUIREMENTS.csv` by `node spec/coverage.js`. Each r
 | Build items (Phases 1-6) | 78 | - | 66 | 0 | 1 | 3 | 0 | 7 | 0 | 1 | 0 |
 | Business risk mitigations | 77 | - | 42 | 0 | 2 | 18 | 0 | 5 | 10 | 0 | 0 |
 | Rules, decisions, existing features, defects, concerns | 90 | - | 80 | 2 | 0 | 1 | 0 | 7 | 0 | 0 | 0 |
-| Other sources | 215 | - | 195 | 1 | 1 | 3 | 1 | 12 | 2 | 0 | 0 |
-| **All** | **1044** | | **883** | **5** | **9** | **30** | **3** | **91** | **17** | **4** | **2** |
+| Other sources | 215 | - | 191 | 1 | 1 | 2 | 1 | 12 | 2 | 5 | 0 |
+| **All** | **1044** | | **879** | **5** | **9** | **29** | **3** | **91** | **17** | **9** | **2** |
 
 ## Not DONE
 
@@ -159,7 +159,7 @@ Generated from `spec/MASTER-REQUIREMENTS.csv` by `node spec/coverage.js`. Each r
 | FRE-16c | Native iPhone share sheet | NEEDS INFRA | Blocked: iOS Safari does not support Web Share Target for home-screen web apps; a native share extension needs an app package and App Store work, which is not authorized. Paste and screenshot work instead |
 | FRE-18 | Evidence gating | NOT INDEPENDENTLY VERIFIED | Re-graded 2026-12-01 (real-world investigation): evidence gating now reads the integrity checks; developer-tested only. Earlier evidence: phase8 gate(): balance freshness, open conflicts, quarantine; forecast excludes qu |
 | FRE-HSR | Human screen-reader testing of Before I Buy | NOT INDEPENDENTLY VERIFIED | Pending independent validation: labels, keyboard and text alternatives in place; no person-run session |
-| FRE-RW | Real-world data: the failed 16-document intake | NEEDS OWNER | Pending independent investigation. Not resolved or diagnosed by this expansion; the gate holds back contradictory liabilities, but the ingestion cause is unknown |
+| FRE-RW | Real-world data: the failed 16-document intake | DEFECTIVE | FAILED again 2026-12-04 on build f561bf3: 15 documents, 1 read into an account, the rest read into nothing and no consolidated picture (see reengineering/PHASE4-RESULTS.md). Pending independent investigation. Not resolve |
 | FRE-T09 | Acceptance test: Positive checking, unused overdraft; quarantined debt | NOT INDEPENDENTLY VERIFIED | Re-graded 2026-12-01 (real-world investigation): the quarantine missed a retyped account (VLT-024, fixed in Phase 0). Earlier evidence: test/fre.test.js T09 passes |
 | YA-1.01 | Living paycheck to paycheck | NOT INDEPENDENTLY VERIFIED | built: P1-04; not independently verified: P1-05 |
 | YA-2.09 | Overdraft dependency | NOT INDEPENDENTLY VERIFIED | Re-graded 2026-12-01 (real-world investigation): same as DNA1-A06. Earlier evidence: status at audit f611b46; Phase 0 repaired defects, added no features (UPDATED-COVERAGE.md) |
@@ -176,6 +176,10 @@ Generated from `spec/MASTER-REQUIREMENTS.csv` by `node spec/coverage.js`. Each r
 | AUD-C20 | Tokens, latency, cost, logging | NEEDS OWNER | Token, latency and cost logging only matter once AI is on (owner decision DEC-11) |
 | AUD-S08 | Accessibility, avatars, persistence | NOT INDEPENDENTLY VERIFIED | See P6-10 |
 | AUD-T09 | Cash 1250, bills 650, rent reserve 250, essentials 175, buffer 100 | NOT INDEPENDENTLY VERIFIED | built: none; not independently verified: P1-05 |
+| RE-10 | Structure-first document identification | DEFECTIVE | FAILED the owner real-world acceptance test 2026-12-04 (F-62, PHASE4-RESULTS.md): 15 documents uploaded, 1 read into an account, 14 read into nothing; the batch never became a financial picture. Reopened; developer tests |
+| RE-16 | One financial picture with integrity checks | DEFECTIVE | FAILED the owner real-world acceptance test 2026-12-04 (F-62, PHASE4-RESULTS.md): 15 documents uploaded, 1 read into an account, 14 read into nothing; the batch never became a financial picture. Reopened; developer tests |
+| RE-20 | Upload report and one confirmation pass | DEFECTIVE | FAILED the owner real-world acceptance test 2026-12-04 (F-62, PHASE4-RESULTS.md): 15 documents uploaded, 1 read into an account, 14 read into nothing; the batch never became a financial picture. Reopened; developer tests |
 | RE-25 | Testing methodology | PARTIAL | Replica corpus, invariants and end-to-end workflow tests added (test/reeng-phase0.test.js). Held-out (unseen) documents: pending owner decision D5 - not available, so not claimed. |
+| AT-01 | 15 files -> 6 accounts (2 cash + 3 cards + 1 savings mentioned); no account changes type | DEFECTIVE | FAILED the owner real-world acceptance test 2026-12-04 (F-62, PHASE4-RESULTS.md): 15 documents uploaded, 1 read into an account, 14 read into nothing; the batch never became a financial picture. Reopened; developer tests |
 
 DONE = completed and verified by automated tests and browser runs in this repository (not by an outside party). CONTAINED = resolved by a later repair that replaced it. EXCLUDED = intentionally excluded from the current release by an owner decision (DEC-09 in-app reminders only, DEC-10 no bank connectivity, DEC-02 no hosted server) - not missing work. NEEDS OWNER = owner approval or decision required. NEEDS INFRA = external infrastructure required. NOT INDEPENDENTLY VERIFIED = implemented, but the check it calls for needs real-world data or a person.
