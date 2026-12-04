@@ -17,7 +17,7 @@ You are auditing a personal-finance web app called The Vault, to check whether i
 **Step 0. Version and setup**
 1. Open https://builtbydj.github.io/TheVault/ and reload once.
 2. Choose "Create a new Vault instead" (from "Who's checking in?", or Me > Privacy, backup & account > Switch person). Name it "Audit test", give it any password and avatar, and create it.
-3. Go to Me > Privacy, backup & account and scroll to "Version". Record the build number. If it is not the build I tell you, stop and tell me.
+3. Go to Me > Privacy, backup & account and scroll to "Version". Record the build number. It must be **f561bf3** or later. If it is older (e7b6c8e, 65a5fa5), close the tab, reopen the link, reload, and check again; if it is still older, stop and tell me.
 
 **Step 1. Upload (expected: every file accounted for)**
 1. On Home, tap "Start" ("Your first look"), then "Add your documents". Ask me to select all 15 documents at once, then tap Upload.
@@ -153,8 +153,6 @@ Be specific and factual. Do not soften failures, and do not call something fixed
 
 ## Notes for you (not part of the prompt)
 
-- **Which build to tell it:**
-  - If the live site has been updated to 787d66d, the build to check in Step 0 is **787d66d**.
-  - If it is still **e7b6c8e**, tell Claude in Chrome that build instead. Expect F-61 (transfers counted as overdraft fees) and "this week" answered as 14 days. Both are fixed only in 787d66d.
+- **The build to check:** the live site is **f561bf3**, published 2026-12-04. Its app code is the same as 787d66d, so F-61 (transfers counted as overdraft fees) and the "this week" defect are fixed in it.
 - **Starting the audit:** have Claude in Chrome start in a new tab, with your 15 files in one folder you can select from.
 - **After the audit:** send me the report and I will map every item to the findings register (F-01 to F-61), RE-01 to RE-29 and AT-01 to AT-13.

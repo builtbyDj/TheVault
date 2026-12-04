@@ -1,6 +1,6 @@
 # Phase 4: real-world acceptance test
 
-This is a product acceptance test of build **e7b6c8e** (Phase 3) on your 15 original documents. It is not a demonstration. The reference is the original 25-page Claude in Chrome investigation: for every step, record what the investigation saw and what the app shows now. Nothing in this test is passed because a screen loads or records are created.
+This is a product acceptance test of build **f561bf3** (Phase 3 plus the Phase 4 corrections) on your 15 original documents. It is not a demonstration. The reference is the original 25-page Claude in Chrome investigation: for every step, record what the investigation saw and what the app shows now. Nothing in this test is passed because a screen loads or records are created.
 
 **Privacy:**
 - Your documents, screenshots and figures stay on your device and in your private notes.
@@ -11,7 +11,7 @@ This is a product acceptance test of build **e7b6c8e** (Phase 3) on your 15 orig
 
 | # | Step | How | Pass when |
 |---|---|---|---|
-| 1 | Confirm the Phase 3 build | Open https://builtbydj.github.io/TheVault/ and reload once. Go to **Me > Privacy, backup & account > Version**. | The build shows **e7b6c8e** or later. If it shows 65a5fa5 or 43f08d1, close the tab, reopen the link and reload. |
+| 1 | Confirm the Phase 3 build | Open https://builtbydj.github.io/TheVault/ and reload once. Go to **Me > Privacy, backup & account > Version**. | The build shows **f561bf3** or later. If it shows e7b6c8e, 65a5fa5 or 43f08d1, close the tab, reopen the link and reload. |
 | 2 | Back up your existing profile | In your existing Vault, go to **Me > Privacy, backup & account > Download encrypted backup**, choose a password, and keep the file privately. | The file is saved and the message says it was downloaded. |
 | 3 | Create a separate test profile | **Me > Privacy, backup & account > Switch person > Create a new Vault instead**, using a different name (for example "Vault retest"). | Your existing profile is untouched (check its name and data after the test). |
 
@@ -56,7 +56,7 @@ Ask them in this order, and note any answer that names the wrong account, the wr
 
 ## What is already known to be incomplete
 
-The items below are already known to be incomplete. Record them if you see them, but they are not new defects. They are being worked on, on the branch only, so the build you are testing stays fixed during the test:
+The items below are already known to be incomplete. Record them if you see them, but they are not new defects. As of f561bf3 most of these are corrected (see PHASE4-BRANCH-EVIDENCE.md); what remains:
 
 - **Coach:** each figure is checked for what kind of figure it is, but not yet for the right account and period. The label must sit within 40 characters of the figure. This rule is being tested against unfamiliar sentence structures.
 - **Yearly bills** are proposed only after two payments. One documented annual bill can be entered by hand on **Plan > Add a bill** ("Once a year" with its month), but not yet confirmed straight from a single document.

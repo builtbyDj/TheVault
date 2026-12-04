@@ -1,6 +1,6 @@
 # Phase 4: corrections on the work branch during the real-world test
 
-**Status:** these changes are on the work branch only. **The deployed build stays e7b6c8e** while you test it, and nothing here is deployed without your approval. Everything below is developer testing on synthetic data; it is not real-world or independent verification.
+**Status:** deployed on 2026-12-04 at your request, before you began the real-world test. See the deployment record at the end of this document. Everything below is developer testing on synthetic data; it is not real-world or independent verification.
 
 ## Important for your test of e7b6c8e: one known defect (F-61)
 
@@ -84,3 +84,14 @@ The tracker now has 1,044 requirements: the 1,042 before plus RE-28 and RE-29. *
   - A figure with no label at all is checked only for existing somewhere in your records.
   - The older entity check still splits clauses at commas inside amounts.
 - **No expansion work** on the Ripple Effect or Challenges.
+
+## Deployment (2026-12-04, at your request)
+
+- **Request:** you asked for the newest version with all the fixes before starting your test, then said "go ahead".
+- **Published:** main was fast-forwarded from e7b6c8e to **f561bf3**.
+- **What f561bf3 contains:** the app code of 787d66d plus the audit-prompt document. No app code differs from 787d66d.
+- **Before publishing:** 431 tests passed.
+- **Publish run:** "Test and publish" run 47380803804 succeeded. The test job finished at 16:53:08Z and the deploy job at 16:53:36Z.
+- **Live version:** the GitHub Pages deployment record is for commit f561bf3 (2026-12-04T16:53:09Z). In the app, Me > Privacy, backup & account > Version should show f561bf3.
+- **Rollback:** fast-forward main back to e7b6c8e if needed.
+- **Status:** this is not a declaration that the re-engineering is complete.
