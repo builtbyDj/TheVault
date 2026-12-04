@@ -47,10 +47,13 @@ SUB2.push('repair');
 var UPR = null, UPOV = {}, DST = null;
 upload = async function () {
   const files = [...$('#file').files]; const lines = [], pending = []; EX = null; EXQ = [];
-  for (const f of files) { let text = null; try { text = await fileText(f); } catch (e) { text = null; }
-    if (/^image\//.test(f.type) && !text) { lines.push({ name: f.name, status: 'not read', note: 'no text found in the image' }); continue; }
+  /* the batch is announced first, so a file that never arrives (refresh, closed tab, lost connection) is still known (A1) */
+  let batchId = null; if (files.length) { const bb = await _api('/api/upload/batch', 'POST', { files: files.map(f => ({ name: f.name, size: f.size })) }); if (bb.ok) batchId = bb.j.batchId; }
+  for (const [ix, f] of files.entries()) { let text = null; try { text = await fileText(f); } catch (e) { text = null; }
+    if (/^image\//.test(f.type) && !text) { lines.push({ name: f.name, status: 'not read', note: 'no text found in the image' }); if (batchId) await _api('/api/upload/batch/skip', 'POST', { batchId, index: ix, reason: 'no text found in the image, so it was not sent' }); continue; }
     const b64 = await new Promise(r => { const x = new FileReader(); x.onload = () => r(x.result.split(',')[1]); x.readAsDataURL(f); });
-    const r = await api('/api/upload', 'POST', { name: f.name, mime: f.type, data: b64, text: text || undefined }); const idn = r.j && r.j.identity;
+    const r = await api('/api/upload', 'POST', { name: f.name, mime: f.type, data: b64, text: text || undefined, batchId, index: ix }); const idn = r.j && r.j.identity;
+    if (r.ok && r.j.duplicate) { lines.push({ name: f.name, status: 'already in your Vault', what: '', note: r.j.note }); continue; } /* the same file again is never a second copy (A3) */
     const what = idn ? `${idn.kind.replace('_', ' ')}${idn.institution ? ' from ' + idn.institution : ''}${idn.last4 ? ' ending ' + idn.last4 : ''}` : 'unidentified';
     if (r.ok) { lines.push({ name: f.name, status: r.j.found ? 'filed' : 'stored, not read', what, note: r.j.found ? `${r.j.added} new of ${r.j.found} rows${r.j.reconciles ? ', reconciled to its own totals' : r.j.reconciles === false ? ', did NOT reconcile - check it' : ''}` : (r.j.warning || (r.j.warnings || [])[0] || '') }); if (r.j.extraction && r.j.extraction.type !== 'unknown') { EXQ.push({ ...r.j.extraction, _file: f.name, _doc: r.j.docId || null }); const ln = lines[lines.length - 1]; ln.status = 'values to review'; ln.note = `values read from it wait for your review below (${EXQ.length})`; } if (r.j.state) S = r.j.state; }
     else if (r.j && r.j.needsAccount && r.j.docId) { lines.push({ name: f.name, status: 'needs your confirmation', what, note: r.j.roleClash || (r.j.match && r.j.match.reason) || '' }); pending.push({ docId: r.j.docId, text: text || '' }); }

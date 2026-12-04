@@ -107,6 +107,9 @@ async function local(method, path, bodyText, token) {
   if (path === '/api/logout') { await persist(); lock(); return json(200, { ok: true }); }
   const r = await call(active.app, method, path, bodyText || null, token);
   if (path === '/api/account' && method === 'DELETE' && r.status === 200) { await delProfile(active.pid); active = null; clearTimeout(saveTimer); return r; }
+  // uploads and document reads are saved before the answer returns, whatever the answer: a document stored and waiting for
+  // your confirmation (409) must survive a refresh or a closed tab (A1)
+  if (/^\/api\/(?:upload|documents)\b/.test(path) && method !== 'GET') await persist();
   if (r.status < 400) {
     persistSoon();
     if ((path === '/api/game' && method === 'GET') || path === '/api/me') { try { const j = JSON.parse(r.body); const p = await getProfile(active.pid); if (p) { if (j.me) { p.name = j.me.name; p.avatar = j.me.avatar; } if (j.level) p.level = j.level.level; if (j.name) p.name = j.name; if (j.avatar) p.avatar = j.avatar; if (typeof j.hidden === 'boolean') p.hidden = j.hidden; await putProfile(p); } } catch {} }
