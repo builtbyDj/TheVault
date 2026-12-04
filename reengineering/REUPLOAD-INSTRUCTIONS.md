@@ -8,7 +8,7 @@ These steps let you test the corrected import pipeline with your real documents.
 
 1. Open https://builtbydj.github.io/TheVault/ and reload the page once. The app works offline, so a phone may show the previous copy until it reloads.
 2. Sign in, go to **Me > Privacy, backup & account** and scroll to **Version**.
-3. Check the build number. It should be **65a5fa5** or later. If it still shows 43f08d1, close the tab, open the link again and reload.
+3. Check the build number. It should be **e7b6c8e** (Phase 3) or later. If it still shows 65a5fa5 or 43f08d1, close the tab, open the link again and reload.
 
 ## 2. Back up your existing profile
 

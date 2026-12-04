@@ -202,3 +202,21 @@ Evidence:
 - **The Coach checks are partial** (RE-23, section 5).
 - **Your first look is a guided path, not a new engine.** Its priorities order what the picture, the integrity checks and Payday already say.
 - **No deployment.** Phase 3 is on the work branch only. Phase 4 is your real-world re-test, compared with the original Claude in Chrome investigation.
+
+## Deployment (owner-approved 2026-12-04 for controlled real-world testing)
+
+- **Approval:** Phase 3 was approved for your real-world re-test. It is not the completion of the re-engineering, and the app is not production-ready.
+- **Published:** main was fast-forwarded from 65a5fa5 (Phase 2) to **e7b6c8e**.
+- **What e7b6c8e contains:** commit 01830be plus one commit (e7b6c8e) that only changes tests, the tracker and documents. No app code changed since 01830be (`git diff 01830be e7b6c8e -- src public scripts web` is empty).
+- **Why that extra commit was needed:** on 2026-12-04 three tests depended on the date:
+  - Two Coach conversations assumed which bills fall in the 14-day "due soon" window. They also failed that day on the already-deployed 65a5fa5, so the cause was the tests, not Phase 3.
+  - The overdraft-coverage test assumed the paycheck in view always has enough optional money.
+  - Their due days are now relative to today, and the overdraft test accepts a stated shortfall. The full suite passes with the clock set to 2026-12-01, 12-28, 2027-01-30, 03-31, 05-15 and 07-01, and today.
+- **Publish run:** "Test and publish" run 47373710803 succeeded. The test job finished at 2026-12-04T16:15:05Z; the deploy job, which needs the tests to pass, finished at 16:15:21Z.
+- **Live version:** the GitHub Pages deployment record is for commit e7b6c8e (2026-12-04T16:15:06Z).
+- **Not checked from here:** this environment's network does not reach builtbydj.github.io. In the app, check **Me > Privacy, backup & account > Version**: it should show build e7b6c8e.
+- **No schema change:** profiles and backups from 08aab62, 43f08d1 and 65a5fa5 open as before.
+- **Rollback:** fast-forward main back to 65a5fa5 (Phase 2) if needed.
+- **INV-7 closed:** you confirmed there were 15 documents and no 16th. RE-27 is done.
+- **Tracker after this commit:** DONE 880, PARTIAL 18, DEFECTIVE 4, NOT BUILT 2, NOT INDEPENDENTLY VERIFIED 91.
+- **Re-test protocol:** `reengineering/PHASE4-RETEST.md`.
