@@ -2,7 +2,7 @@
 
 **Status:** deployed on 2026-12-04 at your request, before you began the real-world test. See the deployment record at the end of this document. Everything below is developer testing on synthetic data; it is not real-world or independent verification.
 
-## Important for your test of e7b6c8e: one known defect (F-61)
+## One defect found in e7b6c8e (F-61), fixed in f561bf3
 
 Found on 2026-12-04 while checking history with stale balances. **It is present in the deployed build e7b6c8e.**
 
@@ -78,7 +78,7 @@ The tracker now has 1,044 requirements: the 1,042 before plus RE-28 and RE-29. *
 
 ## What I have not done
 
-- **Nothing deployed.** e7b6c8e stays live during your test.
+- **Deployment:** these corrections were held on the branch until you asked for them; they are now live as f561bf3 (see the record below). Nothing else has been deployed.
 - **Real documents** are still untested by me, and held-out documents are still pending.
 - **Coach limits remaining:**
   - A figure with no label at all is checked only for existing somewhere in your records.

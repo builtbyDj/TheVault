@@ -56,10 +56,10 @@ Ask them in this order, and note any answer that names the wrong account, the wr
 
 ## What is already known to be incomplete
 
-The items below are already known to be incomplete. Record them if you see them, but they are not new defects. As of f561bf3 most of these are corrected (see PHASE4-BRANCH-EVIDENCE.md); what remains:
+The items below are already known to be incomplete. Record them if you see them, but they are not new defects.
 
-- **Coach:** each figure is checked for what kind of figure it is, but not yet for the right account and period. The label must sit within 40 characters of the figure. This rule is being tested against unfamiliar sentence structures.
-- **Yearly bills** are proposed only after two payments. One documented annual bill can be entered by hand on **Plan > Add a bill** ("Once a year" with its month), but not yet confirmed straight from a single document.
-- **Financial DNA** needs the same two months for every pattern. Some patterns need more history and some need less.
-- **Stale balances:** when balances are out of date, "safe to spend" is held. Whether every historical insight stays available in that state is being checked.
+**Corrected in f561bf3** (see PHASE4-BRANCH-EVIDENCE.md): time periods (F-60), transfers counted as fees (F-61), Coach checks of account, month and period, one documented annual payment, thresholds per DNA pattern, and history with stale balances. If any of these fails on your documents, record it as a failure.
+
+**Still incomplete in f561bf3:**
+- **Coach:** a figure with no label at all is checked only for existing somewhere in your records. The older entity check still splits clauses at commas inside amounts.
 - **Held-out documents:** the readers are tested only on developer-made replicas. Your documents are the first real-world test of the new readers.
