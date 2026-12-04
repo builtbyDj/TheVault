@@ -43,13 +43,15 @@ function matchAccount(det, accounts) {
   const act = accounts.filter(a => a.active !== 0); const same = (x, y) => x && y && String(x).toLowerCase() === String(y).toLowerCase(); const role = det.role || 'unknown';
   const word = role === 'liability' ? 'card or loan' : det.type === 'wallet' ? 'wallet' : det.type === 'savings' ? 'savings' : 'bank';
   const suggest = { type: role === 'liability' ? (det.type === 'loan' ? 'loan' : 'credit card') : det.type || 'checking', institution: det.institution || null, last4: det.last4 || null };
-  const out = (match, confidence, reason, extra = {}) => ({ match, confidence, reason, role, suggest, needsChoice: confidence !== 'high', candidates: act.filter(a => role === 'unknown' || roleOfAccount(a) === role || fresh(a)).map(a => ({ id: a.id, name: a.name, institution: a.institution, last4: a.last4, type: a.type })), ...extra });
+  const out = (match, confidence, reason, extra = {}) => ({ match, confidence, reason, role, suggest, needsChoice: confidence !== 'high', candidates: act.filter(a => role === 'unknown' || roleOfAccount(a) === role || (fresh(a) && role !== 'liability')).map(a => ({ id: a.id, name: a.name, institution: a.institution, last4: a.last4, type: a.type })), ...extra });
   // an account of the other role is never a match: a card statement never joins a bank account, and a bank statement never joins a card
-  const fits = a => role === 'unknown' || roleOfAccount(a) === role || placeholder(a);
+  // owner decision F-63 (2026-12-04): a card or loan statement never takes over the starting or any checking account, even an
+  // empty one; it is proposed as its own separate account. Only an asset statement may claim the untouched starting account.
+  const fits = a => role === 'unknown' || roleOfAccount(a) === role || (placeholder(a) && role !== 'liability');
   if (det.last4) { const hits = act.filter(a => a.last4 === det.last4 && (!det.institution || !a.institution || same(a.institution, det.institution)));
     if (hits.length === 1 && fits(hits[0])) return out(hits[0].id, 'high', `matched on ${[hits[0].institution, 'ending ' + det.last4].filter(Boolean).join(' + ')}`);
     if (hits.length === 1) return out(null, 'none', `this is a ${word} statement ending ${det.last4}, but ${hits[0].name} is a ${hits[0].type} account - it needs its own account`); }
-  if (act.length === 1 && fresh(act[0]) && (role !== 'liability' || placeholder(act[0]))) return out(act[0].id, 'high', 'your first account (I filled in its details from the statement)', { claim: true });
+  if (act.length === 1 && fresh(act[0]) && role !== 'liability') return out(act[0].id, 'high', 'your first account (I filled in its details from the statement)', { claim: true });
   const conflicts = a => (det.last4 && a.last4 && a.last4 !== det.last4) || (det.institution && a.institution && !same(a.institution, det.institution));
   const chain = a => (a.stmts || []).some(s => (det.opening != null && Math.abs(det.opening) >= 0.01 && s.closing != null && Math.abs(det.opening - s.closing) < 0.005) || (det.ending != null && Math.abs(det.ending) >= 0.01 && s.opening != null && Math.abs(det.ending - s.opening) < 0.005));
   if (det.institution) { const hits = act.filter(a => same(a.institution, det.institution) && !conflicts(a) && fits(a));

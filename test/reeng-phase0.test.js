@@ -45,9 +45,21 @@ test('P0-03 opposite case: a card statement that names its last four goes straig
   const a = (await P.commit('harbor-oct.txt', t1, { newAccount: { name: 'Harbor card', last4: '4821' } })).j.accountId; const r = (await P.up('harbor-nov.txt', t2)).j;
   assert.equal(r.accountId, a, 'matched on the last four and the card role'); assert.equal(accounts(P.uid).find(x => x.type === 'checking').type, 'checking');
 });
-test('P0-04 a brand-new profile whose first upload is a card statement: the untouched starting account becomes that card (claimed, not converted)', async () => {
-  const P = await person(); const r = (await P.up('card-a-sep.txt', S.cardA[0])).j; assert.equal(r.added, 3); const a = accounts(P.uid)[0]; assert.equal(a.type, 'credit card');
-  assert.equal(db.prepare("SELECT count(*) n FROM audit WHERE user_id=? AND action='account_claimed'").get(P.uid).n, 1, 'the claim is recorded');
+test('P0-04 (owner decision F-63, 2026-12-04) a brand-new profile whose first upload is a card statement: the starting account is NOT taken over; a separate card account is proposed', async () => {
+  // Was: the untouched starting account became the card. The owner overrode that rule after the real-world test: a card
+  // statement never takes over the starting or a checking account, even an empty one.
+  const P = await person(); const r = await P.up('card-a-sep.txt', S.cardA[0]); assert.equal(r.status, 409, 'waits for its own account');
+  const a = accounts(P.uid); assert.equal(a.length, 1); assert.equal(a[0].type, 'checking'); assert.equal(a[0].name, 'Main account'); assert.equal(db.prepare('SELECT count(*) n FROM transactions WHERE user_id=?').get(P.uid).n, 0);
+  assert.equal(db.prepare("SELECT count(*) n FROM audit WHERE user_id=? AND action='account_claimed'").get(P.uid).n, 0, 'nothing claimed');
+  const pv = (await P.c('/api/import/preview', 'POST', { name: 'card-a-sep.txt', text: S.cardA[0] })).j; assert.equal(pv.account.match.match, null); assert.equal(pv.account.match.suggest.type, 'credit card');
+  assert.ok(!pv.account.match.candidates.some(c => c.id === a[0].id), 'the starting account is not offered for a card');
+  // choosing the starting account explicitly is refused too
+  const forced = await P.commit('card-a-sep.txt', S.cardA[0], { accountId: a[0].id }); assert.equal(forced.status, 409); assert.equal(accounts(P.uid)[0].type, 'checking');
+  // the proposed separate account takes it
+  const ok = (await P.commit('card-a-sep.txt', S.cardA[0], { newAccount: { name: 'Northwind Bank card', type: 'credit card', institution: 'Northwind Bank' } })).j; assert.equal(ok.added, 3);
+  const after = accounts(P.uid); assert.equal(after.length, 2); assert.equal(after[0].type, 'checking'); assert.equal(after[1].type, 'credit card');
+  // opposite: a bank statement first still fills in the untouched starting account
+  const Q = await person(); assert.equal((await Q.up('checking-aug.txt', S.checking[0])).status, 200); assert.equal(accounts(Q.uid).length, 1); assert.ok(db.prepare('SELECT count(*) n FROM transactions WHERE account_id=?').get(accounts(Q.uid)[0].id).n > 0, 'filed into the starting account');
 });
 
 // ---------- RE-04 / RE-05 / RE-06: debts per card, named by issuer, newest terms win, unknown stays unknown ----------
@@ -188,8 +200,9 @@ test('P0-19 an account the person set up is never claimed or retyped by a docume
   const r = await P.up('card.txt', S.cardA[0]); assert.equal(r.status, 409, 'a card statement does not claim the savings account the person set'); assert.equal(accounts(P.uid)[0].type, 'savings');
   const Q = await person(); const mine = (await Q.c('/api/accounts', 'POST', { name: 'Everyday', type: 'checking' })).j.id; await Q.c('/api/accounts/' + accounts(Q.uid)[0].id, 'PUT', { name: 'Old placeholder' });
   const rq = (await Q.commit('chk.txt', S.checking[0], { accountId: mine })).j; assert.equal(rq.accountId, mine); assert.equal(db.prepare('SELECT type FROM accounts WHERE id=?').get(mine).type, 'checking', 'chosen explicitly and the role fits: filed, type unchanged');
-  // opposite: the untouched starting account is still claimed by the first document
-  const T = await person(); assert.equal((await T.up('card.txt', S.cardA[0])).j.added, 3); assert.equal(accounts(T.uid)[0].type, 'credit card');
+  // opposite (owner decision F-63): the untouched starting account is claimed by a first bank statement, never by a card statement
+  const T = await person(); assert.equal((await T.up('card.txt', S.cardA[0])).status, 409); assert.equal(accounts(T.uid)[0].type, 'checking');
+  const U = await person(); assert.equal((await U.up('chk.txt', S.checking[0])).status, 200); assert.equal(accounts(U.uid).length, 1); assert.equal(accounts(U.uid)[0].type, 'checking');
 });
 test('P0-20 repair never groups by issuer or closing day alone; a statement that could continue two cards needs the person to confirm', () => {
   const st = (id, end, opening, closing) => ({ id, doc_id: null, period_start: null, period_end: end, opening, closing, format: 'card' });

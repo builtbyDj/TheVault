@@ -13,7 +13,7 @@ const T4 = 'test/reeng-phase4.test.js (work branch, not deployed)'; const T3 = '
 const NB = 'Not built: planned for a later re-engineering phase (see CORRECTIVE-PLAN.md section 7).';
 const rows = [
   re('RE-01', 'Imports never change an account\'s type', 'A card document resolves to a card account or a new one; an account with evidence never changes type', 'VLT-001', 'DONE', `${T0} P0-01, P0-02, P0-15 (invariant); ${B0}; src/server.js syncCardDebt/fillAccount`),
-  re('RE-02', 'No silent commit of an uncertain match', 'Only a high-confidence, role-compatible match is used without asking; the untouched starting account may be claimed once', 'VLT-021 (found in code review)', 'DONE', `${T0} P0-01, P0-04; server.js ingestText`),
+  re('RE-02', 'No silent commit of an uncertain match', 'Only a high-confidence, role-compatible match is used without asking; the untouched starting account may be claimed once, by a bank or wallet statement only (owner decision F-63, 2026-12-04: a card statement never takes over a checking account)', 'VLT-021 (found in code review)', 'DONE', `${T0} P0-01, P0-04; server.js ingestText`),
   re('RE-03', 'Role-aware account resolver', 'Institution + last four + role; a liability never matches a cash account; unsure -> new account with the reason', 'VLT-002', 'DONE', `${T0} P0-02, P0-03; src/accounts.js matchAccount`),
   re('RE-04', 'Obligations per card, named by issuer, with source', 'One debt per card account, issuer name, source document and statement date; never merged', 'VLT-003, VLT-023', 'DONE', `${T0} P0-05; reminders checked`),
   re('RE-05', 'Newest statement wins for card terms', 'Balance, APR, minimum, due day, limit from the newest statement; older never overwrites', 'VLT-011', 'DONE', `${T0} P0-05`),
