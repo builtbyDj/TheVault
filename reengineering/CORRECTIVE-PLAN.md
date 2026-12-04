@@ -156,7 +156,7 @@ Severity scale, from the report:
 | INV-4 | Which path created the car-loan debt with "verified" and a null balance | Replay the question and auto-fill paths on a replica |
 | INV-5 | The bank statement classified as a utility bill or auto loan: confirm the tie-break order is the cause on a replica | Replica + `classifyDoc` |
 | INV-6 | Screens not exercised: Settings, Budget, Goal Architect, Calendar, Memory, Decision Journal, Monthly review, plus the Ripple Effect and the Challenges, which read the same data | Run them on a replica profile after Phase 0 |
-| INV-7 | Whether a 16th document exists (car-loan statement, savings statement, credit report) | Owner |
+| INV-7 | Whether a 16th document exists (car-loan statement, savings statement, credit report) | **Closed 2026-12-04:** the owner confirmed there were 15 documents; no 16th exists. The car loan and the savings account appear only in the statements' own rows (the car payment is proposed as a loan payment with an unknown balance; the savings account is proposed from its transfers). |
 | INV-8 | How profiles already damaged should be repaired (see decision D2) | Dry-run design on a replica of a damaged profile |
 | INV-9 | The DNA profile "Breaking the Debt Cycle" came from one card balance moving. What evidence threshold should a profile need? | Review `dna.js` thresholds against the replica |
 

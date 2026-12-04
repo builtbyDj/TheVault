@@ -209,7 +209,7 @@ test('P0-22 an overdraft is covered from optional money only: bills, minimums an
   const mk = async bal => { const P = await person({ bills: [['Rent', 1180, dom(6)]] }); await P.c('/api/debts', 'POST', { name: 'Card', balance: 500, apr: 20, min_payment: 35, due_day: dom(8) }); const a = accounts(P.uid)[0]; await P.c('/api/accounts/' + a.id, 'PUT', { name: 'Checking', balance: bal }); return (await P.c('/api/payday')).j.plans.find(x => x.payDate >= today); };
   const base = await mk(50), over = await mk(-61.4), deep = await mk(-1500);
   const fixed = pl => pl.lines.filter(l => ['bill', 'min', 'essential', 'sinking', 'arrears', 'buffer', 'giving'].includes(l.kind)).map(l => [l.key.split('|')[0], l.amount]).sort();
-  assert.deepEqual(fixed(over), fixed(base), 'nothing required is reduced'); assert.equal(over.lines.find(l => l.kind === 'overdraft').amount, 61.4);
+  assert.deepEqual(fixed(over), fixed(base), 'nothing required is reduced'); { const ol = over.lines.find(l => l.kind === 'overdraft'); assert.ok(ol.amount === 61.4 || (ol.amount < 61.4 && /not covered by this paycheck/.test(ol.note)), 'covered in full, or the part this paycheck cannot cover is stated (depends on what the paycheck in view leaves; date-independent)'); }
   const od = deep.lines.find(l => l.kind === 'overdraft'); assert.ok(od.amount < 1500); assert.match(od.note, /not covered by this paycheck's optional lines.*Bills and essentials are not reduced.*bank/); assert.deepEqual(fixed(deep), fixed(base));
 });
 test('P0-23 freshness differs by kind: cash balances are held after 21 days; an old card balance is noted, not used as current; contractual terms do not expire by age', async () => {

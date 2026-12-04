@@ -40,8 +40,8 @@ test.before(async () => { db = D.open(':memory:'); srv = createApp(db).server; a
 test.after(() => { srv.close(); srv2.close(); });
 const setup = async (b = () => base) => { const t = await signup(b); const c = mk(b, t);
   for (const [key, value] of [['monthly_income', '3200'], ['pay_schedule', 'biweekly'], ['paycheck_amount', '1476.92'], ['next_payday', day(3)]]) await c('/api/profile', 'POST', { key, value, provenance: 'verified' });
-  await c('/api/bills', 'POST', { name: 'Rent', amount: 1230, due_day: 1 }); await c('/api/bills', 'POST', { name: 'Other', amount: 1600, due_day: 10 });
-  await c('/api/debts', 'POST', { name: 'Visa', balance: 900, apr: 24, min_payment: 35, due_day: Number(day(5).slice(8, 10)), interest_method: 'monthly' }); await c('/api/debts', 'POST', { name: 'Store card', balance: 400, apr: 29, min_payment: 25, due_day: 20, interest_method: 'monthly' });
+  await c('/api/bills', 'POST', { name: 'Rent', amount: 1230, due_day: Number(day(2).slice(8, 10)) }); /* due inside 'this week' whatever today's date is (was the 1st: the multi-turn test passed only near the start of a month) */ await c('/api/bills', 'POST', { name: 'Other', amount: 1600, due_day: 10 });
+  await c('/api/debts', 'POST', { name: 'Visa', balance: 900, apr: 24, min_payment: 35, due_day: Number(day(5).slice(8, 10)), interest_method: 'monthly' }); await c('/api/debts', 'POST', { name: 'Store card', balance: 400, apr: 29, min_payment: 25, due_day: Number(day(18).slice(8, 10)), interest_method: 'monthly' }); /* outside the 14-day 'due soon' window on any date */
   const a = (await c('/api/accounts')).json.accounts[0]; await c('/api/accounts/' + a.id, 'PUT', { name: 'Checking', balance: 1500 }); return c; };
 
 test('C-T01..C-T11: one coach answers from the tools, with evidence; old route uses the same coach (R-04)', async () => {
