@@ -49,7 +49,7 @@ SUB2.push('obligations');
 function exNext() { EXQ.shift(); EX = EXQ[0] || null; render(); }
 { const _exCard = exCard; exCard = function () { const h = _exCard(); if (!h || !EXQ.length) return h; const k = EXQ.indexOf(EX); const head = `<div class="mut" id="exqueue" style="margin:0 0 6px">Document ${k < 0 ? 1 : k + 1} of ${EXQ.length}${EX && EX._file ? ': ' + esc(EX._file) : ''}</div>`;
   return h.replace('onclick="EX=null;render()"', 'onclick="exNext()"').replace(/(<div class="card"[^>]*>)/, '$1' + head); }; }
-{ const _applyEx = applyEx; applyEx = async function () { const rest = EXQ.slice(EXQ.indexOf(EX) + 1); await _applyEx(); if (!EX && rest.length) { EXQ = rest; EX = rest[0]; tab = 'docs'; render(); } else if (!EX) EXQ = []; }; }
+{ const _applyEx = applyEx; applyEx = async function () { const rest = EXQ.slice(EXQ.indexOf(EX) + 1); const doc = EX && EX._doc; await _applyEx(); if (!EX && doc) { await _api(`/api/documents/${doc}/mark`, 'POST', { status: 'reviewed' }); DST = null; } if (!EX && rest.length) { EXQ = rest; EX = rest[0]; tab = 'docs'; render(); } else if (!EX) EXQ = []; }; }
 /* ---------- the first look (Phase 3, F-36): seven steps from documents to a plan ---------- */
 var JNY = null;
 function jnyLoad() { _api('/api/journey').then(r => { JNY = r.ok ? r.j : { error: (r.j && r.j.error) || 'failed' }; render(); }); }
@@ -72,3 +72,61 @@ startAssess = async function () { await api('/api/onboarding', 'POST', { status:
 { const _rep3 = reUploadReport; reUploadReport = function () { const h = _rep3(); if (!h || !UPR || (!UPR.results && UPR.pending.length)) return h; JNY = null; return h + `<div class="card"><a class="chip" id="tojourney" onclick="jnyGo('journey')">Continue your first look</a></div>`; }; }
 /* Home: the start card (no data yet) or "continue your first look" (until its steps are done), above the rest */
 { const _homePIC = window.homeV3; if (_homePIC) window.homeV3 = function () { const h = _homePIC(); let c = ''; try { c = startCard(); } catch (e) { c = ''; } if (!c) return h; const at = h.indexOf('<div class="card"'); return at < 0 ? c + h : h.slice(0, at) + c + h.slice(at); }; }
+
+/* ---------- reminders by email or phone through the person's own calendar (nothing is sent by The Vault) ---------- */
+function calReminders(days) { dl('/api/calendar.ics?days=' + days, 'vault-reminders.ics', 'text/calendar'); toast('Saved. Open the file to add the reminders to your calendar.'); }
+function calCard() {
+  return `<div class="card" id="calrem"><h3>Get reminders by email or phone</h3><div class="mut">The Vault does not send emails or texts, so nothing about your money leaves this device through it. Instead, add your paydays and bills to the calendar you already use. Your calendar then alerts you on your phone, or emails you if you turn that on.</div>`
+    + `<ol class="mut" style="margin:8px 0 0 18px;padding:0"><li>Tap a button below to save the reminders file.</li><li>Open the file. On an iPhone or Mac it goes into Apple Calendar. In Outlook, choose Import. In Google Calendar on a computer, go to Settings, then Import &amp; export, and import it.</li><li>For email in Google Calendar: open Settings, choose the calendar you imported into, and add an Email notification under "All-day event notifications". Apple Calendar and Outlook use the alerts in the file.</li><li>When your bills or paydays change, save a new file and import it again.</li></ol>`
+    + `<div class="mut" style="margin-top:6px">Alerts come the morning of each payday and a few days before each bill. You choose how many days, and whether amounts are shown, on <a onclick="tab='reminders';render()" style="text-decoration:underline;cursor:pointer">Reminders</a>. Amounts are left out unless you turn them on.</div>`
+    + `<div class="g2" style="margin-top:8px"><button onclick="calReminders(90)">Next 3 months</button><button class="ghost" onclick="calReminders(366)">Next 12 months</button></div></div>`;
+}
+{ const _remPIC = reminders; reminders = function () { const h = _remPIC(); if (!RMD) return h; return h.replace('Text, email and push: not available in this edition. ', 'The Vault does not send texts, emails or push messages. For alerts on your phone or by email, use your calendar (below). ') + calCard(); }; window.SCREENS3 = { ...(window.SCREENS3 || {}), reminders }; }
+
+/* ---------- Me: delete my account, at the bottom ---------- */
+async function delAcct() {
+  const nm = String((GM && GM.me && GM.me.name) || '').trim();
+  if (nm) { const typed = prompt(`This permanently deletes the Vault "${nm}" and everything in it from this browser. It cannot be undone.\n\nType ${nm} to confirm.`); if (typed == null) return; if (typed.trim().toLowerCase() !== nm.toLowerCase()) return toast('The name did not match. Nothing was deleted.'); }
+  else if (!confirm('Permanently delete this Vault and everything in it from this browser? This cannot be undone.')) return;
+  const r = await api('/api/account', 'DELETE'); if (!r.ok) return toast(esc((r.j && r.j.error) || 'Your account could not be deleted. Nothing was changed.'));
+  await logout(); toast('Your account and everything in it were deleted from this browser.');
+}
+function delCard() {
+  const nm = (GM && GM.me && GM.me.name) || 'this Vault';
+  return `<div class="card" id="delacct"><h3>Delete my account</h3><div class="mut">Deletes ${esc(nm)}'s Vault and everything in it from this browser: documents, accounts, bills, plans and history. Other people's Vaults on this device are not touched. If you might want it back, download a backup first.</div>`
+    + `<div class="g2" style="margin-top:8px"><button class="ghost" onclick="backup()">Download encrypted backup</button><button class="danger" onclick="delAcct()">Delete my account</button></div></div>`;
+}
+{ const _mePIC = me; me = function () { const h = _mePIC(); if (!GM) return h; return h + calCard() + delCard(); }; }
+
+/* ---------- every stored document: how it was read, and reading the unread ones again (Phase 4 finding F-62) ----------
+   The upload report lives only on the screen; this list comes from the server, so closing the report loses nothing. */
+async function reReadStored(ids) {
+  if (!ids.length) return; toast(`Reading ${ids.length} document${ids.length === 1 ? '' : 's'} again…`, 15000); const lines = [], pending = []; EX = null; EXQ = [];
+  for (const id of ids) {
+    const o = await _api(`/api/documents/${id}/original`); const nm = (o.j && o.j.name) || ('document ' + id);
+    if (!o.ok) { lines.push({ name: nm, status: 'not read', what: '', note: (o.j && o.j.error) || 'The stored copy could not be opened.' }); continue; }
+    const f = new File([Uint8Array.from(atob(o.j.data), c => c.charCodeAt(0))], nm, { type: o.j.mime || '' });
+    let text = null; try { text = await fileText(f); } catch (e) { text = null; }
+    const r = await api(`/api/documents/${id}/read`, 'POST', { text: text || undefined }); const idn = r.j && r.j.identity;
+    const what = idn ? `${idn.kind.replace('_', ' ')}${idn.institution ? ' from ' + idn.institution : ''}${idn.last4 ? ' ending ' + idn.last4 : ''}` : 'unidentified';
+    if (r.ok) { lines.push({ name: nm, status: r.j.found ? 'filed' : 'stored, not read', what, note: r.j.found ? `${r.j.added} new of ${r.j.found} rows${r.j.reconciles ? ', reconciled to its own totals' : r.j.reconciles === false ? ', did NOT reconcile - check it' : ''}` : (r.j.warning || (r.j.warnings || [])[0] || '') });
+      if (r.j.extraction && r.j.extraction.type !== 'unknown') { EXQ.push({ ...r.j.extraction, _file: nm, _doc: id }); const ln = lines[lines.length - 1]; ln.status = 'values to review'; ln.note = `values read from it wait for your review below (${EXQ.length})`; } if (r.j.state) S = r.j.state; }
+    else if (r.j && r.j.needsAccount && r.j.docId) { lines.push({ name: nm, status: 'needs your confirmation', what, note: r.j.roleClash || (r.j.match && r.j.match.reason) || '' }); pending.push({ docId: r.j.docId, text: text || '' }); }
+    else lines.push({ name: nm, status: 'not read', what, note: (r.j && r.j.error) || 'failed' });
+  }
+  EX = EXQ[0] || null; UPR = { lines, pending, plan: null, results: null }; UPOV = {}; DST = null;
+  if (pending.length) { const p = await _api('/api/upload/plan', 'POST', { docs: pending }); if (p.ok) UPR.plan = p.j; }
+  XD = null; BUD = null; IG = null; JNY = null; tab = 'docs'; render(); setTimeout(() => { const e = $('#upreport'); if (e) e.scrollIntoView({ behavior: 'smooth' }); }, 80);
+}
+async function docMark(id, status) { const r = await _api(`/api/documents/${id}/mark`, 'POST', { status }); if (!r.ok) return toast(esc(r.j.error)); DST = r.j; JNY = null; render(); }
+function docStatusCard() {
+  if (!DST) { _api('/api/documents/status').then(r => { if (r.ok) { DST = r.j; render(); } }); return ''; }
+  if (!DST.total) return '';
+  const unread = DST.docs.filter(d => !d.read); const ids = unread.filter(d => d.original).map(d => d.id);
+  const head = unread.length ? `<b>${DST.total} stored, ${DST.read} read, ${unread.length} not read.</b> A document counts as read when its rows are filed into an account or its values are reviewed.` : `<b>All ${DST.total} documents are read.</b>`;
+  const row = d => `<div class="row" style="align-items:flex-start"><span>${esc(d.name || ('document ' + d.id))}<div class="mut" style="font-size:12px">${d.what ? esc(d.what) + ' · ' : ''}${esc(d.note || '')}</div></span><span style="text-align:right;white-space:nowrap"><b style="font-size:12px">${esc(d.status)}</b>${!d.read && d.status !== 'filed' ? `<div><a class="chip" onclick="docMark(${d.id},'aside')">Set aside</a></div>` : d.status === 'set aside' ? `<div><a class="chip" onclick="docMark(${d.id},'unaside')">Bring back</a></div>` : ''}</span></div>`;
+  return `<div class="card" id="docstatus"><h3>Your documents: how each was read</h3><div class="mut">${head}</div>`
+    + (ids.length ? `<div style="margin-top:8px"><button onclick="reReadStored([${ids.join(',')}])">Read the ${ids.length} unread document${ids.length === 1 ? '' : 's'} again</button></div><div class="mut" style="font-size:12px;margin-top:4px">They are read here on your device, then you confirm which account each belongs to. Nothing is filed without you.</div>` : '')
+    + `<details ${unread.length ? 'open' : ''} style="margin-top:8px"><summary style="cursor:pointer" class="mut">Every document (${DST.total})</summary>${DST.docs.map(row).join('')}</details></div>`;
+}
+{ const _docsDST = docsX; docsX = function () { const h = _docsDST(); const c = docStatusCard(); if (!c) return h; const at = h.indexOf('<div class="card" id="upreport"'); if (at < 0) return c + h; const end = h.indexOf('<div class="card"', at + 10); return end < 0 ? h + c : h.slice(0, end) + c + h.slice(end); }; }

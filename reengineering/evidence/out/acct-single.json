@@ -1,0 +1,39 @@
+{
+  "build": "single",
+  "errors": [],
+  "external": [],
+  "checks": {
+    "meCards": {
+      "last2": [
+        "calrem",
+        "delacct"
+      ],
+      "deleteButton": true,
+      "calText": "Get reminders by email or phoneThe Vault does not send emails or texts, so nothing about your money leaves this device through it. Instead, add your paydays and bills to the calendar you already use. Your calendar then alerts you on your phone, or emails you if you turn that on.Tap a button below to save the reminders file.Open the file. On an iPhone or Mac it goes into Apple Calendar. In Outlook, choose Import. In Google Calendar on a computer, go to Settings, then Import & export, and import it.For email in Google Calendar: open Settings, choose the calendar you imported into, and add an Email notification under \"All-day event notifications\". Apple Calendar and Outlook use the alerts in the file.When your bills or paydays change, save a new file and import it again.Alerts come the morning of each payday and a few days before each bill. You choose how many days, and whether amounts are shown, on Reminders. Amounts are left out unless you turn them on.Next 3 monthsNext 12 months"
+    },
+    "ics": {
+      "name": "vault-reminders.ics",
+      "events": 3,
+      "alarms": 3,
+      "phone": true,
+      "amountHidden": true,
+      "calName": true
+    },
+    "reminders": {
+      "calCard": true,
+      "note": "The Vault does not send texts, emails or push messages. For alerts on your phone or by email, use your calendar (below). "
+    },
+    "wrongName": {
+      "stillSignedIn": true,
+      "name": "Delete test",
+      "toast": "The name did not match. Nothing was deleted."
+    },
+    "deleted": {
+      "signedOut": true,
+      "profiles": [
+        "Keeper"
+      ],
+      "screen": "Who's checking in?"
+    }
+  }
+}

@@ -95,3 +95,33 @@ The tracker now has 1,044 requirements: the 1,042 before plus RE-28 and RE-29. *
 - **Live version:** the GitHub Pages deployment record is for commit f561bf3 (2026-12-04T16:53:09Z). In the app, Me > Privacy, backup & account > Version should show f561bf3.
 - **Rollback:** fast-forward main back to e7b6c8e if needed.
 - **Status:** this is not a declaration that the re-engineering is complete.
+
+## After the deployment: your Step 1 result (F-62) and two requests
+
+**What your audit found:**
+- Of 15 documents, 1 was read into an account and 14 into nothing.
+- No reason was shown anywhere.
+- "Your first look" still marked step 1 as done.
+
+**Why the reasons were lost:** what each file was, and why it was not filed, lived only on the upload report, and so did the statements waiting for you to confirm their account. Once the report closed, nothing remained. PDFs are kept only as originals, so nothing could read them again.
+
+**The fix (work branch, then published at your request):**
+
+| Change | Tests |
+|---|---|
+| The server keeps how each document was read and why (filed, waiting for its account, values to review, not read, set aside). | P4-07 to P4-10 |
+| **Add statements** opens with "Your documents: how each was read": every document, its status and its reason. | docs-ui, both builds |
+| "Read the unread documents again" opens each stored original (a PDF is read in your browser, as on upload), reads it again, and goes to the same one confirmation pass. | docs-ui: a PDF and a card statement, report closed, read again, filed |
+| A document with no transactions says what the reader saw (pages, lines of text, lines starting with a date) without repeating any of its words or amounts. | P4-08 |
+| A document that is not a statement can be set aside, and brought back. | P4-08 |
+| Step 1 of "Your first look" is done only when no document is left unread. | P4-07 |
+
+**Not yet known:** why your real files were not read. Your documents never leave your device, so the reason will show on your screen when you tap "Read again". That reason is the next piece of evidence.
+
+**F-63, raised and not changed:** your first readable document was a card statement. By the approved rule P0-04 it took over the starting account, which became "Main account (credit card)". I tried changing the rule so a card always waits for confirmation, but P0-04 says otherwise, so I put it back. It is your decision.
+
+**Your two requests:**
+- **"Delete my account"** is now at the bottom of **Me**, with the backup button next to it. You type the Vault's name to confirm; a wrong name deletes nothing. Only that Vault is deleted.
+- **Reminders by email or phone** work through your own calendar: a reminders file (3 or 12 months) goes into Google, Apple or Outlook calendar, which alerts you or emails you. The Vault sends nothing. Amounts are left out unless you turn them on under Reminders. Alerts follow your lead-days and topic settings. Test P4-11 and acct-ui, both builds.
+
+**Tests:** 436 automated tests pass. The browser runs had 0 page errors and 0 outside requests.

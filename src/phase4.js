@@ -119,6 +119,6 @@ function makePhase4(x) {
       else { const until = rm[2] === 'snooze' ? PD_add(todayStr(), Math.max(1, Math.min(30, Number(b.days || 1)))) : null; db.prepare('INSERT INTO reminder_state(user_id,key,snoozed_until,dismissed) VALUES(?,?,?,?) ON CONFLICT(user_id,key) DO UPDATE SET snoozed_until=excluded.snoozed_until, dismissed=excluded.dismissed').run(uid, key, until, rm[2] === 'dismiss' ? 1 : 0); }
       return json(res, 200, remindersView(uid)); } }
   }
-  return { handle, applyDue, calendar, remindersView, preview };
+  return { handle, applyDue, calendar, remindersView, preview, prefsOf };
 }
 module.exports = { makePhase4 };

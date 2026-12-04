@@ -44,7 +44,7 @@ SUB2.push('repair');
 /* the Accounts screen always offers the check, and shows the banner when something is wrong */
 { const s3 = window.SCREENS3 || {}; if (s3.accts) { const fa = s3.accts; s3.accts = function () { return (reBanner() || '') + fa() + `<div class="card no-print"><a class="chip" onclick="tab='repair';RPS=null;render()">Check and repair my records</a></div>`; }; window.SCREENS3 = s3; } }
 /* ---------- upload report and one confirmation pass (Phase 1, RE-20) ---------- */
-var UPR = null, UPOV = {};
+var UPR = null, UPOV = {}, DST = null;
 upload = async function () {
   const files = [...$('#file').files]; const lines = [], pending = []; EX = null; EXQ = [];
   for (const f of files) { let text = null; try { text = await fileText(f); } catch (e) { text = null; }
@@ -52,11 +52,11 @@ upload = async function () {
     const b64 = await new Promise(r => { const x = new FileReader(); x.onload = () => r(x.result.split(',')[1]); x.readAsDataURL(f); });
     const r = await api('/api/upload', 'POST', { name: f.name, mime: f.type, data: b64, text: text || undefined }); const idn = r.j && r.j.identity;
     const what = idn ? `${idn.kind.replace('_', ' ')}${idn.institution ? ' from ' + idn.institution : ''}${idn.last4 ? ' ending ' + idn.last4 : ''}` : 'unidentified';
-    if (r.ok) { lines.push({ name: f.name, status: r.j.found ? 'filed' : 'stored, not read', what, note: r.j.found ? `${r.j.added} new of ${r.j.found} rows${r.j.reconciles ? ', reconciled to its own totals' : r.j.reconciles === false ? ', did NOT reconcile - check it' : ''}` : (r.j.warning || (r.j.warnings || [])[0] || '') }); if (r.j.extraction && r.j.extraction.type !== 'unknown') { EXQ.push({ ...r.j.extraction, _file: f.name }); const ln = lines[lines.length - 1]; ln.status = 'values to review'; ln.note = `values read from it wait for your review below (${EXQ.length})`; } if (r.j.state) S = r.j.state; }
+    if (r.ok) { lines.push({ name: f.name, status: r.j.found ? 'filed' : 'stored, not read', what, note: r.j.found ? `${r.j.added} new of ${r.j.found} rows${r.j.reconciles ? ', reconciled to its own totals' : r.j.reconciles === false ? ', did NOT reconcile - check it' : ''}` : (r.j.warning || (r.j.warnings || [])[0] || '') }); if (r.j.extraction && r.j.extraction.type !== 'unknown') { EXQ.push({ ...r.j.extraction, _file: f.name, _doc: r.j.docId || null }); const ln = lines[lines.length - 1]; ln.status = 'values to review'; ln.note = `values read from it wait for your review below (${EXQ.length})`; } if (r.j.state) S = r.j.state; }
     else if (r.j && r.j.needsAccount && r.j.docId) { lines.push({ name: f.name, status: 'needs your confirmation', what, note: r.j.roleClash || (r.j.match && r.j.match.reason) || '' }); pending.push({ docId: r.j.docId, text: text || '' }); }
     else lines.push({ name: f.name, status: 'not stored', what, note: (r.j && r.j.error) || 'failed' }); }
   EX = EXQ[0] || null; /* INV-1: every document's proposed values are queued and reviewed in turn; none is replaced by the next */
-  UPR = { lines, pending, plan: null, results: null }; UPOV = {};
+  UPR = { lines, pending, plan: null, results: null }; UPOV = {}; DST = null;
   if (pending.length) { const p = await _api('/api/upload/plan', 'POST', { docs: pending }); if (p.ok) UPR.plan = p.j; }
   XD = null; BUD = null; IG = null; if (EX && !pending.length) return render(); render(); };
 function reUploadReport() { if (!UPR) return ''; const L = UPR.lines; const P = UPR.plan;

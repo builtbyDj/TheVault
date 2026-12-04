@@ -22,10 +22,10 @@ function priorities(pc) {
   return out.sort((a, b) => a.rank - b.rank).slice(0, 5);
 }
 
-function steps({ pc, docs, docsWithRows, plans }) {
+function steps({ pc, docs, docsWithRows, plans, docsUnread = 0 }) {
   const cash = pc.accounts.filter(a => ['checking', 'wallet', 'savings', 'cash'].includes(a.type)); const pr = priorities(pc);
   const S = [
-    { key: 'upload', label: 'Add your documents', done: docs > 0, detail: docs ? `${docs} document${docs === 1 ? '' : 's'} added; ${docsWithRows} read into accounts` : 'Statements from every account you use: checking, wallets, cards (three months is best, one works).', go: 'docs' },
+    { key: 'upload', label: 'Add your documents', done: docs > 0 && !docsUnread, detail: docs ? `${docs} document${docs === 1 ? '' : 's'} added; ${docsWithRows} read into accounts${docsUnread ? `; ${docsUnread} not read yet. Open Add statements to see why and read them again` : ''}` : 'Statements from every account you use: checking, wallets, cards (three months is best, one works).', go: 'docs' },
     { key: 'understand', label: 'What I found', done: pc.accounts.length > 0 && docsWithRows > 0, detail: pc.accounts.length ? pc.accounts.map(a => `${a.name} (${a.type})`).join(', ') : 'Nothing filed yet.', go: 'accts' },
     { key: 'confirm', label: 'Confirm in one pass', done: docsWithRows > 0 && !pc.obligations.proposals.length && !pc.transfers.mentioned.length, detail: pc.obligations.proposals.length || pc.transfers.mentioned.length ? `${pc.obligations.proposals.length} regular payment${pc.obligations.proposals.length === 1 ? '' : 's'} and ${pc.transfers.mentioned.length} account${pc.transfers.mentioned.length === 1 ? '' : 's'} to confirm` : 'Nothing waiting.', go: 'obligations' },
     { key: 'position', label: 'Where you stand', done: cash.some(a => a.balance != null) && !pc.integrity.issues.some(i => i.code === 'STALE_DATA'), detail: cash.length ? cash.map(a => `${a.name} ${a.balance == null ? 'unknown' : money(a.balance)}${a.balanceDate ? ' (' + a.balanceDate + ')' : ''}`).join('; ') : 'No cash account yet.', go: 'obligations' },

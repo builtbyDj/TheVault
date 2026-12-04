@@ -118,6 +118,35 @@ function createApp(db, opts = {}) {
   }
   // Is this a card statement / paystub (review its numbers) rather than a list of bank transactions?
   const isExtractDoc = (text, st) => ['card_statement', 'paystub'].includes(X.detectType(text)) && !['chime', 'csv', 'card'].includes(st.format);
+  /* how each stored document was read, kept on the server so it survives closing the upload report (F-62) */
+  const OUTK = 'doc_outcomes';
+  const outcomes = uid => { const r = db.prepare('SELECT value FROM profile WHERE user_id=? AND key=?').get(uid, OUTK); try { return r ? JSON.parse(r.value) || {} : {}; } catch { return {}; } };
+  const noteOutcome = (uid, docId, o) => { const all = outcomes(uid); all[docId] = { ...o, at: new Date().toISOString() }; db.prepare('INSERT INTO profile(user_id,key,value,provenance,source,updated) VALUES(?,?,?,?,?,?) ON CONFLICT(user_id,key) DO UPDATE SET value=excluded.value,updated=excluded.updated').run(uid, OUTK, JSON.stringify(all), 'verified', 'document reader', new Date().toISOString()); };
+  /* what the reader saw, without any of the document's words or amounts: pages, lines, lines that start with a date */
+  const textShape = text => { const t = String(text || ''); const lines = t.split('\n').filter(l => l.trim()); const dated = lines.filter(l => /^\s*(\d{1,2}[\/\-]\d{1,2}([\/\-]\d{2,4})?|\d{4}-\d{2}-\d{2}|(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? \d{1,2})\b/i.test(l)).length; return { pages: t.split('\f').length, lines: lines.length, dated }; };
+  const shapeText = sh => `The reader found ${sh.pages} page${sh.pages === 1 ? '' : 's'}, ${sh.lines} line${sh.lines === 1 ? '' : 's'} of text and ${sh.dated} line${sh.dated === 1 ? '' : 's'} starting with a date.`;
+  const identOf = pre => { const idn = pre.identity || null; return idn ? { kind: idn.kind, role: idn.role, layout: idn.layout, institution: idn.institution, last4: idn.last4, evidence: idn.evidence, confidence: idn.confidence } : null; };
+  const whatOf = ident => ident ? `${String(ident.kind || '').replace('_', ' ')}${ident.institution ? ' from ' + ident.institution : ''}${ident.last4 ? ' ending ' + ident.last4 : ''}` : 'unidentified';
+  /* one reader for a new upload and for a stored document read again: file it, or say exactly why not */
+  async function readStored(uid, docId, name, text, accountId) {
+    const pre = ST.readStatement(text); const ident = identOf(pre); const what = whatOf(ident); const sh = textShape(text);
+    const res2 = isExtractDoc(text, pre) ? { found: 0, added: 0, format: 'document', warnings: [] } : ingestText(uid, docId, text, { name, accountId }); D.audit(db, uid, 'upload', `${name} +${res2.added}`);
+    if (res2.needsAccount) { const why = res2.roleClash || (res2.match && res2.match.reason) || 'it does not say which account it is'; noteOutcome(uid, docId, { status: 'needs your confirmation', what, note: `Not filed yet: ${why}. Choose the account on Add statements.`, found: res2.found || 0 }); return { code: 409, body: { ...res2, docId, identity: ident, error: `Not filed yet - ${why}. Use Add a month to choose the account or create a new one; nothing was guessed.` } }; }
+    if (!res2.found) { const ex = await X.extractDocument(text, { key: aiKey(uid) }); const known = ex && ex.type !== 'unknown';
+      noteOutcome(uid, docId, known ? { status: 'values to review', what: ex.type.replace('_', ' '), note: 'Values were read from it (not transactions). Review them on Add statements.' } : { status: 'not read', what, note: `No transactions were recognized and it is not a document type the app knows. ${shapeText(sh)} Nothing was guessed.` });
+      return { code: 200, body: { ...res2, docId, identity: ident, extraction: ex, shape: sh, warning: known ? null : 'Stored, but I could not tell what this document is, and no transactions were recognized. ' + shapeText(sh) + ' Nothing was guessed.' } }; }
+    noteOutcome(uid, docId, { status: 'filed', what, note: `${res2.added} new of ${res2.found} rows${res2.reconciles ? ', reconciled to its own totals' : res2.reconciles === false ? ', did NOT reconcile - check it' : ''}`, found: res2.found, added: res2.added });
+    return { code: 200, body: { ...res2, docId, identity: ident, state: snapshot(uid) } };
+  }
+  /* every stored document with its rows, account and last outcome; "read" means rows were filed or values were taken for review */
+  function docStatus(uid) {
+    const oc = outcomes(uid); const rows = Object.fromEntries(db.prepare('SELECT doc_id, count(*) n, max(account_id) acct FROM transactions WHERE user_id=? AND doc_id IS NOT NULL GROUP BY doc_id').all(uid).map(r => [r.doc_id, r]));
+    const names = Object.fromEntries(db.prepare('SELECT id, name FROM accounts WHERE user_id=?').all(uid).map(r => [r.id, r.name]));
+    const docs = db.prepare('SELECT id, name, mime, created, data IS NOT NULL AS has FROM documents WHERE user_id=? ORDER BY id').all(uid).map(d => { const r = rows[d.id]; const o = oc[d.id] || null; const n = r ? r.n : 0;
+      const read = n > 0 || !!(o && ['reviewed', 'set aside'].includes(o.status));
+      return { id: d.id, name: d.name, mime: d.mime, created: d.created, original: !!d.has, rows: n, account: r && r.acct ? names[r.acct] || null : null, read, status: n > 0 ? 'filed' : o ? o.status : 'not read', what: o ? o.what || null : null, note: n > 0 ? `${n} row${n === 1 ? '' : 's'} in ${(r && names[r.acct]) || 'an account'}` : o ? o.note : 'Stored, but nothing was read from it and no reason was recorded (uploaded before reasons were kept). Read it again to see why.' }; });
+    return { docs, total: docs.length, read: docs.filter(d => d.read).length, unread: docs.filter(d => !d.read).length };
+  }
   // A card statement saved into a credit-card account keeps the matching debt in step: the statement's new balance is the
   // verified amount owed (only if it is newer than what we have). With no debt yet, one is created from what the statement shows.
   // A card statement updates the card it belongs to and nothing else. It never changes an account's type: a statement
@@ -545,12 +574,18 @@ function createApp(db, opts = {}) {
       const dt = await docText(b); if (dt.error) return json(res, dt.status, { error: dt.error }); const text = dt.text;
       const e = D.encrypt(a.dek, buf);
       const r = db.prepare('INSERT INTO documents(user_id,name,mime,iv,tag,data,sha,created) VALUES(?,?,?,?,?,?,?,?)').run(uid, b.name, b.mime || '', e.iv, e.tag, e.data, sha, new Date().toISOString());
-      const pre = ST.readStatement(text); const res2 = isExtractDoc(text, pre) ? { found: 0, added: 0, format: 'document', warnings: [] } : ingestText(uid, Number(r.lastInsertRowid), text, { name: b.name, accountId: b.accountId }); D.audit(db, uid, 'upload', `${b.name} +${res2.added}`);
-      const idn = pre.identity || null; const ident = idn ? { kind: idn.kind, role: idn.role, layout: idn.layout, institution: idn.institution, last4: idn.last4, evidence: idn.evidence, confidence: idn.confidence } : null;
-      if (res2.needsAccount) return json(res, 409, { ...res2, docId: Number(r.lastInsertRowid), identity: ident, error: `Not filed yet - ${res2.roleClash || (res2.match && res2.match.reason) || 'it does not say which account it is'}. Use Add a month to choose the account or create a new one; nothing was guessed.` });
-      if (!res2.found) { const ex = await X.extractDocument(text, { key: aiKey(uid) }); return json(res, 200, { ...res2, extraction: ex, warning: ex.type === 'unknown' ? 'Stored, but I could not tell what this document is, and no transactions were recognized. Nothing was guessed.' : null }); }
-      return json(res, 200, { ...res2, docId: Number(r.lastInsertRowid), identity: ident, state: snapshot(uid) });
+      const rr = await readStored(uid, Number(r.lastInsertRowid), b.name, text, b.accountId); return json(res, rr.code, rr.body);
     }
+    // every stored document, how it was read and why; documents that produced nothing can be read again (Phase 4 finding F-62)
+    if (p === '/api/documents/status' && m === 'GET') return json(res, 200, docStatus(uid));
+    { const km = p.match(/^\/api\/documents\/(\d+)\/mark$/); if (km && m === 'POST') { const b = await body(req); const st0 = { reviewed: 'reviewed', aside: 'set aside', unaside: null }[b.status]; if (st0 === undefined) return json(res, 400, { error: 'status must be reviewed, aside or unaside' }); const row = db.prepare('SELECT id FROM documents WHERE id=? AND user_id=?').get(Number(km[1]), uid); if (!row) return json(res, 404, { error: 'No such document.' });
+      const prev = outcomes(uid)[row.id] || {}; noteOutcome(uid, row.id, st0 ? { ...prev, status: st0, note: st0 === 'reviewed' ? 'Its values were reviewed and saved.' : 'You set this document aside; it is not counted as unread.' } : { ...prev, status: 'not read', note: 'Brought back; read it again to see why it was not read.' }); return json(res, 200, docStatus(uid)); } }
+    { const om = p.match(/^\/api\/documents\/(\d+)\/original$/); if (om && m === 'GET') { const row = db.prepare('SELECT id,name,mime,iv,tag,data FROM documents WHERE id=? AND user_id=?').get(Number(om[1]), uid); if (!row) return json(res, 404, { error: 'No such document.' }); if (!row.data) return json(res, 410, { error: 'The original was deleted; add the file again.' });
+      let buf = null; try { buf = D.decrypt(a.dek, row); } catch { buf = null; } if (!buf) return json(res, 422, { error: 'The stored copy cannot be read.' }); return json(res, 200, { id: row.id, name: row.name, mime: row.mime, data: Buffer.from(buf).toString('base64') }); } }
+    { const rm = p.match(/^\/api\/documents\/(\d+)\/read$/); if (rm && m === 'POST') { const b = await body(req); const row = db.prepare('SELECT id,name,mime,iv,tag,data FROM documents WHERE id=? AND user_id=?').get(Number(rm[1]), uid); if (!row) return json(res, 404, { error: 'No such document.' });
+      let text = typeof b.text === 'string' && b.text.trim() ? b.text : null; if (!text && row.data) { let buf = null; try { buf = D.decrypt(a.dek, row); } catch { buf = null; } if (buf) { const dt = await docText({ name: row.name, mime: row.mime, data: Buffer.from(buf).toString('base64') }); if (!dt.error) text = dt.text; } }
+      if (!text) { noteOutcome(uid, row.id, { status: 'not read', note: 'No text could be taken from this file. If it is a scan or a photo, add a screenshot of each page instead.' }); return json(res, 422, { error: 'No text could be taken from this file.', docId: row.id }); }
+      D.audit(db, uid, 'document_read_again', String(row.id)); const rr = await readStored(uid, row.id, row.name, text, b.accountId); return json(res, rr.code, rr.body); } }
     // ---------------- upload report and one confirmation pass (re-engineering Phase 1, RE-20) ----------------
     // files that could not be filed are grouped by what they are (role, issuer, last four, balances that carry from one statement to the
     // next); each group gets one proposed account - an existing one when the evidence is clear, otherwise a new one, pre-filled - and the
@@ -643,10 +678,13 @@ function createApp(db, opts = {}) {
       return json(res, 400, { error: 'Unknown document type.' });
     }
     if (p === '/api/calendar.ics' && m === 'GET') {
-      const cal = P4.calendar(uid, 90); const ev = []; const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z'; const d8 = s => s.replace(/-/g, '');
-      const esc2 = t => String(t).replace(/[,;\\]/g, c => '\\' + c).replace(/\n/g, '\\n');
-      for (const e of cal.entries.filter(e => e.date)) ev.push([e.kind === 'payday' ? e.name : e.name + (e.amount ? ` ($${e.amount})` : ''), e.date, [e.kind, e.recurrence, e.status].filter(Boolean).join(', ')]);
-      const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Vault//EN', ...ev.flatMap(([t, d, desc], i) => ['BEGIN:VEVENT', `UID:vault-${d8(d)}-${i}@local`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${d8(d)}`, `SUMMARY:${esc2(t)}`, `DESCRIPTION:${esc2(desc)}`, 'END:VEVENT']), 'END:VCALENDAR'];
+      /* reminders outside the app without sending anything: the person's own calendar alerts them; amounts only when they chose to show them (P4-06 showAmounts) */
+      const LCP = require('./lifecal'); const pf0 = P4.prefsOf(uid); const pf = { ...LCP.DEFAULT_PREFS, ...pf0, topics: { ...LCP.DEFAULT_PREFS.topics, ...(pf0.topics || {}) } };
+      const days = Math.max(7, Math.min(366, Math.round(Number(url.searchParams.get('days') || 90)) || 90)); const cal = P4.calendar(uid, days); const ev = []; const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z'; const d8 = s => s.replace(/-/g, '');
+      const esc2 = t => String(t).replace(/[,;\\]/g, c => '\\' + c).replace(/\n/g, '\\n'); const slug = t => String(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+      const lead = Math.max(0, Math.min(60, Number(pf.leadDays) || 0)); const before = n => n <= 0 ? 'PT9H' : `-P${n - 1}DT15H`;
+      for (const e of cal.entries.filter(e => e.date)) { const pay = e.kind === 'payday'; if (pay ? !pf.topics.paydays : !pf.topics.bills) continue; ev.push([pay ? e.name : e.name + (pf.showAmounts && e.amount ? ` ($${e.amount})` : ''), e.date, [e.kind === 'payment' ? 'payment due' : e.kind, e.recurrence, e.status].filter(Boolean).join(', ') + '. From The Vault: open the app for the full picture.', pay ? before(0) : before(lead)]); }
+      const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Vault//EN', 'X-WR-CALNAME:The Vault reminders', ...ev.flatMap(([t, d, desc, trig]) => ['BEGIN:VEVENT', `UID:vault-${d8(d)}-${slug(t)}@local`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${d8(d)}`, `SUMMARY:${esc2(t)}`, `DESCRIPTION:${esc2(desc)}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc2(t)}`, `TRIGGER:${trig}`, 'END:VALARM', 'END:VEVENT']), 'END:VCALENDAR'];
       res.writeHead(200, { 'content-type': 'text/calendar', 'cache-control': 'no-store' }); return res.end(lines.join('\r\n'));
     }
     if (p === '/api/report/monthly' && m === 'GET') {
@@ -743,7 +781,7 @@ function createApp(db, opts = {}) {
     if (p === '/api/picture' && m === 'GET') return json(res, 200, PIC.build(db, uid, todayStr()));
     // the first look (Phase 3, F-36): seven steps from documents to a plan, with priorities ranked from the picture
     if (p === '/api/journey' && m === 'GET') { const pc = PIC.build(db, uid, todayStr()); const docs = db.prepare('SELECT count(*) n FROM documents WHERE user_id=?').get(uid).n; const withRows = db.prepare('SELECT count(DISTINCT doc_id) n FROM transactions WHERE user_id=? AND doc_id IS NOT NULL').get(uid).n;
-      let plans = null; try { plans = paydayBuild(uid, 2).plans; } catch (e) { plans = null; } return json(res, 200, JN.steps({ pc, docs, docsWithRows: withRows, plans })); }
+      let plans = null; try { plans = paydayBuild(uid, 2).plans; } catch (e) { plans = null; } return json(res, 200, JN.steps({ pc, docs, docsWithRows: withRows, plans, docsUnread: docStatus(uid).unread })); }
     // regular payments the statements show that are not on file: proposed, never added without your confirmation (RE-15)
     if (p === '/api/obligations' && m === 'GET') { const pc = PIC.build(db, uid, todayStr()); return json(res, 200, { state: pc.obligations.state, proposals: pc.obligations.proposals, bills: pc.obligations.bills, debtMinimums: pc.obligations.debtMinimums }); }
     if (p === '/api/obligations/confirm' && m === 'POST') { const b = await body(req); const pc = PIC.build(db, uid, todayStr()); const byKey = Object.fromEntries(pc.obligations.proposals.map(x => [x.key, x])); const done = [];

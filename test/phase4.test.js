@@ -106,7 +106,12 @@ test('P4-04 API: one calendar over bills, debts, dates and paydays; adding with 
   const c = (await call('/api/life-calendar?days=120', 'GET', null, t)).json; const dog = c.entries.filter(e => e.name === 'Dog vaccines'); assert.equal(dog.length, 1); assert.equal(dog[0].date, due); assert.equal(dog[0].sinking, true);
   assert.equal(c.entries.find(e => e.name === 'Dentist').kind, 'appointment'); assert.ok(c.entries.some(e => e.kind === 'payday')); assert.ok(c.forecast.months.length === 12);
   const pd = (await call('/api/payday', 'GET', null, t)).json; assert.ok(pd.plans.every(p => p.lines.filter(l => l.bill === 'Dog vaccines').length === 1), 'reserved from every paycheck once');
+  /* amounts stay out of the calendar file unless the person turns on "show amounts" (reminder preference, off by default) */
+  const ics0 = await fetch(base + '/api/calendar.ics', { headers: { authorization: 'Bearer ' + t } }).then(r => r.text()); assert.match(ics0, /SUMMARY:Dog vaccines\r\n/); assert.doesNotMatch(ics0, /\$240/); assert.match(ics0, /Dentist/);
+  assert.match(ics0, /BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:Dog vaccines\r\nTRIGGER:-P2DT15H\r\nEND:VALARM/, 'alert at 9am, 3 days before (default lead)');
+  assert.equal((await call('/api/reminders/prefs', 'PUT', { showAmounts: true }, t)).status, 200);
   const ics = await fetch(base + '/api/calendar.ics', { headers: { authorization: 'Bearer ' + t } }).then(r => r.text()); assert.match(ics, /Dog vaccines \(\$240\)/); assert.match(ics, /Dentist/);
+  const ics1y = await fetch(base + '/api/calendar.ics?days=366', { headers: { authorization: 'Bearer ' + t } }).then(r => r.text()); assert.ok(ics1y.split('BEGIN:VEVENT').length > ics.split('BEGIN:VEVENT').length, 'a year holds more than 90 days');
 });
 test('P4-06 API: reminder preferences, snooze, dismiss; outside channels are refused with an explanation', async () => {
   const t = await setup(); await call('/api/bills', 'POST', { name: 'Car payment', amount: 412, due_day: Number(day(2).slice(8, 10)) }, t);
