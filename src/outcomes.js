@@ -26,7 +26,7 @@ function outcomes(x) {
   const due = (x.actions || []).filter(a => a.due && a.due < x.today && ['bill', 'min', 'arrears'].includes(a.kind)); const paid = due.filter(a => a.status === 'paid').length, missed = due.filter(a => a.status === 'missed').length, partial = due.filter(a => a.status === 'partial').length;
   out.verified.missedBills = missed; out.verified.planCompletion = due.length ? { paid, partial, missed, pct: Math.round((paid / due.length) * 100) } : null;
   // overdrafts and late fees from statement lines
-  const tx = x.txs || []; const od = tx.filter(t => t.amount < 0 && /overdraft|nsf|insufficient funds|returned item/i.test(t.description)); const lf = tx.filter(t => t.amount < 0 && /late (fee|charge|payment fee)/i.test(t.description));
+  const tx = x.txs || []; const od = tx.filter(t => t.amount < 0 && /overdraft|\bnsf\b|insufficient funds|returned item/i.test(t.description)); const lf = tx.filter(t => t.amount < 0 && /late (fee|charge|payment fee)/i.test(t.description));
   const byMonth = a => { const o = {}; for (const t of a) { const k = t.date.slice(0, 7); o[k] = D(C(o[k] || 0) - C(t.amount)); } return o; };
   out.verified.overdraftFees = { count: od.length, total: D(-od.reduce((s, t) => s + C(t.amount), 0)), byMonth: byMonth(od) }; out.verified.lateFees = { count: lf.length, total: D(-lf.reduce((s, t) => s + C(t.amount), 0)), byMonth: byMonth(lf) };
   // cash-flow stability: monthly net across full months of statement data

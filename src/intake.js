@@ -71,7 +71,8 @@ function coverage({ today, accounts, statements, txs, debts, profile }) {
 const CONSUMPTION_SKIP = ['Income', 'Other deposit', 'Loan proceeds', 'Investment transfer', 'Reimbursement', 'Savings transfer', 'Refund', 'Card payment', 'Debt payment', 'Car loan', 'Cash advance'];
 const merchantKey = d => String(d || '').toLowerCase().replace(/[#*]\S*|\d{3,}|\b(pos|debit|purchase|card|ach|online|payment|pmt|www|com|inc|llc)\b/g, ' ').replace(/[^a-z& ]/g, ' ').trim().split(/\s+/).slice(0, 2).join(' ');
 const CONVENIENCE = /doordash|uber ?eats|grubhub|postmates|instacart|seamless|caviar|7-?eleven|wawa|sheetz|circle k|quiktrip|starbucks|dunkin|mcdonald|taco bell|chick-?fil|wendy|burger king|chipotle|domino|pizza hut/i;
-const SHORT_TERM = [[/overdraft|nsf|insufficient funds|od fee/i, 'overdraft fees'], [/cash advance/i, 'cash advances'], [/advance america|check ?n ?go|ace cash|speedy cash|payday loan/i, 'payday loans'], [/dave\b|earnin|brigit|moneylion|cleo|klover|floatme/i, 'cash-advance apps'], [/afterpay|klarna|affirm|sezzle|zip ?pay|quadpay/i, 'buy now, pay later']];
+// whole words only: "nsf" sits inside "traNSFer" (re-engineering Phase 4, F-61)
+const SHORT_TERM = [[/overdraft|\bnsf\b|insufficient funds|\bod fee\b/i, 'overdraft fees'], [/cash advance/i, 'cash advances'], [/advance america|check ?n ?go|ace cash|speedy cash|payday loan/i, 'payday loans'], [/dave\b|earnin|brigit|moneylion|cleo|klover|floatme/i, 'cash-advance apps'], [/afterpay|klarna|affirm|sezzle|zip ?pay|quadpay/i, 'buy now, pay later']];
 function analyses({ today, txs, accounts, statements, bills, debts, incomeMonthly, cashOnHand, essentialsMonthly, monthsCovered = null }) {
   const acctType = id => (accounts.find(a => a.id === id) || {}).type || 'checking';
   // re-engineering Phase 3: the picture's months (full months of statements) when given, so every analysis covers the same period as the picture
@@ -105,7 +106,7 @@ function analyses({ today, txs, accounts, statements, bills, debts, incomeMonthl
     const a = r2(we.reduce((s, t) => s - t.amount, 0) / days.we), b = r2(wd.reduce((s, t) => s - t.amount, 0) / days.wd);
     add('weekend', 'Weekend spending', spanDays >= 21, 'about 3 weeks of transactions', { weekendPerDay: a, weekdayPerDay: b }, `Weekend days average ${money(a)}, weekdays ${money(b)}${b ? ` (${a > b ? Math.round((a / b - 1) * 100) + '% more on weekends' : 'not higher on weekends'})` : ''}.`, `${we.length} weekend and ${wd.length} weekday purchases`); }
   // 6 debt dependency
-  { const hits = SHORT_TERM.map(([re, label]) => ({ label, rows: cash.filter(t => re.test(t.description)) })).filter(h => h.rows.length);
+  { const hits = SHORT_TERM.map(([re, label]) => ({ label, rows: cash.filter(t => !own(t) && t.xfer !== 'maybe' && re.test(t.description)) })).filter(h => h.rows.length);
     add('dependency', 'Reliance on credit and short-term borrowing', spanDays >= 21, 'about 3 weeks of transactions', hits.map(h => ({ kind: h.label, count: h.rows.length, total: r2(h.rows.reduce((s, t) => s + Math.abs(t.amount), 0)) })), hits.length ? `Seen: ${hits.map(h => `${h.label} (${h.rows.length}x)`).join(', ')}.` : 'No overdraft fees, payday loans, cash advances or buy-now-pay-later seen.', 'descriptions of every cash transaction'); }
   // 7 convenience
   { const conv = spend.filter(t => t.category === 'Dining' || CONVENIENCE.test(t.description)); const pm = nM ? r2(conv.reduce((s, t) => s - t.amount, 0) / nM) : 0;
@@ -125,7 +126,7 @@ function analyses({ today, txs, accounts, statements, bills, debts, incomeMonthl
     const share = lows.length ? Math.round((lows.reduce((a, b) => a + b, 0) / lows.length) * 100) : null;
     add('timing', 'When money runs short', lows.length >= 2, '2 full pay periods', { lowPointPctIntoCycle: share }, `Money is usually lowest about ${share}% of the way to the next payday.`, `${lows.length} pay periods`); }
   // 12 leakage
-  { const fees = cash.filter(t => t.amount < 0 && (t.category === 'Fees & interest' || /\bfee\b|overdraft|nsf|late charge|interest charge|service charge|atm/i.test(t.description))); const pm = nM ? r2(fees.reduce((s, t) => s - t.amount, 0) / nM) : 0;
+  { const fees = cash.filter(t => t.amount < 0 && !own(t) && t.xfer !== 'maybe' && (t.category === 'Fees & interest' || /\bfee\b|overdraft|\bnsf\b|late charge|interest charge|service charge|\batm (?:fee|withdrawal fee|surcharge)\b/i.test(t.description))); const pm = nM ? r2(fees.reduce((s, t) => s - t.amount, 0) / nM) : 0;
     add('leakage', 'Fees and avoidable interest', spanDays >= 21, 'about 3 weeks of transactions', { monthly: pm, count: fees.length }, fees.length ? `About ${money(pm)} a month in fees and interest charges (${fees.length} charges).` : 'No fees or interest charges seen.', 'fee/interest descriptions and the Fees & interest category'); }
   // 13 volatility
   { const sm = byMonth(spend); const v = nM >= 3 ? cv(Object.values(sm)) : null; add('volatility', 'How much spending changes month to month', nM >= 3, '3 months', { variationPct: v, byMonth: sm }, `Spending varies about ${v}% from month to month.`, `${nM} months`); }

@@ -135,7 +135,7 @@ function makePhase2(x) {
     const c = dnaCtx(uid); const decided = Object.fromEntries(db.prepare("SELECT key,value FROM facts WHERE user_id=? AND area='dna'").all(uid).map(f => [f.key.replace('profile:', ''), f.value]));
     const prof = DNA.profiles(c).map(pf => ({ ...pf, status: decided[pf.key] === 'confirmed' ? 'confirmed by you' : decided[pf.key] === 'disputed' ? 'you said this does not fit' : pf.status })).filter(pf => decided[pf.key] !== 'disputed').concat(DNA.profiles(c).filter(pf => decided[pf.key] === 'disputed').map(pf => ({ ...pf, status: 'you said this does not fit' })));
     const active = prof.filter(x => x.status !== 'you said this does not fit');
-    return { confidence: c.coverage.level, monthsCovered: c.coverage.monthsCovered, skipped: c.facts.onboarding === 'skipped', profiles: prof, primary: active[0] || null, secondary: active[1] || null, strengths: DNA.strengths(c), mri: require('./mri').compute(c), rootCause: DNA.rootCause(c),
+    return { confidence: c.coverage.level, monthsCovered: c.monthsCovered != null ? c.monthsCovered : c.coverage.monthsCovered, /* re-engineering Phase 4: the picture's months, the same everywhere */ skipped: c.facts.onboarding === 'skipped', profiles: prof, primary: active[0] || null, secondary: active[1] || null, strengths: DNA.strengths(c), mri: require('./mri').compute(c), rootCause: DNA.rootCause(c),
       note: 'Patterns in your records and things you told me - not a judgment of you, and not a diagnosis. Confirm what fits; anything that does not fit, say so and it is set aside.' };
   }
 

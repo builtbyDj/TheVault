@@ -43,7 +43,7 @@ function makePhase6(x) {
     const missed = approvedActions(uid).filter(a => a.status === 'missed' && a.due && a.due.slice(0, 7) === ym).length;
     const fl = db.prepare("SELECT * FROM field_log WHERE user_id=? AND entity='debt' AND field='balance' AND as_of<=? ORDER BY as_of").all(uid, end).filter(f => O.VERIFIED_SRC.test(f.source || '')); const lastBy = {}; for (const f of fl) lastBy[f.entity_id] = Number(f.value);
     const sv = savingsStatements(uid).filter(s2 => s2.date <= end);
-    return { income, spending, net: Dd(C(income) - C(spending)), missed, lateFees: fees(/late (fee|charge|payment fee)/i), overdraftFees: fees(/overdraft|nsf|insufficient funds|returned item/i), verifiedDebt: Object.keys(lastBy).length ? Dd(Object.values(lastBy).reduce((s, v) => s + C(v), 0)) : null, verifiedSavings: sv.length ? sv[sv.length - 1].balance : null, categories: cats, transactions: rows.length };
+    return { income, spending, net: Dd(C(income) - C(spending)), missed, lateFees: fees(/late (fee|charge|payment fee)/i), overdraftFees: fees(/overdraft|\bnsf\b|insufficient funds|returned item/i), verifiedDebt: Object.keys(lastBy).length ? Dd(Object.values(lastBy).reduce((s, v) => s + C(v), 0)) : null, verifiedSavings: sv.length ? sv[sv.length - 1].balance : null, categories: cats, transactions: rows.length };
   }
   function reviewView(uid, ym) {
     const [y, m] = ym.split('-').map(Number); const prevYm = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`; const cur = monthStats(uid, ym), prev = monthStats(uid, prevYm);

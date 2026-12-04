@@ -6,6 +6,10 @@
 const r1 = x => Math.round(x * 10) / 10, clamp = x => Math.max(0, Math.min(100, Math.round(x)));
 const money = x => (x < 0 ? '-$' : '$') + Math.abs(x).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 
+// months of statements each records-based pattern needs before it can be shown (a pattern, not a verdict): what one month can
+// already show (income against necessities, spending right after payday) versus what needs repetition (a borrowing cycle,
+// money running short before payday), saving habits (a quarter) and lifestyle growth (half a year of before and after)
+const EVIDENCE_MONTHS = { survivor: 1, impulsive: 1, cycler: 2, cashflow: 2, security: 3, planner: 3, expander: 6 };
 const PROFILES = {
   impulsive: { shown: 'Intentional Spending Journey', internal: 'Impulsive Spender', intervention: 'Cooling-off list and "Can I afford it?" before purchases', go: 'afford' },
   survivor: { shown: 'Building Financial Stability', internal: 'Financial Survivor', intervention: 'Recovery plan, assistance and income planning', go: 'recovery' },
@@ -23,9 +27,10 @@ const PROFILES = {
 //        hasShortage, quizOverall, facts: {key: value}, goals: n, budgets: n }
 function profiles(ctx) {
   const a = k => (ctx.a[k] && ctx.a[k].status === 'ok' ? ctx.a[k].value : null); const f = k => ctx.facts[k]; const out = [];
-  // re-engineering Phase 3 (INV-9): a profile from records needs at least 2 months of statements; one data point never assigns a profile
-  const enough = ctx.monthsCovered == null || ctx.monthsCovered >= 2; const held = [];
-  const add = (key, evidence, basis) => basis === 'records' && !enough ? held.push(key) : out.push({ key, ...PROFILES[key], evidence, basis, status: 'needs your confirmation' });
+  // re-engineering Phase 4 (INV-9): each pattern needs the history that can actually show it - a profile from records is held,
+  // with what it needs, until the statements cover that many months. Profiles from what you said need no statements.
+  const have = ctx.monthsCovered; const held = [], heldNeeds = {};
+  const add = (key, evidence, basis) => { const need = EVIDENCE_MONTHS[key] || 2; if (basis === 'records' && have != null && have < need) { held.push(key); heldNeeds[key] = need; return; } out.push({ key, ...PROFILES[key], evidence, basis, status: 'needs your confirmation', evidenceNeeds: basis === 'records' ? `${need} month${need === 1 ? '' : 's'} of statements` : null }); };
   const B = k => (ctx.pictureBehaviour || []).find(x => x.key === k) || null; const bor = B('borrowing'), od = B('overdraft');
   const pay = a('payday'), freq = a('frequency');
   if (pay && pay.shareFirst3Days >= 50 && freq && freq.perWeek >= 10) add('impulsive', [`${pay.shareFirst3Days}% of each pay period's spending happens in the first 3 days`, `about ${freq.perWeek} purchases a week`], 'records');
@@ -42,7 +47,7 @@ function profiles(ctx) {
   if ((ctx.quizOverall != null && ctx.quizOverall < 50) || /^new/i.test(String(f('experience') || ''))) add('beginner', [ctx.quizOverall != null && ctx.quizOverall < 50 ? `knowledge check ${Math.round(ctx.quizOverall)}%` : 'you said you are new to financial products'], ctx.quizOverall != null && ctx.quizOverall < 50 ? 'knowledge check' : 'you said');
   if (od && od.pattern === 'repeating' && od.value.endedByPaycheck >= 2 && !(ctx.incomeMonthly > 0 && ctx.incomeMonthly >= ctx.necessitiesMonthly + ctx.debtMinimums && ctx.hasShortage)) add('cashflow', [od.text, 'each time the next paycheck brought it back'], 'records');
   if (ctx.incomeMonthly > 0 && ctx.incomeMonthly >= ctx.necessitiesMonthly + ctx.debtMinimums && ctx.hasShortage) add('cashflow', [`take-home ${money(ctx.incomeMonthly)} covers ${money(ctx.necessitiesMonthly + ctx.debtMinimums)} of needs and minimums over a month, but money runs short before a payday`], 'records');
-  out.held = held; return out;
+  out.held = held; out.heldNeeds = heldNeeds; return out;
 }
 
 // MRI dimensions: formula, inputs, unknown when data is insufficient
@@ -150,4 +155,4 @@ function investSteps({ shortage, highAprDebt, emergencyMonths, matchUnclaimed, s
   const next = s.find(x => !x.done); return { steps: s, next: next ? next.step : null, note: 'Education, not investment advice. The Vault never picks investments or moves money.' };
 }
 
-module.exports = { PROFILES, profiles, mri, strengths, rootCause, interview, AMBITIONS, raiseAllocator, smoothing, seSetAside, SE, investSteps };
+module.exports = { EVIDENCE_MONTHS, PROFILES, profiles, mri, strengths, rootCause, interview, AMBITIONS, raiseAllocator, smoothing, seSetAside, SE, investSteps };

@@ -40,8 +40,8 @@ test.before(async () => { db = D.open(':memory:'); srv = createApp(db).server; a
 test.after(() => { srv.close(); srv2.close(); });
 const setup = async (b = () => base) => { const t = await signup(b); const c = mk(b, t);
   for (const [key, value] of [['monthly_income', '3200'], ['pay_schedule', 'biweekly'], ['paycheck_amount', '1476.92'], ['next_payday', day(3)]]) await c('/api/profile', 'POST', { key, value, provenance: 'verified' });
-  await c('/api/bills', 'POST', { name: 'Rent', amount: 1230, due_day: Number(day(2).slice(8, 10)) }); /* due inside 'this week' whatever today's date is (was the 1st: the multi-turn test passed only near the start of a month) */ await c('/api/bills', 'POST', { name: 'Other', amount: 1600, due_day: 10 });
-  await c('/api/debts', 'POST', { name: 'Visa', balance: 900, apr: 24, min_payment: 35, due_day: Number(day(5).slice(8, 10)), interest_method: 'monthly' }); await c('/api/debts', 'POST', { name: 'Store card', balance: 400, apr: 29, min_payment: 25, due_day: Number(day(18).slice(8, 10)), interest_method: 'monthly' }); /* outside the 14-day 'due soon' window on any date */
+  await c('/api/bills', 'POST', { name: 'Rent', amount: 1230, due_day: Number(day(0).slice(8, 10)) }); /* due today: inside 'this week' on any date */ await c('/api/bills', 'POST', { name: 'Other', amount: 1600, due_day: 10 });
+  await c('/api/debts', 'POST', { name: 'Visa', balance: 900, apr: 24, min_payment: 35, due_day: Number(day(0).slice(8, 10)), interest_method: 'monthly' }); /* due today: inside 'this week' on any date (weeks end on Sunday) */ await c('/api/debts', 'POST', { name: 'Store card', balance: 400, apr: 29, min_payment: 25, due_day: Number(day(18).slice(8, 10)), interest_method: 'monthly' }); /* outside the 14-day 'due soon' window on any date */
   const a = (await c('/api/accounts')).json.accounts[0]; await c('/api/accounts/' + a.id, 'PUT', { name: 'Checking', balance: 1500 }); return c; };
 
 test('C-T01..C-T11: one coach answers from the tools, with evidence; old route uses the same coach (R-04)', async () => {
@@ -95,7 +95,7 @@ test('P5-05: with a (stub) model, consent is required and unverifiable model tex
   const c = await setup(() => base2); stubReply = 'You have $295 a month free and will be debt-free 2029-01. Guaranteed.';
   let r = (await c('/api/coach2', 'POST', { q: "what's due this week?", useModel: true })).json; assert.equal(r.source, 'specialist', 'no consent, no model');
   await c('/api/consent', 'POST', { feature: 'external_ai', granted: true }); r = (await c('/api/coach2', 'POST', { q: "what's due this week?", useModel: true })).json;
-  assert.equal(r.model.withheld, true); assert.equal(r.source, 'specialist'); assert.match(r.answer, /Due in the next 14 days/);
+  assert.equal(r.model.withheld, true); assert.equal(r.source, 'specialist'); assert.match(r.answer, /^Due this week \(/, 'the period asked about, with its dates (F-60)');
   const visaDue = (await c('/api/coach2', 'POST', { q: "what's due this week?" })).json.answer.match(/Visa minimum \$35\.00 on (\d{4}-\d{2}-\d{2})/)[1];
   stubReply = `Visa's $35.00 minimum is due ${visaDue}.`; r = (await c('/api/coach2', 'POST', { q: "what's due this week?", useModel: true })).json; assert.equal(r.source, 'model (validated)'); assert.equal(r.answer, stubReply);
 });

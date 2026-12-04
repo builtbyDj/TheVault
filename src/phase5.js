@@ -9,6 +9,7 @@ const money = x => (x < 0 ? '-$' : '$') + Math.abs(Number(x)).toFixed(2).replace
 const LAYERS = ['fact', 'commitment', 'preference', 'decision', 'context'];
 const FEATURES = { external_ai: 'Send a summary of your numbers (no account numbers, no documents) to an AI model for explanations', document_ai: 'Send a document\'s text to an AI model to read it' };
 
+const PER = require('./periods');
 function makePhase5(x) {
   const { db, json, body, todayStr, P1, P2, P3, P4, D, L, xCtx, askModelFor, aiEnabled, paydayBuild, budgetView } = x;
   const now = () => new Date().toISOString();
@@ -25,7 +26,7 @@ function makePhase5(x) {
     loan_quote: { about: 'Compare a loan offer with current loans', args: { current: 'loans', offer: 'apr, months, fees' }, run: (uid, a) => LN.refinance({ current: a.current, offer: a.offer }) },
     scenario: { about: 'Preview a decision (no data changes)', args: { type: 'decision type', inputs: 'object' }, run: (uid, a) => S.evaluate(a.type, a.inputs || {}, P3.baseline(uid)) },
     goals: { about: 'Goal allocation', args: { months: 'number' }, run: (uid, a) => P3.architectView(uid, Number(a.months) || 12) },
-    calendar: { about: 'Upcoming bills, dates and paydays', args: { days: 'number' }, run: (uid, a) => ({ entries: P4.calendar(uid, Math.max(1, Math.min(90, Number(a.days) || 14))).entries.filter(e => e.date) }) },
+    calendar: { about: 'Upcoming bills, dates and paydays', args: { days: 'number' }, run: (uid, a) => ({ entries: P4.calendar(uid, Math.max(1, Math.min(120, Number(a.days) || 14))).entries.filter(e => e.date) }) },
     credit: { about: 'Utilization and credit factors', args: {}, run: uid => { const c = P2.creditView(uid); return { utilization: c.utilization, history: c.history && { latest: c.history.latest, text: c.history.text } }; } },
     education: { about: 'A lesson on a topic', args: { topic: 'text' }, run: (uid, a) => { const t = String(a.topic || '').toLowerCase(); const l = AC.LESSONS.find(z => t.includes(z.id.replace(/_/g, ' ')) || t.includes(String(z.topic || '').toLowerCase()) || z.title.toLowerCase().split(/\W+/).some(w => w.length > 4 && t.includes(w))); return l ? { id: l.id, title: l.title, plain: l.plain, why: l.why, sources: l.sources } : { none: true }; } },
     memory: { about: 'What you asked me to remember', args: { layer: 'fact|commitment|preference|decision' }, run: (uid, a) => ({ items: db.prepare('SELECT id,layer,text,created,source,confidence,status FROM memory_items WHERE user_id=?' + (a.layer ? ' AND layer=?' : '') + ' ORDER BY id DESC').all(...(a.layer ? [uid, a.layer] : [uid])) }) },
@@ -38,8 +39,14 @@ function makePhase5(x) {
     const amt = (() => { const m = String(q).match(/\$\s?([\d,]+(?:\.\d+)?)|\b(\d{2,}(?:,\d{3})*(?:\.\d+)?)\b/); return m ? Number((m[1] || m[2]).replace(/,/g, '')) : null; })();
     if (intent === 'afford') { const r = call(uid, 'afford', { amount: amt }, trace); return { answer: (r.text || r.error || 'I could not check that.') + ' Open Before I Buy to see the ripple on your bills, payday and goals.', facts: r, unknowns: r.notes || [], link: 'ripple' }; }
     if (intent === 'safe') { const r = call(uid, 'safe_to_spend', {}, trace); return { answer: r.status === 'blocked' ? `I cannot say yet: ${(r.notes || []).join(' ')}` : `Safe to spend: ${money(r.amount)} through ${r.through}, after every bill, minimum and your ${money(r.reserve || 0)} cushion.${r.status === 'conditional' ? ' ' + (r.notes || []).join(' ') : ''}`, facts: r, link: 'forecast' }; }
-    if (intent === 'calendar') { const r = call(uid, 'calendar', { days: 14 }, trace); const pay = r.entries.filter(e => e.kind === 'payment' && e.date >= todayStr()).slice(0, 6);
-      return { answer: pay.length ? `Due in the next 14 days: ${pay.map(e => `${e.name}${e.amount ? ' ' + money(e.amount) : ''} on ${e.date}${e.status === 'reserved' ? ' (reserved)' : ''}`).join('; ')}.` : 'Nothing with an amount is due in the next 14 days.', facts: r, entities: pay.map(e => ({ type: e.debtId ? 'debt' : 'bill', name: e.name.replace(/ minimum$/, '') })), link: 'lifecal' }; }
+    // re-engineering Phase 4 (F-60): the period asked about, exactly - this week (to Sunday), next week, the next N days, this month,
+    // next month, before the next paycheck - and the answer names its dates. With no period named, the next 14 days, said so.
+    if (intent === 'calendar') { const today = todayStr(); let nextPay = null; if (/pay ?(?:day|check)/i.test(q)) { try { nextPay = ((paydayBuild(uid, 4) || {}).plans || []).map(p2 => p2.payDate).filter(d => d > today).sort()[0] || null; } catch (e) { nextPay = null; } }
+      const per = PER.resolve(q, { today, nextPayday: nextPay }) || PER.defaultPeriod(today);
+      if (per.needs) return { answer: `To list what is due ${per.text}, I need ${per.needs}. Set it up on Payday (or upload a statement with paychecks), then ask again.`, facts: {}, unknowns: [per.needs], link: 'payday' };
+      const days = Math.max(1, Math.min(120, Math.round((Date.parse(per.to) - Date.parse(today)) / 864e5) + 1)); const r = call(uid, 'calendar', { days }, trace);
+      const pay = r.entries.filter(e => e.kind === 'payment' && e.date >= per.from && e.date <= per.to).slice(0, 8);
+      return { answer: pay.length ? `Due ${per.text}: ${pay.map(e => `${e.name}${e.amount ? ' ' + money(e.amount) : ''} on ${e.date}${e.status === 'reserved' ? ' (reserved)' : ''}`).join('; ')}.` : `Nothing with an amount is due ${per.text}.`, facts: { ...r, period: per }, period: per, entities: pay.map(e => ({ type: e.debtId ? 'debt' : 'bill', name: e.name.replace(/ minimum$/, '') })), link: 'lifecal' }; }
     if (intent === 'goals') { const r = call(uid, 'goals', { months: 12 }, trace); if (r.needs) return { answer: r.text, facts: r, unknowns: r.needs };
       return { answer: r.goals.length ? `${r.text} ${r.goals.map(g => `${g.name}: ${g.status}${g.funded ? ` (${money(g.funded)} a month)` : ''}`).join('; ')}.` : 'You have no goals yet. Add one on Plan, or try "what if" in the Goal Architect.', facts: r, entities: r.goals.map(g => ({ type: g.kind === 'debt' ? 'debt' : 'goal', name: g.name })), link: 'architect' }; }
     if (intent === 'scenario') { const t = String(q).toLowerCase(); const snap = call(uid, 'snapshot', {}, trace); const rentBill = (xCtx(uid).st.bills || []).find(b => /rent|apartment|housing/i.test(b.name));

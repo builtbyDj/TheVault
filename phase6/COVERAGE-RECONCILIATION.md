@@ -14,8 +14,8 @@ Generated from `spec/MASTER-REQUIREMENTS.csv` by `node spec/coverage.js`. Each r
 | Build items (Phases 1-6) | 78 | - | 66 | 0 | 1 | 3 | 0 | 7 | 0 | 1 | 0 |
 | Business risk mitigations | 77 | - | 42 | 0 | 2 | 18 | 0 | 5 | 10 | 0 | 0 |
 | Rules, decisions, existing features, defects, concerns | 90 | - | 80 | 2 | 0 | 1 | 0 | 7 | 0 | 0 | 0 |
-| Other sources | 213 | - | 192 | 1 | 1 | 3 | 1 | 12 | 3 | 0 | 0 |
-| **All** | **1042** | | **880** | **5** | **9** | **30** | **3** | **91** | **18** | **4** | **2** |
+| Other sources | 215 | - | 195 | 1 | 1 | 3 | 1 | 12 | 2 | 0 | 0 |
+| **All** | **1044** | | **883** | **5** | **9** | **30** | **3** | **91** | **17** | **4** | **2** |
 
 ## Not DONE
 
@@ -176,7 +176,6 @@ Generated from `spec/MASTER-REQUIREMENTS.csv` by `node spec/coverage.js`. Each r
 | AUD-C20 | Tokens, latency, cost, logging | NEEDS OWNER | Token, latency and cost logging only matter once AI is on (owner decision DEC-11) |
 | AUD-S08 | Accessibility, avatars, persistence | NOT INDEPENDENTLY VERIFIED | See P6-10 |
 | AUD-T09 | Cash 1250, bills 650, rent reserve 250, essentials 175, buffer 100 | NOT INDEPENDENTLY VERIFIED | built: none; not independently verified: P1-05 |
-| RE-23 | Coach claims checked by meaning | PARTIAL | Coach figures are checked by meaning against the picture: a figure labelled take-home, left each month, spending, bills, minimum or balance must be that figure; a held margin cannot be stated (src/coach2.js typedMetrics; |
 | RE-25 | Testing methodology | PARTIAL | Replica corpus, invariants and end-to-end workflow tests added (test/reeng-phase0.test.js). Held-out (unseen) documents: pending owner decision D5 - not available, so not claimed. |
 
 DONE = completed and verified by automated tests and browser runs in this repository (not by an outside party). CONTAINED = resolved by a later repair that replaced it. EXCLUDED = intentionally excluded from the current release by an owner decision (DEC-09 in-app reminders only, DEC-10 no bank connectivity, DEC-02 no hosted server) - not missing work. NEEDS OWNER = owner approval or decision required. NEEDS INFRA = external infrastructure required. NOT INDEPENDENTLY VERIFIED = implemented, but the check it calls for needs real-world data or a person.

@@ -118,8 +118,9 @@ test('multi-turn: a missing period is asked about and the reply continues the qu
   const r = await P.ask('$300 a month'); assert.equal(r.source, 'coach skill'); assert.ok(r.answer.includes(money(FREE + 300)));
   await P.ask('Which card should I pay first?'); await P.ask('what is my budget this month?'); await P.ask('tell me about my emergency fund');
   const f = await P.ask('When will that card be paid off?'); assert.equal(f.resolved, 'Store card', 'found three turns back');
-  // date-independent: Visa's due day is put next to the second installment (today + 14), so the answer always mentions a card in passing
-  P.db.prepare("UPDATE debts SET due_day=? WHERE user_id=? AND name='Visa'").run(Number(day(14).slice(8, 10)), P.uid);
+  // date-independent: Visa is due the day before the second installment (today + 14), so the answer always mentions a card in passing;
+  // day 13 is also inside "the next two weeks" (today to today + 13), so that later list always holds Visa and at least one bill
+  P.db.prepare("UPDATE debts SET due_day=? WHERE user_id=? AND name='Visa'").run(Number(day(13).slice(8, 10)), P.uid);
   const bn = await P.ask('If I buy a $200 jacket with Afterpay, which future obligations are affected?'); assert.match(bn.answer, /Visa/, 'the card is mentioned near an installment'); const pass = await P.ask('When will this specific credit card be paid off?');
   assert.equal(pass.intent, 'clarify', 'a card mentioned in passing (a minimum near an installment) is not the subject - ask');
   await P.ask("what's due in the next two weeks?"); const amb = await P.ask('should I pay that one first?'); assert.equal(amb.intent, 'clarify', 'several items in the last answer: ask'); assert.ok(amb.options.length >= 2);
