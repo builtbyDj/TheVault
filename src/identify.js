@@ -4,10 +4,13 @@
 // from the document's own STRUCTURE: the header, the summary block and the footer. Transaction rows never vote, so a payee
 // called "Energy Co" cannot make a bank statement a utility bill. Every decision carries the words it came from. When the
 // structure is not clear, the answer is "unknown" with the alternatives - never a guess by list order.
+const L = require('./layout');
 const MON = '(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\\.?';
 const ROW = new RegExp(`^\\s*(?:\\d{1,2}/\\d{1,2}(?:/\\d{2,4})?|\\d{4}-\\d{2}-\\d{2}|${MON}\\s+\\d{1,2})(?![,\\d])\\s+\\S`, 'i');
 // a line that is a transaction row: a leading date followed by text (a summary line such as "Balance on Oct 1, 2026" has the date later or a comma after the day)
-const isRow = l => ROW.test(l) && !/balance on|statement (?:date|period)|billing (?:cycle|period)|payment due|closing date/i.test(l);
+// a date range ("09/01/2026 to 09/30/2026") and a dated balance line ("11/01/26  Previous Balance  305.12") describe the statement, not a transaction
+const RANGE = /^\s*(?:\d{1,2}\/\d{1,2}(?:\/\d{2,4})?|[A-Za-z]{3,9}\.?\s+\d{1,2},?(?:\s+\d{4})?)\s*(?:-|–|to|through|thru)\s+(?:\d|[A-Za-z]{3,9}\.?\s+\d)/i;
+const isRow = l => ROW.test(l) && !RANGE.test(l) && !/balance on|statement (?:date|period)|billing (?:cycle|period)|payment due|closing date|(?:previous|beginning|opening|starting|ending|closing) balance|balance forward/i.test(l);
 
 // the regions that describe the document itself: everything before the first transaction row, and the last lines
 // the transaction table (from the first row to the last, including each row's detail lines) is left out entirely: what a
@@ -19,8 +22,8 @@ function regions(text) { const lines = String(text || '').replace(/\r/g, '').spl
 // structural signals per kind: [pattern, weight, label]; matched against header + footer + non-row lines only
 const KINDS = {
   card_statement: { role: 'liability', sig: [[/minimum payment(?: due)?/i, 2, 'minimum payment due'], [/new balance/i, 1, 'new balance'], [/credit (?:limit|line)/i, 1, 'credit limit'], [/payment due date/i, 1, 'payment due date'], [/previous balance/i, 1, 'previous balance'], [/annual percentage rate|\bapr\b/i, 1, 'APR']], need: 3, veto: [] },
-  bank_statement: { role: 'asset', sig: [[/(?:beginning|opening|starting) balance/i, 2, 'beginning balance'], [/(?:ending|closing) balance/i, 2, 'ending balance'], [/\bdeposits?\b|\bcredits?\b/i, 1, 'deposits'], [/withdrawals?|purchases|debits?/i, 1, 'withdrawals'], [/checking|savings|account (?:summary|statement)/i, 1, 'account statement']], need: 4, veto: [/minimum payment/i] },
-  wallet_statement: { role: 'asset', sig: [[/balance on\s+[a-z]{3,9}\.?\s+\d{1,2},?\s+\d{4}/i, 2, 'balance on <date>'], [/money in/i, 2, 'money in'], [/money out/i, 2, 'money out'], [/\bfees?\b/i, 1, 'fees']], need: 5, veto: [/minimum payment/i] },
+  bank_statement: { role: 'asset', sig: [[/(?:beginning|opening|starting|previous) balance/i, 2, 'beginning balance'], [/(?:ending|closing) balance/i, 2, 'ending balance'], [/\bdeposits?\b|\bcredits?\b/i, 1, 'deposits'], [/withdrawals?|purchases|debits?/i, 1, 'withdrawals'], [/checking|savings|account (?:summary|statement)|statement of account/i, 1, 'account statement']], need: 4, veto: [/minimum payment/i] },
+  wallet_statement: { role: 'asset', sig: [[/balance on\s+[a-z]{3,9}\.?\s+\d{1,2},?\s+\d{4}/i, 2, 'balance on <date>'], [/money in/i, 2, 'money in'], [/money out/i, 2, 'money out'], [/\bfees?\b/i, 1, 'fees'], [/\bwallet\b/i, 2, 'wallet'], [/\btotal (?:received|sent)\b|\bcash out\b|\badd(?:ed)? (?:money|cash)\b/i, 2, 'money sent and received'], [/wallet (?:statement|account)/i, 1, 'titled a wallet statement']], need: 5, veto: [/minimum payment/i] },
   loan_statement: { role: 'liability', sig: [[/principal balance|loan balance|payoff amount/i, 2, 'principal or payoff'], [/(?:monthly|regular) payment|amount due|payment due/i, 1, 'payment due'], [/interest rate|\bapr\b/i, 1, 'interest rate'], [/maturity|remaining term|loan (?:number|account)/i, 1, 'loan terms']], need: 4, veto: [/credit (?:limit|line)/i, /money in/i] },
   paystub: { role: 'income', sig: [[/gross (?:pay|earnings)/i, 2, 'gross pay'], [/net pay/i, 2, 'net pay'], [/\bytd\b|year[- ]to[- ]date/i, 1, 'year to date'], [/pay (?:date|period)|earnings statement|pay ?stub/i, 1, 'pay date']], need: 4, veto: [] },
 };
@@ -35,10 +38,17 @@ function identify(text, name = '') {
   const scored = Object.entries(KINDS).map(([kind, k]) => { const hits = k.sig.filter(([re]) => re.test(scope)); const score = hits.reduce((s, [, w]) => s + w, 0); const vetoed = k.veto.some(re => re.test(scope));
     return { kind, role: k.role, score, need: k.need, vetoed, signals: hits.map(([, , l]) => l) }; }).filter(x => !x.vetoed && x.score >= x.need).sort((a, b) => b.score - a.score);
   const top = scored[0], tie = scored[1] && scored[1].score === top.score;
-  let inst = (KNOWN.find(([re]) => re.test(R.head) || re.test(R.foot)) || [])[1] || (R.head.match(ISSUER) || [])[1] || null;
+  // institution and account number by position (requirement 6): see src/layout.js
+  const M = L.model(t); const lines = t.replace(/\r/g, '').split('\n'); const firstRow = lines.findIndex(isRow); const headEnd = firstRow < 0 ? Math.min(lines.length, 80) : firstRow;
+  const laidInst = L.institution(M, headEnd);
+  let inst = (KNOWN.find(([re]) => re.test(R.head) || re.test(R.foot)) || [])[1] || (laidInst && /issuer/.test(laidInst.how) ? laidInst.name : null) || (R.head.match(ISSUER) || [])[1] || (laidInst ? laidInst.name : null) || null;
+  if (laidInst && inst === laidInst.name) evidence.push(`institution: ${laidInst.how}`);
   // a wallet statement prints its provider's name as the first line of the header; used only when nothing else names it
   if (!inst && top && top.kind === 'wallet_statement') { const first = R.head.split('\n').map(l => l.trim()).find(Boolean) || ''; if (/^[A-Z][A-Za-z&.' -]{1,30}$/.test(first) && first.split(/\s+/).length <= 3 && !/statement|summary|account|monthly/i.test(first)) { inst = first; evidence.push('provider name: the first line of the header'); } }
-  const l4 = (R.head.match(/(?:account|acct|card)[^\n\d]{0,30}?(?:ending(?:\s+in)?|x{2,}|\*{2,}|•+|\.{3})\s?(\d{4})\b/i) || R.head.match(/\bending\s+in\s+(\d{4})\b/i) || [])[1] || null;
+  const acct = L.accountLast4(M, headEnd); let l4 = acct ? acct.last4 : null;
+  // every account the document itself names outside its transaction rows: one document holding two accounts is never read into one
+  const accounts = L.accountNumbers(M, r => isRow(r.raw)).map(a => a.last4);
+  if (!l4) { const mm = R.head.match(/(?:account|acct|card)[^\n\d]{0,30}?(?:ending(?:\s+in)?|x{2,}|\*{2,}|•+|\.{3})\s?(\d{4})\b/i) || R.head.match(/\bending\s+in\s+(\d{4})\b/i); if (mm && !(/^(?:19|20)\d\d$/.test(mm[1]) && !/[x*•]|\.{3}|ending\s+in/i.test(mm[0]))) l4 = mm[1]; } // a year is never an account number (A4)
   if (!top) return { kind: 'unknown', role: 'unknown', layout: null, institution: inst ? inst.trim() : null, last4: l4, period: null, confidence: 'none', evidence: [], alternatives: [], rows: R.rows, note: 'The document\'s own header and summary do not say what it is. Nothing is read from it until you say which account it belongs to.' };
   if (tie) return { kind: 'unknown', role: 'unknown', layout: null, institution: inst ? inst.trim() : null, last4: l4, confidence: 'none', evidence: top.signals, alternatives: scored.filter(s => s.score === top.score).map(s => s.kind), rows: R.rows, note: 'The structure fits more than one kind of document equally - you choose.' };
   // layout family within the kind, from how the rows are written
@@ -47,6 +57,6 @@ function identify(text, name = '') {
   if (top.kind === 'bank_statement') layout = /^\s*\d{1,2}\/\d{1,2}\/\d{4}\s+.+?\s{2,}[A-Za-z][A-Za-z ]*?\s{2,}-?\$[\d,]+\.\d\d\s+-?\$[\d,]+\.\d\d/m.test(t) ? 'bank-ledger-table' : 'bank-generic';
   if (top.kind === 'wallet_statement') layout = 'wallet-monthname';
   evidence.push(...top.signals.map(s => `"${s}" in the statement summary`)); if (inst) evidence.push(`issuer: ${inst.trim()}`); if (l4) evidence.push(`ending ${l4}`);
-  return { kind: top.kind, role: top.role, layout, institution: inst ? inst.trim() : null, last4: l4, confidence: top.score >= top.need + 2 ? 'high' : 'medium', evidence, alternatives: scored.slice(1, 3).map(s => s.kind), rows: R.rows };
+  return { kind: top.kind, role: top.role, layout, institution: inst ? inst.trim() : null, last4: l4, accounts, confidence: top.score >= top.need + 2 ? 'high' : 'medium', evidence, alternatives: scored.slice(1, 3).map(s => s.kind), rows: R.rows };
 }
 module.exports = { identify, regions, isRow, KINDS };

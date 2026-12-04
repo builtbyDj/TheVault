@@ -48,7 +48,7 @@ Jan 9   MOBILE DEPOSIT                   300.00 CR
 Jan 12  ATM WITHDRAWAL                   60.00 DR`;
 
 test('style A: sections decide direction, years cross Dec->Jan, continuation lines kept, reconciles', () => {
-  const r = ST.readStatement(A); assert.equal(r.format, 'statement'); assert.equal(r.bank, null);
+  const r = ST.readStatement(A); assert.equal(r.format, 'statement'); assert.equal(r.bank, 'SAMPLE NATIONAL BANK'); /* the header names the bank; it is read from the header, not from a list of known banks (requirement 1) */
   assert.equal(r.transactions.length, 6); assert.equal(r.reconciles, true, r.warnings.join(' '));
   assert.equal(r.transactions[0].date, '2025-12-31'); assert.equal(r.transactions[1].date, '2026-01-14'); assert.equal(r.transactions[2].amount, -1050);
   assert.ok(r.transactions.find(t => /Kroger/.test(t.description)).detail.includes('Springfield IL'));

@@ -1,0 +1,76 @@
+                                                                                       Statement Period: 03/01/2026 - 03/31/2026
+Granite Peak Community Bank
+                                                                                                        Account # XXXXXX1180
+PO Box 4410, Granite Falls, ST 55001
+                                                                                                                    Page 1 of 2
+Jordan Example
+                                                                       Opening Balance                             1,306.77
+12 Quarry Lane, Granite Falls ST 55001
+                                                                       Total Credits                               3,874.28
+                                                                       Total Debits                                2,979.16
+                                                                       Closing Balance                             2,201.89
+Date      Description                                                            Debits            Credits            Balance
+03/01     ONLINE BANKING TRANSFER TO SAVINGS                                      27.65                               1,279.12
+03/01     DEBIT CARD PURCHASE RIVERBEND PHARMACY                                  14.08                               1,265.04
+03/01     DEBIT CARD PURCHASE SUNRISE FOODS MARKET                                84.31                               1,180.73
+          #118 GRANITE FALLS
+03/02     ACH WITHDRAWAL SUMMIT VIEW PROPERTIES RENT                            1,095.00                                 85.73
+03/03     ONLINE BANKING TRANSFER TO SAVINGS                                      88.85                                  -3.12
+03/04     POS WITHDRAWAL PEAKSIDE FUEL STOP                                       63.31                                 -66.43
+03/04     DEBIT CARD PURCHASE SUNRISE FOODS MARKET                                31.02                                 -97.45
+          #118 GRANITE FALLS
+03/04     MOBILE DEPOSIT                                                                             92.72               -4.73
+03/05     DEBIT CARD PURCHASE RIVERBEND PHARMACY                                  35.47                                 -40.20
+03/06     PAYROLL DIRECT DEPOSIT GRANITE SCHOOLS                                                  1,544.10            1,503.90
+03/06     DEBIT CARD PURCHASE RIVERBEND PHARMACY                                  40.31                               1,463.59
+03/07     DEBIT CARD PURCHASE RIVERBEND PHARMACY                                  28.28                               1,435.31
+03/09     DEBIT CARD PURCHASE SUNRISE FOODS MARKET                               116.96                               1,318.35
+          #118 GRANITE FALLS
+03/09     MOBILE DEPOSIT                                                                            180.11            1,498.46
+03/10     MOBILE DEPOSIT                                                                             48.10            1,546.56
+03/10     MOBILE DEPOSIT                                                                             78.36            1,624.92
+03/11     DEBIT CARD PURCHASE RIVERBEND PHARMACY                                  28.55                               1,596.37
+03/11     DEBIT CARD PURCHASE SUNRISE FOODS MARKET                                15.76                               1,580.61
+          #118 GRANITE FALLS
+03/11     ONLINE BANKING TRANSFER TO SAVINGS                                      76.04                               1,504.57
+03/12     DEBIT CARD PURCHASE SUNRISE FOODS MARKET                                41.94                               1,462.63
+          #118 GRANITE FALLS
+03/12     DEBIT CARD PURCHASE RIVERBEND PHARMACY                                  41.48                               1,421.15
+03/12     DEBIT CARD PURCHASE SUNRISE FOODS MARKET                                43.37                               1,377.78
+          #118 GRANITE FALLS
+03/12     MOBILE DEPOSIT                                                                            166.54            1,544.32
+03/14     DEBIT CARD PURCHASE SUNRISE FOODS MARKET                               109.25                               1,435.07
+          #118 GRANITE FALLS
+03/14     DEBIT CARD PURCHASE RIVERBEND PHARMACY                                  24.60                               1,410.47
+03/14     ONLINE BANKING TRANSFER TO SAVINGS                                      73.58                               1,336.89
+03/15     POS WITHDRAWAL PEAKSIDE FUEL STOP                                       34.18                               1,302.71
+03/16     ONLINE BANKING TRANSFER TO SAVINGS                                      97.65                               1,205.06
+Granite Peak Community Bank is fictional. Deposits are not insured by anyone.
+                                                                                       Statement Period: 03/01/2026 - 03/31/2026
+Granite Peak Community Bank
+                                                                                                        Account # XXXXXX1180
+PO Box 4410, Granite Falls, ST 55001
+                                                                                                                    Page 2 of 2
+Date      Description                                                            Debits            Credits            Balance
+03/18     MOBILE DEPOSIT                                                                            108.34            1,313.40
+03/18     ONLINE BANKING TRANSFER TO SAVINGS                                      44.33                               1,269.07
+03/20     PAYROLL DIRECT DEPOSIT GRANITE SCHOOLS                                                  1,544.10            2,813.17
+03/23     POS WITHDRAWAL PEAKSIDE FUEL STOP                                       32.86                               2,780.31
+03/26     MOBILE DEPOSIT                                                                            111.91            2,892.22
+03/26     DEBIT CARD PURCHASE RIVERBEND PHARMACY                                  40.10                               2,852.12
+03/27     DEBIT CARD PURCHASE RIVERBEND PHARMACY                                    6.10                              2,846.02
+03/27     ONLINE BANKING TRANSFER TO SAVINGS                                      53.66                               2,792.36
+03/27     ONLINE BANKING TRANSFER TO SAVINGS                                      72.63                               2,719.73
+03/27     DEBIT CARD PURCHASE SUNRISE FOODS MARKET                                67.02                               2,652.71
+          #118 GRANITE FALLS
+03/28     POS WITHDRAWAL PEAKSIDE FUEL STOP                                       69.87                               2,582.84
+03/28     POS WITHDRAWAL PEAKSIDE FUEL STOP                                       46.15                               2,536.69
+03/29     DEBIT CARD PURCHASE RIVERBEND PHARMACY                                  44.50                               2,492.19
+03/30     DEBIT CARD PURCHASE RIVERBEND PHARMACY                                  28.07                               2,464.12
+03/30     DEBIT CARD PURCHASE SUNRISE FOODS MARKET                                42.14                               2,421.98
+          #118 GRANITE FALLS
+03/31     ONLINE BANKING TRANSFER TO SAVINGS                                      60.38                               2,361.60
+03/31     DEBIT CARD PURCHASE RIVERBEND PHARMACY                                  23.31                               2,338.29
+03/31     ONLINE BANKING TRANSFER TO SAVINGS                                      92.99                               2,245.30
+03/31     DEBIT CARD PURCHASE RIVERBEND PHARMACY                                  43.41                               2,201.89
+Granite Peak Community Bank is fictional. Deposits are not insured by anyone.

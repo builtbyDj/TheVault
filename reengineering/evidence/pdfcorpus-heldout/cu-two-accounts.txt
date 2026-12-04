@@ -1,0 +1,16 @@
+                                                                                              Statement Period 04/01/26 - 04/30/26
+Lakeshore Members Credit Union
+REGULAR SAVINGS Account ******3301
+Date          Description                                                                       Amount                  Balance
+04/01/26      Previous Balance                                                                                            812.40
+04/05/26      Deposit Transfer From Checking                                                     100.00                   912.40
+04/30/26      Dividend                                                                              0.62                  913.02
+04/30/26      Ending Balance                                                                                              913.02
+FREE CHECKING Account ******3302
+Date          Description                                                                       Amount                  Balance
+04/01/26      Previous Balance                                                                                            455.18
+04/02/26      POS Sunrise Foods Market                                                            -61.09                  394.09
+04/05/26      Withdrawal Transfer To Savings                                                     -100.00                  294.09
+04/15/26      Payroll Deposit Lakeside Health                                                   1,288.40                1,582.49
+04/18/26      ACH Brightwave Mobile                                                               -54.99                1,527.50
+04/30/26      Ending Balance                                                                                            1,527.50

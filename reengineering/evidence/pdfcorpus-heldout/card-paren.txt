@@ -1,0 +1,23 @@
+                                                                                              Statement Closing Date 06/30/2026
+Summit Ridge Bank
+Visa Signature Card | Card number XXXX XXXX XXXX 0915
+Previous Balance ................. $455.60
+New Balance ...................... $718.09
+Minimum Payment Due ............... $35.00
+Payment Due Date .............. 07/25/2026
+Credit Limit ................... $2,000.00
+Purchase APR 27.24%
+Date             Description                                                                                          Amount
+06/03            AUTOPAY PAYMENT                                                                                      (120.00)
+06/04            SUNRISE FOODS MARKET                                                                                    19.05
+06/06            PEAKSIDE FUEL STOP                                                                                      36.29
+06/08            STREAMWAVE VIDEO                                                                                        54.05
+06/10            CORNERSTONE DINER                                                                                       48.84
+06/12            SUNRISE FOODS MARKET                                                                                    27.09
+06/14            PEAKSIDE FUEL STOP                                                                                      53.57
+06/16            STREAMWAVE VIDEO                                                                                        41.03
+06/18            CORNERSTONE DINER                                                                                       27.37
+06/20            SUNRISE FOODS MARKET                                                                                     7.87
+06/22            PEAKSIDE FUEL STOP                                                                                      47.48
+06/25            REFUND CORNERSTONE DINER                                                                               (9.15)
+06/28            LATE FEE                                                                                                29.00

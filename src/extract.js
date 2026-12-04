@@ -1,6 +1,7 @@
 'use strict';
 // Document extraction. Nothing here is auto-applied: it returns PROPOSALS with the source text evidence,
 // and the user confirms. Every number must literally appear in the document text or it is dropped.
+const L = require('./layout');
 const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
 const num = s => Number(String(s).replace(/[$,]/g, ''));
 function isoDate(s, refYear) {
@@ -20,8 +21,14 @@ function detectType(text) {
   if (/loan|principal balance|payoff amount/i.test(text) && /monthly payment|payment due/i.test(text)) return 'loan_statement';
   return 'unknown';
 }
+// a value found by position (src/layout.js): the label's own cell, the next cell on its row, or the cell under it
+function laid(M, label, kind, conv = x => x) { const f = L.field(M, label, kind, { below: true }); if (!f) return null; const v = conv(f.value); return v == null || Number.isNaN(v) ? null : { value: v, evidence: f.text.slice(0, 140), how: 'layout: ' + f.how }; }
+const abs = m => (m ? Math.abs(m.value) : null);
 function parseCardStatement(text) {
-  const f = {}; const set = (k, v) => { if (v) f[k] = v; };
+  const f = {}; const set = (k, v) => { if (v && !f[k]) f[k] = v; }; const M = L.model(text);
+  set('balance', laid(M, /new\s+balance(?:\s+total)?/, 'money', abs)); set('min_payment', laid(M, /minimum\s+(?:payment|amount)(?:\s+due)?/, 'money', abs));
+  set('payment_due_date', laid(M, /(?:payment\s+)?due\s+date/, 'date')); set('closing_date', laid(M, /(?:statement\s+)?closing\s+date/, 'date'));
+  set('card_limit', laid(M, /(?:total\s+)?credit\s+(?:limit|line)/, 'money', abs));
   set('balance', grab(text, new RegExp('new balance[^\\d\\-$]{0,20}' + MONEY, 'i'), num));
   set('min_payment', grab(text, new RegExp('minimum payment(?: due)?[^\\d\\-$]{0,20}' + MONEY, 'i'), num));
   set('payment_due_date', grab(text, new RegExp('payment due date[:\\s]*' + DATE, 'i'), s => isoDate(s)));
@@ -36,7 +43,8 @@ function parseCardStatement(text) {
   return { type: 'card_statement', issuerGuess: issuer ? issuer.trim() : null, fields: f };
 }
 function parsePaystub(text) {
-  const f = {}; const set = (k, v) => { if (v) f[k] = v; };
+  const f = {}; const set = (k, v) => { if (v && !f[k]) f[k] = v; }; const M = L.model(text);
+  set('gross_pay', laid(M, /(?:total\s+)?gross\s+(?:pay|earnings)/, 'money', abs)); set('net_pay', laid(M, /net\s+(?:pay|amount)/, 'money', abs)); set('pay_date', laid(M, /(?:pay|check|payment|deposit)\s+date/, 'date'));
   set('gross_pay', grab(text, new RegExp('gross pay[^\\d\\-$]{0,25}' + MONEY, 'i'), num));
   set('net_pay', grab(text, new RegExp('net pay[^\\d\\-$]{0,25}' + MONEY, 'i'), num));
   set('pay_date', grab(text, new RegExp('(?:pay date|check date|payment date)[:\\s]*' + DATE, 'i'), s => isoDate(s)));

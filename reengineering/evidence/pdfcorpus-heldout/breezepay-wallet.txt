@@ -1,0 +1,24 @@
+                                                                     Opening balance                              $56.20
+Breezepay
+                                                                     Total received                             +$165.00
+Wallet statement
+                                                                     Total sent                                 −$213.17
+May 1 – May 31, 2026
+                                                                     Closing balance                               $8.03
+Casey R. Example
+Date            Description                                                                 Amount                 Balance
+2026-05-01      Received from Morgan P.                                                     +$40.00                  $96.20
+2026-05-03      Sent to Riley S. - groceries split                                          −$23.75                  $72.45
+2026-05-06      Card: Sunrise Foods Market                                                  −$18.42                  $54.03
+2026-05-09      Added from linked bank                                                     +$100.00                 $154.03
+2026-05-11      Card: Peakside Fuel Stop                                                     −$9.99                 $144.04
+2026-05-13      Card: Cornerstone Diner                                                      −$6.37                 $137.67
+2026-05-15      Sent to Avery L.                                                            −$28.55                 $109.12
+2026-05-17      Card: Cityline Transit                                                       −$4.03                 $105.09
+2026-05-19      Card: Peakside Fuel Stop                                                    −$13.56                  $91.53
+2026-05-21      Card: Cornerstone Diner                                                     −$12.78                  $78.75
+2026-05-23      Sent to Avery L.                                                             −$9.58                  $69.17
+2026-05-25      Card: Cityline Transit                                                      −$26.14                  $43.03
+2026-05-29      Received from Morgan P.                                                     +$25.00                  $68.03
+2026-05-30      Transfer to linked bank                                                     −$60.00                   $8.03
+Breezepay is a fictional service.

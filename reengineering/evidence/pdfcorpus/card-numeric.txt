@@ -1,0 +1,80 @@
+                                                                                              Statement Closing Date 10/19/2026
+NORTHWIND BANK
+                                                                                       Account Number: XXXX XXXX XXXX 4821
+Platinum Rewards Card
+   Account Summary                                                            Payment Information
+   Previous Balance                                         $1,488.30         New Balance                         $3,012.18
+   Payments                                                 - $200.00
+                                                                              Minimum Payment Due                    $52.00
+   Other Credits                                             - $24.99
+                                                                              Payment Due Date                   11/14/2026
+   Purchases                                              + $1,682.26
+   Cash Advances                                              + $0.00
+                                                                              Late Payment Warning: If we do not receive your
+   Fees Charged                                              + $39.00
+                                                                              minimum payment by the date listed above, you may
+   Interest Charged                                          + $27.61         have to pay a late fee of up to $41.00.
+   New Balance                                              $3,012.18
+   Credit Limit                                             $2,500.00
+   Available Credit                                          $512.18
+   Statement Closing Date                                  10/19/2026
+   Days in Billing Cycle                                          30
+Transactions
+Trans Date   Post Date    Description                                                                                  Amount
+PAYMENTS AND OTHER CREDITS
+09/26        09/26        PAYMENT - THANK YOU                                                                         -$200.00
+10/02        10/02        RETURN HOMEGOODS OUTLET 118                                                                  -$24.99
+PURCHASES AND ADJUSTMENTS
+09/20        09/20        FRESH MARKET GROCERY #2231                                                                   $27.09
+09/21        09/21        QUICKSTOP FUEL 0042 SPRINGDALE                                                               $13.68
+09/22        09/22        ONLINE MARKETPLACE*2K4L19 SEATTLE WA                                                           $9.87
+09/23        09/23        CORNER CAFE AND BAKERY                                                                       $75.31
+09/24        09/24        PHARMACY PLUS 0571                                                                             $9.79
+09/25        09/25        FRESH MARKET GROCERY #2231                                                                   $74.07
+09/26        09/26        QUICKSTOP FUEL 0042 SPRINGDALE                                                               $66.00
+09/27        09/27        ONLINE MARKETPLACE*2K4L19 SEATTLE WA                                                           $9.47
+09/28        09/28        CORNER CAFE AND BAKERY                                                                       $29.63
+09/29        09/29        PHARMACY PLUS 0571                                                                           $36.83
+10/06        10/06        FRESH MARKET GROCERY #2231                                                                   $79.29
+10/06        10/06        QUICKSTOP FUEL 0042 SPRINGDALE                                                               $88.17
+10/07        10/07        ONLINE MARKETPLACE*2K4L19 SEATTLE WA                                                         $82.20
+10/07        10/07        CORNER CAFE AND BAKERY                                                                       $39.27
+10/08        10/08        PHARMACY PLUS 0571                                                                           $13.21
+10/08        10/08        FRESH MARKET GROCERY #2231                                                                   $87.91
+10/09        10/09        QUICKSTOP FUEL 0042 SPRINGDALE                                                               $44.72
+10/09        10/09        ONLINE MARKETPLACE*2K4L19 SEATTLE WA                                                         $72.55
+10/10        10/10        CORNER CAFE AND BAKERY                                                                       $60.41
+10/10        10/10        PHARMACY PLUS 0571                                                                           $17.46
+10/11        10/11        FRESH MARKET GROCERY #2231                                                                   $86.63
+10/11        10/11        QUICKSTOP FUEL 0042 SPRINGDALE                                                               $90.10
+10/12        10/12        ONLINE MARKETPLACE*2K4L19 SEATTLE WA                                                         $21.09
+10/12        10/12        CORNER CAFE AND BAKERY                                                                       $45.96
+10/13        10/13        PHARMACY PLUS 0571                                                                           $61.40
+10/13        10/13        FRESH MARKET GROCERY #2231                                                                   $87.73
+                          Continued on next page
+Page 1 of 2
+NORTHWIND BANK Platinum Rewards Card Account ending in 4821
+Trans Date   Post Date    Description                                                                                  Amount
+PURCHASES AND ADJUSTMENTS (continued)
+10/14        10/14        QUICKSTOP FUEL 0042 SPRINGDALE                                                               $53.83
+10/14        10/14        ONLINE MARKETPLACE*2K4L19 SEATTLE WA                                                         $39.28
+10/15        10/15        CORNER CAFE AND BAKERY                                                                       $53.48
+10/15        10/15        PHARMACY PLUS 0571                                                                           $28.97
+10/16        10/16        FRESH MARKET GROCERY #2231                                                                   $53.50
+10/16        10/16        QUICKSTOP FUEL 0042 SPRINGDALE                                                               $76.63
+10/17        10/17        ONLINE MARKETPLACE*2K4L19 SEATTLE WA                                                         $25.85
+10/17        10/17        CORNER CAFE AND BAKERY                                                                       $20.88
+FEES CHARGED
+10/19        10/19        LATE FEE                                                                                     $39.00
+                          TOTAL FEES FOR THIS PERIOD                                                                   $39.00
+INTEREST CHARGED
+10/19        10/19        INTEREST CHARGE ON PURCHASES                                                                 $27.61
+                          TOTAL INTEREST FOR THIS PERIOD                                                               $27.61
+2026 Totals Year-to-Date
+Total fees charged in 2026                            $117.00
+Total interest charged in 2026                        $188.40
+Interest Charge Calculation
+Type of Balance                               Annual Percentage Rate (APR)  Balance Subject to Interest Rate      Interest Charge
+Purchases                                                  29.99% (v)                   $1,104.62                      $27.61
+Cash Advances                                              29.99% (v)                       $0.00                        $0.00
+Page 2 of 2

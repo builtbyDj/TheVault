@@ -1,0 +1,371 @@
+[
+  {
+    "doc": "granite-bank.pdf",
+    "expectKind": "bank_statement",
+    "textChars": 7995,
+    "kind": "bank_statement",
+    "institution": "Granite Peak Community Bank",
+    "last4": "1180",
+    "missing": [],
+    "extra": [],
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "bank_statement",
+        "want": "bank_statement"
+      },
+      {
+        "label": "institution",
+        "good": true,
+        "got": "Granite Peak Community Bank",
+        "want": "Granite Peak Community Bank"
+      },
+      {
+        "label": "last four",
+        "good": true,
+        "got": "1180",
+        "want": "1180"
+      },
+      {
+        "label": "opening balance",
+        "good": true,
+        "got": 1306.77,
+        "want": 1306.77
+      },
+      {
+        "label": "closing balance",
+        "good": true,
+        "got": 2201.89,
+        "want": 2201.89
+      },
+      {
+        "label": "transactions",
+        "good": true,
+        "got": "47/47 matched, 0 extra",
+        "want": "47/47"
+      },
+      {
+        "label": "reconciles",
+        "good": true,
+        "got": true,
+        "want": true
+      }
+    ],
+    "passed": 7,
+    "total": 7,
+    "verdict": "pass"
+  },
+  {
+    "doc": "orchard-card.pdf",
+    "expectKind": "card_statement",
+    "textChars": 2795,
+    "kind": "card_statement",
+    "institution": "Orchard Card Services",
+    "last4": "7702",
+    "missing": [],
+    "extra": [],
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "card_statement",
+        "want": "card_statement"
+      },
+      {
+        "label": "institution",
+        "good": true,
+        "got": "Orchard Card Services",
+        "want": "Orchard Card Services"
+      },
+      {
+        "label": "last four",
+        "good": true,
+        "got": "7702",
+        "want": "7702"
+      },
+      {
+        "label": "opening balance",
+        "good": true,
+        "got": -980.1,
+        "want": -980.1
+      },
+      {
+        "label": "closing balance",
+        "good": true,
+        "got": -1308.19,
+        "want": -1308.19
+      },
+      {
+        "label": "transactions",
+        "good": true,
+        "got": "15/15 matched, 0 extra",
+        "want": "15/15"
+      },
+      {
+        "label": "reconciles",
+        "good": true,
+        "got": true,
+        "want": true
+      },
+      {
+        "label": "card: new balance",
+        "good": true,
+        "got": 1308.19,
+        "want": 1308.19
+      },
+      {
+        "label": "card: minimum",
+        "good": true,
+        "got": 40,
+        "want": 40
+      },
+      {
+        "label": "card: APR",
+        "good": true,
+        "got": 24.74,
+        "want": 24.74
+      },
+      {
+        "label": "card: limit",
+        "good": true,
+        "got": 1500,
+        "want": 1500
+      },
+      {
+        "label": "card: due date",
+        "good": true,
+        "got": "2026-02-08",
+        "want": "2026-02-08"
+      }
+    ],
+    "passed": 12,
+    "total": 12,
+    "verdict": "pass"
+  },
+  {
+    "doc": "breezepay-wallet.pdf",
+    "expectKind": "wallet_statement",
+    "textChars": 2372,
+    "kind": "wallet_statement",
+    "institution": "Breezepay",
+    "last4": null,
+    "missing": [],
+    "extra": [],
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "wallet_statement",
+        "want": "wallet_statement"
+      },
+      {
+        "label": "institution",
+        "good": true,
+        "got": "Breezepay",
+        "want": "Breezepay"
+      },
+      {
+        "label": "last four",
+        "good": true,
+        "got": null,
+        "want": null
+      },
+      {
+        "label": "opening balance",
+        "good": true,
+        "got": 56.2,
+        "want": 56.2
+      },
+      {
+        "label": "closing balance",
+        "good": true,
+        "got": 8.03,
+        "want": 8.03
+      },
+      {
+        "label": "transactions",
+        "good": true,
+        "got": "14/14 matched, 0 extra",
+        "want": "14/14"
+      },
+      {
+        "label": "reconciles",
+        "good": true,
+        "got": true,
+        "want": true
+      }
+    ],
+    "passed": 7,
+    "total": 7,
+    "verdict": "pass"
+  },
+  {
+    "doc": "cu-two-accounts.pdf",
+    "expectKind": "multi-account",
+    "textChars": 1681,
+    "kind": "bank_statement",
+    "institution": "Lakeshore Members Credit Union",
+    "last4": "3301",
+    "checks": [
+      {
+        "label": "accounts not merged",
+        "good": true,
+        "got": "0 rows, reconciles null, accounts [\"3301\",\"3302\"]",
+        "want": "no single merged account"
+      },
+      {
+        "label": "both accounts seen",
+        "good": true,
+        "got": 2,
+        "want": 2
+      }
+    ],
+    "passed": 2,
+    "total": 2,
+    "verdict": "pass"
+  },
+  {
+    "doc": "paystub-b.pdf",
+    "expectKind": "paystub",
+    "textChars": 1183,
+    "kind": "paystub",
+    "institution": "NET PAY",
+    "last4": null,
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "paystub",
+        "want": "paystub"
+      },
+      {
+        "label": "net pay",
+        "good": true,
+        "got": 1873.19,
+        "want": 1873.19
+      },
+      {
+        "label": "gross pay",
+        "good": true,
+        "got": 2450,
+        "want": 2450
+      },
+      {
+        "label": "pay date",
+        "good": true,
+        "got": "2026-03-13",
+        "want": "2026-03-13"
+      }
+    ],
+    "passed": 4,
+    "total": 4,
+    "verdict": "pass"
+  },
+  {
+    "doc": "utility-bill.pdf",
+    "expectKind": "not-filed",
+    "textChars": 600,
+    "kind": "unknown",
+    "institution": null,
+    "last4": null,
+    "checks": [
+      {
+        "label": "not read as an account statement",
+        "good": true,
+        "got": "unknown",
+        "want": "no account rows"
+      }
+    ],
+    "passed": 1,
+    "total": 1,
+    "verdict": "pass"
+  },
+  {
+    "doc": "card-paren.pdf",
+    "expectKind": "card_statement",
+    "textChars": 2116,
+    "kind": "card_statement",
+    "institution": "Summit Ridge Bank",
+    "last4": "0915",
+    "missing": [],
+    "extra": [],
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "card_statement",
+        "want": "card_statement"
+      },
+      {
+        "label": "institution",
+        "good": true,
+        "got": "Summit Ridge Bank",
+        "want": "Summit Ridge Bank"
+      },
+      {
+        "label": "last four",
+        "good": true,
+        "got": "0915",
+        "want": "0915"
+      },
+      {
+        "label": "opening balance",
+        "good": true,
+        "got": -455.6,
+        "want": -455.6
+      },
+      {
+        "label": "closing balance",
+        "good": true,
+        "got": -718.09,
+        "want": -718.09
+      },
+      {
+        "label": "transactions",
+        "good": true,
+        "got": "13/13 matched, 0 extra",
+        "want": "13/13"
+      },
+      {
+        "label": "reconciles",
+        "good": true,
+        "got": true,
+        "want": true
+      },
+      {
+        "label": "card: new balance",
+        "good": true,
+        "got": 718.09,
+        "want": 718.09
+      },
+      {
+        "label": "card: minimum",
+        "good": true,
+        "got": 35,
+        "want": 35
+      },
+      {
+        "label": "card: APR",
+        "good": true,
+        "got": 27.24,
+        "want": 27.24
+      },
+      {
+        "label": "card: limit",
+        "good": true,
+        "got": 2000,
+        "want": 2000
+      },
+      {
+        "label": "card: due date",
+        "good": true,
+        "got": "2026-07-25",
+        "want": "2026-07-25"
+      }
+    ],
+    "passed": 12,
+    "total": 12,
+    "verdict": "pass"
+  }
+]

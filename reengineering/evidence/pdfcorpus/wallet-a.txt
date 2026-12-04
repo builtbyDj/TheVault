@@ -1,0 +1,29 @@
+Pocketpay                                                               Account summary
+Monthly Statement                                                       Balance on October 1, 2026                   $210.04
+October 2026                                                            Money in                                    + $215.00
+                                                                        Money out                                   - $734.39
+Alex Q. Example
+                                                                        Balance on October 31, 2026                  -$309.35
+$alexqexample
+Date          Description                                     Details                                 Fee               Amount
+Oct 2         From Jordan T.                                  Payment received                      $0.00              + $60.00
+Oct 3         Fresh Market Grocery                            Card purchase                         $0.00               - $42.17
+Oct 5         Transfer from bank ••7314                       Add cash                              $0.00             + $120.00
+Oct 8         To M. Rivera                                    Rent share                            $0.00              - $300.00
+Oct 9         Corner Cafe                                     Card purchase                         $0.00               - $14.52
+Oct 10        QuickStop Fuel                                  Card purchase                         $0.00               - $34.28
+Oct 11        Bus Pass Kiosk                                  Card purchase                         $0.00               - $14.72
+Oct 12        Movie Night Tickets                             Card purchase                         $0.00               - $39.12
+Oct 13        Corner Cafe                                     Card purchase                         $0.00               - $33.66
+Oct 14        QuickStop Fuel                                  Card purchase                         $0.00               - $19.41
+Oct 15        Bus Pass Kiosk                                  Card purchase                         $0.00               - $24.96
+Oct 16        Movie Night Tickets                             Card purchase                         $0.00               - $13.83
+Oct 17        Corner Cafe                                     Card purchase                         $0.00                - $7.05
+Oct 18        QuickStop Fuel                                  Card purchase                         $0.00               - $39.76
+Oct 19        Bus Pass Kiosk                                  Card purchase                         $0.00                - $7.61
+Oct 20        Movie Night Tickets                             Card purchase                         $0.00               - $11.47
+Oct 21        Corner Cafe                                     Card purchase                         $0.00               - $24.93
+Oct 22        QuickStop Fuel                                  Card purchase                         $0.00               - $30.77
+Oct 24        Instant deposit to bank ••7314                  Instant transfer                      $1.13               - $75.00
+Oct 27        From Casey L.                                   Payment received                      $0.00              + $35.00
+Pocketpay is a fictional service created for testing.

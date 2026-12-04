@@ -1,0 +1,11 @@
+Cedar Valley Federal Credit Union
+Statement of Account                                                                     Statement Period 11/01/26 through 11/30/26
+Member Number ******2207
+SHARE SAVINGS ID 01
+Date          Transaction Description                                                    Amount                            Balance
+11/01/26      Previous Balance                                                                                             305.12
+11/03/26      Deposit Transfer From Checking ••7314                                     150.00                             455.12
+11/12/26      Withdrawal Transfer To Checking ••7314                                   -120.00                             335.12
+11/19/26      Deposit Transfer From Checking ••7314                                     150.00                             485.12
+11/30/26      Dividend Earned                                                             0.41                             485.53
+11/30/26      Ending Balance                                                                                               485.53

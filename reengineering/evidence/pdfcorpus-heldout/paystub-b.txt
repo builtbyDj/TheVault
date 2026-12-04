@@ -1,0 +1,14 @@
+Lakeside Health Partners
+Earnings Statement
+Employee: Taylor Example                                                                    NET PAY
+Pay Period: 02/22/2026 to 03/07/2026
+Check Date: 03/13/2026                                                                      $1,873.19
+Earnings                                                 Rate         Hours                 Current                       YTD
+Regular                                                30.625          80.00               2,450.00                  12,250.00
+Gross Earnings                                                                             2,450.00                  12,250.00
+Taxes and Deductions
+Federal Withholding                                                                          211.40
+Social Security                                                                              151.90
+Medicare                                                                                      35.53
+Retirement 401(k)                                                                            122.50
+Health Plan                                                                                   55.48

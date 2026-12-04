@@ -15,9 +15,13 @@ function detectAccount(text, fileName = '', read = {}) {
   if (!institution) { const m = BANKS.find(([re]) => re.test(head)) || BANKS.find(([re]) => re.test(fn.replace(/[_-]/g, ' '))); if (m) institution = m[1]; }
   if (institution) evidence.push(institution);
   let last4 = null, m;
-  if ((m = head.match(/account\s*(?:number|no\.?|#)[:\s]*\n?\s*(\d{6,17})\b/i))) last4 = m[1].slice(-4);
+  // the account number the document's own account-number field gives (src/layout.js) comes first; a year is never an account number (A4)
+  const year = v => /^(?:19|20)\d\d$/.test(v);
+  if (idn && idn.last4) last4 = idn.last4;
+  else if ((m = head.match(/account\s*(?:number|no\.?|#)[:\s]*\n?\s*(\d{6,17})\b/i))) last4 = m[1].slice(-4);
   else if ((m = head.match(/(?:account|acct|card|checking|savings)[^\n\d]{0,30}?(?:ending(?:\s+in)?|x{2,}|\*{2,}|•+|\.{3})\s?(\d{4})\b/i) || head.match(/\bending\s+in\s+(\d{4})\b/i))) last4 = m[1];
-  else if ((m = fn.match(/(?:x|ending|_|-|\.{2,})(\d{4})(?=\D|$)/i))) last4 = m[1];
+  else if ((m = fn.match(/(?:x|ending|_|-|\.{2,})(\d{4})(?=\D|$)/i)) && !(year(m[1]) && !/x|ending/i.test(m[0]))) last4 = m[1];
+  if (last4 && year(last4) && !(idn && idn.last4 === last4) && !/[x*•]|\.{3}|ending\s+in/i.test(m ? m[0] : '')) last4 = null; /* "ending 2026-10-31" is a date, not an account */
   if (last4) evidence.push('ending ' + last4);
   let type = /minimum payment|credit limit|card ending|credit card/i.test(head) ? 'credit card' : /savings/i.test(head.slice(0, 600)) && !/checking/i.test(head.slice(0, 600)) ? 'savings' : /checking/i.test(head) ? 'checking' : null;
   // the document's role from its own structure: a card or loan statement is a liability, a bank or wallet statement an asset

@@ -1,0 +1,33 @@
+                                                                                       Billing Period: Oct 6, 2026 - Nov 5, 2026
+Lumen Credit
+Card account ending in 5590
+Previous balance                         $412.77                   Minimum payment due                              $35.00
+Payments and credits                      -$35.00                  Payment due date                       December 1, 2026
+Purchases and other charges              $529.46                   Credit line                                     $800.00
+Interest charged                           $9.84                   Available credit                                $117.07
+New balance                              $917.07
+Date        Description                                                                                             Amount
+Oct 8       STREAMFLIX.COM 866-555-0100 CA MONTHLY                                                                  $20.71
+            SUBSCRIPTION RENEWAL
+Oct 11      QUICKSTOP FUEL 0042                                                                                     $35.08
+Oct 14      AUTOPAY PAYMENT RECEIVED - THANK YOU                                                                 $35.00 CR
+Oct 14      FRESH MARKET GROCERY #2231                                                                               $8.04
+Oct 17      RIDESHARE *TRIP HELP.RIDESHARE.EXAMPLE                                                                  $28.38
+Oct 20      STREAMFLIX.COM 866-555-0100 CA MONTHLY                                                                  $43.40
+            SUBSCRIPTION RENEWAL
+Oct 23      QUICKSTOP FUEL 0042                                                                                     $46.21
+Oct 26      FRESH MARKET GROCERY #2231                                                                              $38.12
+Oct 29      RIDESHARE *TRIP HELP.RIDESHARE.EXAMPLE                                                                  $42.96
+Nov 1       STREAMFLIX.COM 866-555-0100 CA MONTHLY                                                                  $28.87
+            SUBSCRIPTION RENEWAL
+Nov 1       QUICKSTOP FUEL 0042                                                                                     $39.03
+Nov 2       QUICKSTOP FUEL 0042                                                                                     $22.09
+Nov 2       FRESH MARKET GROCERY #2231                                                                              $44.91
+Nov 3       FRESH MARKET GROCERY #2231                                                                              $14.09
+Nov 3       RIDESHARE *TRIP HELP.RIDESHARE.EXAMPLE                                                                  $29.06
+Nov 4       RIDESHARE *TRIP HELP.RIDESHARE.EXAMPLE                                                                  $54.19
+Nov 5       STREAMFLIX.COM 866-555-0100 CA MONTHLY                                                                  $34.32
+            SUBSCRIPTION RENEWAL
+Nov 5       PURCHASE INTEREST CHARGE                                                                                 $9.84
+Interest charge calculation
+Purchases                                                   26.49%                     $445.18                       $9.84

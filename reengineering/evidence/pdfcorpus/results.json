@@ -1,0 +1,529 @@
+[
+  {
+    "doc": "bank-ledger.pdf",
+    "expectKind": "bank_statement",
+    "textChars": 11983,
+    "kind": "bank_statement",
+    "institution": "Northfield Digital Banking",
+    "last4": "7314",
+    "missing": [],
+    "extra": [],
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "bank_statement",
+        "want": "bank_statement"
+      },
+      {
+        "label": "institution",
+        "good": true,
+        "got": "Northfield Digital Banking",
+        "want": "Northfield Digital Banking"
+      },
+      {
+        "label": "last four",
+        "good": true,
+        "got": "7314",
+        "want": "7314"
+      },
+      {
+        "label": "opening balance",
+        "good": true,
+        "got": 842.19,
+        "want": 842.19
+      },
+      {
+        "label": "closing balance",
+        "good": true,
+        "got": -1163.31,
+        "want": -1163.31
+      },
+      {
+        "label": "transactions",
+        "good": true,
+        "got": "75/75 matched, 0 extra",
+        "want": "75/75"
+      },
+      {
+        "label": "reconciles",
+        "good": true,
+        "got": true,
+        "want": true
+      }
+    ],
+    "passed": 7,
+    "total": 7,
+    "verdict": "pass"
+  },
+  {
+    "doc": "bank-sections.pdf",
+    "expectKind": "bank_statement",
+    "textChars": 6406,
+    "kind": "bank_statement",
+    "institution": "Riverbend Savings Bank, N.A.",
+    "last4": "6609",
+    "missing": [],
+    "extra": [],
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "bank_statement",
+        "want": "bank_statement"
+      },
+      {
+        "label": "institution",
+        "good": true,
+        "got": "Riverbend Savings Bank, N.A.",
+        "want": "Riverbend Savings Bank, N.A."
+      },
+      {
+        "label": "last four",
+        "good": true,
+        "got": "6609",
+        "want": "6609"
+      },
+      {
+        "label": "opening balance",
+        "good": true,
+        "got": 2210.5,
+        "want": 2210.5
+      },
+      {
+        "label": "closing balance",
+        "good": true,
+        "got": 3675.86,
+        "want": 3675.86
+      },
+      {
+        "label": "transactions",
+        "good": true,
+        "got": "31/31 matched, 0 extra",
+        "want": "31/31"
+      },
+      {
+        "label": "reconciles",
+        "good": true,
+        "got": true,
+        "want": true
+      }
+    ],
+    "passed": 7,
+    "total": 7,
+    "verdict": "pass"
+  },
+  {
+    "doc": "wallet-a.pdf",
+    "expectKind": "wallet_statement",
+    "textChars": 3378,
+    "kind": "wallet_statement",
+    "institution": "Pocketpay",
+    "last4": null,
+    "missing": [],
+    "extra": [],
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "wallet_statement",
+        "want": "wallet_statement"
+      },
+      {
+        "label": "institution",
+        "good": true,
+        "got": "Pocketpay",
+        "want": "Pocketpay"
+      },
+      {
+        "label": "last four",
+        "good": true,
+        "got": null,
+        "want": null
+      },
+      {
+        "label": "opening balance",
+        "good": true,
+        "got": 210.04,
+        "want": 210.04
+      },
+      {
+        "label": "closing balance",
+        "good": true,
+        "got": -309.35,
+        "want": -309.35
+      },
+      {
+        "label": "transactions",
+        "good": true,
+        "got": "21/21 matched, 0 extra",
+        "want": "21/21"
+      },
+      {
+        "label": "reconciles",
+        "good": true,
+        "got": true,
+        "want": true
+      }
+    ],
+    "passed": 7,
+    "total": 7,
+    "verdict": "pass"
+  },
+  {
+    "doc": "wallet-b.pdf",
+    "expectKind": "wallet_statement",
+    "textChars": 2244,
+    "kind": "wallet_statement",
+    "institution": "Waypoint Wallet",
+    "last4": null,
+    "missing": [],
+    "extra": [],
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "wallet_statement",
+        "want": "wallet_statement"
+      },
+      {
+        "label": "institution",
+        "good": true,
+        "got": "Waypoint Wallet",
+        "want": "Waypoint Wallet"
+      },
+      {
+        "label": "last four",
+        "good": true,
+        "got": null,
+        "want": null
+      },
+      {
+        "label": "opening balance",
+        "good": true,
+        "got": 77.1,
+        "want": 77.1
+      },
+      {
+        "label": "closing balance",
+        "good": true,
+        "got": 12,
+        "want": 12
+      },
+      {
+        "label": "transactions",
+        "good": true,
+        "got": "14/14 matched, 0 extra",
+        "want": "14/14"
+      },
+      {
+        "label": "reconciles",
+        "good": true,
+        "got": true,
+        "want": true
+      }
+    ],
+    "passed": 7,
+    "total": 7,
+    "verdict": "pass"
+  },
+  {
+    "doc": "card-numeric.pdf",
+    "expectKind": "card_statement",
+    "textChars": 7858,
+    "kind": "card_statement",
+    "institution": "NORTHWIND BANK",
+    "last4": "4821",
+    "missing": [],
+    "extra": [],
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "card_statement",
+        "want": "card_statement"
+      },
+      {
+        "label": "institution",
+        "good": true,
+        "got": "NORTHWIND BANK",
+        "want": "NORTHWIND BANK"
+      },
+      {
+        "label": "last four",
+        "good": true,
+        "got": "4821",
+        "want": "4821"
+      },
+      {
+        "label": "opening balance",
+        "good": true,
+        "got": -1488.3,
+        "want": -1488.3
+      },
+      {
+        "label": "closing balance",
+        "good": true,
+        "got": -3012.18,
+        "want": -3012.18
+      },
+      {
+        "label": "transactions",
+        "good": true,
+        "got": "38/38 matched, 0 extra",
+        "want": "38/38"
+      },
+      {
+        "label": "reconciles",
+        "good": true,
+        "got": true,
+        "want": true
+      },
+      {
+        "label": "card: new balance",
+        "good": true,
+        "got": 3012.18,
+        "want": 3012.18
+      },
+      {
+        "label": "card: minimum",
+        "good": true,
+        "got": 52,
+        "want": 52
+      },
+      {
+        "label": "card: APR",
+        "good": true,
+        "got": 29.99,
+        "want": 29.99
+      },
+      {
+        "label": "card: limit",
+        "good": true,
+        "got": 2500,
+        "want": 2500
+      },
+      {
+        "label": "card: due date",
+        "good": true,
+        "got": "2026-11-14",
+        "want": "2026-11-14"
+      }
+    ],
+    "passed": 12,
+    "total": 12,
+    "verdict": "pass"
+  },
+  {
+    "doc": "card-monthname.pdf",
+    "expectKind": "card_statement",
+    "textChars": 3243,
+    "kind": "card_statement",
+    "institution": "Lumen Credit",
+    "last4": "5590",
+    "missing": [],
+    "extra": [],
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "card_statement",
+        "want": "card_statement"
+      },
+      {
+        "label": "institution",
+        "good": true,
+        "got": "Lumen Credit",
+        "want": "Lumen Credit"
+      },
+      {
+        "label": "last four",
+        "good": true,
+        "got": "5590",
+        "want": "5590"
+      },
+      {
+        "label": "opening balance",
+        "good": true,
+        "got": -412.77,
+        "want": -412.77
+      },
+      {
+        "label": "closing balance",
+        "good": true,
+        "got": -917.07,
+        "want": -917.07
+      },
+      {
+        "label": "transactions",
+        "good": true,
+        "got": "18/18 matched, 0 extra",
+        "want": "18/18"
+      },
+      {
+        "label": "reconciles",
+        "good": true,
+        "got": true,
+        "want": true
+      },
+      {
+        "label": "card: new balance",
+        "good": true,
+        "got": 917.07,
+        "want": 917.07
+      },
+      {
+        "label": "card: minimum",
+        "good": true,
+        "got": 35,
+        "want": 35
+      },
+      {
+        "label": "card: APR",
+        "good": true,
+        "got": 26.49,
+        "want": 26.49
+      },
+      {
+        "label": "card: limit",
+        "good": true,
+        "got": 800,
+        "want": 800
+      },
+      {
+        "label": "card: due date",
+        "good": true,
+        "got": "2026-12-01",
+        "want": "2026-12-01"
+      }
+    ],
+    "passed": 12,
+    "total": 12,
+    "verdict": "pass"
+  },
+  {
+    "doc": "cu-savings.pdf",
+    "expectKind": "bank_statement",
+    "textChars": 1121,
+    "kind": "bank_statement",
+    "institution": "Cedar Valley Federal Credit Union",
+    "last4": "2207",
+    "missing": [],
+    "extra": [],
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "bank_statement",
+        "want": "bank_statement"
+      },
+      {
+        "label": "institution",
+        "good": true,
+        "got": "Cedar Valley Federal Credit Union",
+        "want": "Cedar Valley Federal Credit Union"
+      },
+      {
+        "label": "last four",
+        "good": true,
+        "got": "2207",
+        "want": "2207"
+      },
+      {
+        "label": "opening balance",
+        "good": true,
+        "got": 305.12,
+        "want": 305.12
+      },
+      {
+        "label": "closing balance",
+        "good": true,
+        "got": 485.53,
+        "want": 485.53
+      },
+      {
+        "label": "transactions",
+        "good": true,
+        "got": "4/4 matched, 0 extra",
+        "want": "4/4"
+      },
+      {
+        "label": "reconciles",
+        "good": true,
+        "got": true,
+        "want": true
+      }
+    ],
+    "passed": 7,
+    "total": 7,
+    "verdict": "pass"
+  },
+  {
+    "doc": "paystub.pdf",
+    "expectKind": "paystub",
+    "textChars": 926,
+    "kind": "paystub",
+    "institution": "Gross Pay",
+    "last4": null,
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "paystub",
+        "want": "paystub"
+      },
+      {
+        "label": "net pay",
+        "good": true,
+        "got": 1612.44,
+        "want": 1612.44
+      },
+      {
+        "label": "gross pay",
+        "good": true,
+        "got": 1920,
+        "want": 1920
+      },
+      {
+        "label": "pay date",
+        "good": true,
+        "got": "2026-10-16",
+        "want": "2026-10-16"
+      }
+    ],
+    "passed": 4,
+    "total": 4,
+    "verdict": "pass"
+  },
+  {
+    "doc": "letter.pdf",
+    "expectKind": "unknown",
+    "textChars": 147,
+    "kind": "unknown",
+    "institution": null,
+    "last4": null,
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "unknown",
+        "want": "unknown / nothing read"
+      },
+      {
+        "label": "no rows",
+        "good": true,
+        "got": 0,
+        "want": 0
+      }
+    ],
+    "passed": 2,
+    "total": 2,
+    "verdict": "pass"
+  },
+  {
+    "doc": "scanned.pdf",
+    "expectKind": "no-text",
+    "textChars": 0,
+    "verdict": "pass (no text; must be reported as unreadable)"
+  }
+]

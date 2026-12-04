@@ -1,0 +1,121 @@
+                                                                                                                  Page 1 of 3
+Northfield Digital Banking
+Checking Account Statement
+Account number: •••• •••• 7314                                         Statement period: September 1, 2026 - September 30, 2026
+   Summary
+   Beginning balance on September 1, 2026                    $842.19          Questions? Call 1-800-555-0142
+   Deposits and credits                                    $3,224.88          northfield.example/help
+   Withdrawals and debits                                 -$5,230.38
+   Ending balance on September 30, 2026                   -$1,163.31
+TRANSACTION DATE DESCRIPTION                                             TYPE                   AMOUNT              BALANCE
+09/01/2026        ACH Debit MAPLE COURT APARTMENTS RENT WEB PMT Payment                       -$1,150.00            -$307.81
+09/01/2026        Debit Card Purchase FRESH MARKET GROCERY #2231         Purchase               -$68.89             -$376.70
+                  SPRINGDALE
+09/01/2026        POS PURCHASE QUICKSTOP FUEL 0042                       Purchase               -$25.77             -$402.47
+09/02/2026        Purchase HOMEGOODS OUTLET STORE 118 RIVERTON           Purchase               -$72.28             -$474.75
+09/02/2026        ONLINE PMT STREAMFLIX MEMBERSHIP                       Purchase               -$15.49             -$490.24
+09/02/2026        Purchase HOMEGOODS OUTLET STORE 118 RIVERTON           Purchase               -$22.71             -$512.95
+09/02/2026        Debit Card Purchase FRESH MARKET GROCERY #2231         Purchase               -$18.08             -$531.03
+                  SPRINGDALE
+09/02/2026        Debit Card Purchase FRESH MARKET GROCERY #2231         Purchase               -$114.09            -$645.12
+                  SPRINGDALE
+09/03/2026        ONLINE PMT STREAMFLIX MEMBERSHIP                       Purchase               -$15.49             -$660.61
+09/04/2026        ACH Deposit HARBORVIEW LOGISTICS PAYROLL PPD           Deposit              $1,612.44              $951.83
+                  ID 4410023
+09/04/2026        Debit Card Purchase FRESH MARKET GROCERY #2231         Purchase              -$105.56              $846.27
+                  SPRINGDALE
+09/04/2026        Purchase HOMEGOODS OUTLET STORE 118 RIVERTON           Purchase               -$43.14              $803.13
+09/05/2026        POS PURCHASE QUICKSTOP FUEL 0042                       Purchase               -$59.82              $743.31
+09/05/2026        Card Purchase CORNER CAFE AND BAKERY                   Purchase               -$10.73              $732.58
+09/05/2026        Debit Card Purchase FRESH MARKET GROCERY #2231         Purchase              -$121.44              $611.14
+                  SPRINGDALE
+09/05/2026        Debit Card Purchase FRESH MARKET GROCERY #2231         Purchase               -$85.47              $525.67
+                  SPRINGDALE
+09/08/2026        ONLINE PMT STREAMFLIX MEMBERSHIP                       Purchase               -$15.49              $510.18
+09/08/2026        Transfer to Pocketpay wallet 431303                    Transfer               -$22.68              $487.50
+09/08/2026        Purchase HOMEGOODS OUTLET STORE 118 RIVERTON           Purchase               -$70.61              $416.89
+09/09/2026        POS PURCHASE QUICKSTOP FUEL 0042                       Purchase               -$52.57              $364.32
+09/09/2026        POS PURCHASE QUICKSTOP FUEL 0042                       Purchase               -$39.18              $325.14
+09/10/2026        Purchase HOMEGOODS OUTLET STORE 118 RIVERTON           Purchase               -$38.66              $286.48
+09/10/2026        Debit Card Purchase FRESH MARKET GROCERY #2231         Purchase              -$101.39              $185.09
+                  SPRINGDALE
+09/10/2026        POS PURCHASE QUICKSTOP FUEL 0042                       Purchase               -$34.57              $150.52
+09/10/2026        Card Purchase CORNER CAFE AND BAKERY                   Purchase                 -$7.19             $143.33
+09/11/2026        POS PURCHASE QUICKSTOP FUEL 0042                       Purchase               -$34.67              $108.66
+09/11/2026        POS PURCHASE QUICKSTOP FUEL 0042                       Purchase               -$40.17               $68.49
+09/12/2026        ACH Debit SUMMIT AUTO FINANCE LOAN PMT                 Payment               -$389.27             -$320.78
+09/12/2026        POS PURCHASE QUICKSTOP FUEL 0042                       Purchase               -$46.65             -$367.43
+09/12/2026        Debit Card Purchase FRESH MARKET GROCERY #2231         Purchase               -$96.86             -$464.29
+                  SPRINGDALE
+Northfield Digital Banking is a fictional institution created for testing. Member FDIC (not really).
+                                                                                                                   Page 2 of 3
+Northfield Digital Banking
+Checking Account Statement
+Account number: •••• •••• 7314                                          Statement period: September 1, 2026 - September 30, 2026
+TRANSACTION DATE DESCRIPTION                                              TYPE                   AMOUNT              BALANCE
+09/15/2026         ONLINE PMT STREAMFLIX MEMBERSHIP                       Purchase                -$15.49             -$479.78
+09/15/2026         POS PURCHASE QUICKSTOP FUEL 0042                       Purchase                -$42.38             -$522.16
+09/16/2026         Card Purchase CORNER CAFE AND BAKERY                   Purchase                -$10.39             -$532.55
+09/16/2026         Debit Card Purchase FRESH MARKET GROCERY #2231         Purchase                -$22.92             -$555.47
+                   SPRINGDALE
+09/16/2026         POS PURCHASE QUICKSTOP FUEL 0042                       Purchase                -$43.05             -$598.52
+09/16/2026         Transfer to Pocketpay wallet 236089                    Transfer                -$33.45             -$631.97
+09/16/2026         ONLINE PMT STREAMFLIX MEMBERSHIP                       Purchase                -$15.49             -$647.46
+09/17/2026         ONLINE PMT STREAMFLIX MEMBERSHIP                       Purchase                -$15.49             -$662.95
+09/17/2026         Debit Card Purchase FRESH MARKET GROCERY #2231         Purchase              -$139.26              -$802.21
+                   SPRINGDALE
+09/18/2026         ACH Deposit HARBORVIEW LOGISTICS PAYROLL PPD           Deposit              $1,612.44              $810.23
+                   ID 4410023
+09/18/2026         POS PURCHASE QUICKSTOP FUEL 0042                       Purchase                -$29.39             $780.84
+09/18/2026         Debit Card Purchase FRESH MARKET GROCERY #2231         Purchase                -$74.38             $706.46
+                   SPRINGDALE
+09/18/2026         Purchase HOMEGOODS OUTLET STORE 118 RIVERTON           Purchase                -$43.25             $663.21
+09/18/2026         Card Purchase CORNER CAFE AND BAKERY                   Purchase                -$15.38             $647.83
+09/18/2026         ONLINE PMT STREAMFLIX MEMBERSHIP                       Purchase                -$15.49             $632.34
+09/19/2026         Card Purchase CORNER CAFE AND BAKERY                   Purchase                -$21.26             $611.08
+09/19/2026         Transfer to Pocketpay wallet 509476                    Transfer                -$42.82             $568.26
+09/19/2026         Debit Card Purchase FRESH MARKET GROCERY #2231         Purchase              -$105.49              $462.77
+                   SPRINGDALE
+09/20/2026         POS PURCHASE QUICKSTOP FUEL 0042                       Purchase                -$43.30             $419.47
+09/20/2026         Card Purchase CORNER CAFE AND BAKERY                   Purchase                 -$6.71             $412.76
+09/20/2026         Debit Card Purchase FRESH MARKET GROCERY #2231         Purchase              -$100.17              $312.59
+                   SPRINGDALE
+09/21/2026         Debit Card Purchase FRESH MARKET GROCERY #2231         Purchase                -$26.31             $286.28
+                   SPRINGDALE
+09/21/2026         ONLINE PMT STREAMFLIX MEMBERSHIP                       Purchase                -$15.49             $270.79
+09/22/2026         Online Payment to NORTHWIND CARD ending 4821           Payment               -$200.00               $70.79
+09/22/2026         Purchase HOMEGOODS OUTLET STORE 118 RIVERTON           Purchase                -$85.16              -$14.37
+09/22/2026         POS PURCHASE QUICKSTOP FUEL 0042                       Purchase                -$36.34              -$50.71
+09/22/2026         Transfer to Pocketpay wallet 859703                    Transfer                -$75.12             -$125.83
+09/22/2026         ONLINE PMT STREAMFLIX MEMBERSHIP                       Purchase                -$15.49             -$141.32
+09/22/2026         Purchase HOMEGOODS OUTLET STORE 118 RIVERTON           Purchase                -$88.55             -$229.87
+09/23/2026         Purchase HOMEGOODS OUTLET STORE 118 RIVERTON           Purchase                -$67.62             -$297.49
+Northfield Digital Banking is a fictional institution created for testing. Member FDIC (not really).
+                                                                                                                   Page 3 of 3
+Northfield Digital Banking
+Checking Account Statement
+Account number: •••• •••• 7314                                          Statement period: September 1, 2026 - September 30, 2026
+TRANSACTION DATE DESCRIPTION                                              TYPE                   AMOUNT              BALANCE
+09/23/2026         Card Purchase CORNER CAFE AND BAKERY                   Purchase                -$20.28             -$317.77
+09/24/2026         Debit Card Purchase FRESH MARKET GROCERY #2231         Purchase                -$62.20             -$379.97
+                   SPRINGDALE
+09/25/2026         Purchase HOMEGOODS OUTLET STORE 118 RIVERTON           Purchase                -$87.20             -$467.17
+09/25/2026         POS PURCHASE QUICKSTOP FUEL 0042                       Purchase                -$47.84             -$515.01
+09/26/2026         Debit Card Purchase FRESH MARKET GROCERY #2231         Purchase              -$105.26              -$620.27
+                   SPRINGDALE
+09/26/2026         Debit Card Purchase FRESH MARKET GROCERY #2231         Purchase                -$44.15             -$664.42
+                   SPRINGDALE
+09/26/2026         Debit Card Purchase FRESH MARKET GROCERY #2231         Purchase              -$137.68              -$802.10
+                   SPRINGDALE
+09/27/2026         POS PURCHASE QUICKSTOP FUEL 0042                       Purchase                -$34.90             -$837.00
+09/27/2026         Debit Card Purchase FRESH MARKET GROCERY #2231         Purchase                -$65.13             -$902.13
+                   SPRINGDALE
+09/28/2026         Debit Card Purchase FRESH MARKET GROCERY #2231         Purchase                -$62.10             -$964.23
+                   SPRINGDALE
+09/28/2026         Card Purchase CORNER CAFE AND BAKERY                   Purchase                -$15.01             -$979.24
+09/28/2026         Debit Card Purchase FRESH MARKET GROCERY #2231         Purchase                -$88.82           -$1,068.06
+                   SPRINGDALE
+09/28/2026         Card Purchase CORNER CAFE AND BAKERY                   Purchase                -$10.94           -$1,079.00
+09/28/2026         ONLINE PMT STREAMFLIX MEMBERSHIP                       Purchase                -$15.49           -$1,094.49
+09/30/2026         Purchase HOMEGOODS OUTLET STORE 118 RIVERTON           Purchase                -$68.82           -$1,163.31
+Northfield Digital Banking is a fictional institution created for testing. Member FDIC (not really).

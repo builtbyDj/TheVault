@@ -1,0 +1,31 @@
+                                                                                   Billing Cycle: 12/15/2025 - 01/14/2026
+Orchard Card Services
+Account Number ending in 7702
+  New Balance                           Minimum Payment Due                   Payment Due Date
+  $1,308.19                             $40.00                                02/08/2026
+Account Summary                                             Credit Limit                                  $1,500.00
+Previous Balance                        $980.10             Available Credit                                $191.81
+Payments                                -$150.00
+Other Credits                            -$12.40
+Purchases                              +$469.43
+Fees Charged                             +$0.00
+Interest Charged                        +$21.06
+New Balance                            $1,308.19
+Trans     Post       Description                                                                           Amount
+DEC 16    DEC 16     GREENLEAF GROCERS 0441 MAPLETON                                                          64.18
+DEC 19    DEC 19     CITYLINE TRANSIT FARE                                                                    22.50
+DEC 22    DEC 22     PAYMENT - THANK YOU                                                                    -150.00
+DEC 23    DEC 23     HOLLOWAY BOOKS AND GIFTS                                                                 38.97
+DEC 26    DEC 26     GREENLEAF GROCERS 0441 MAPLETON                                                          26.61
+DEC 27    DEC 27     BRIGHTWAVE MOBILE AUTOPAY                                                                26.39
+DEC 28    DEC 28     CORNERSTONE DINER                                                                        45.94
+DEC 29    DEC 29     PEAKSIDE FUEL STOP                                                                       44.27
+JAN 02    JAN 02     GREENLEAF GROCERS 0441 MAPLETON                                                          57.14
+JAN 03    JAN 03     BRIGHTWAVE MOBILE AUTOPAY                                                                21.69
+JAN 04    JAN 04     CORNERSTONE DINER                                                                        45.35
+JAN 05    JAN 05     PEAKSIDE FUEL STOP                                                                       20.87
+JAN 06    JAN 06     GREENLEAF GROCERS 0441 MAPLETON                                                          55.52
+JAN 09    JAN 09     RETURN HOLLOWAY BOOKS AND GIFTS                                                         -12.40
+JAN 14    JAN 14     INTEREST CHARGE ON PURCHASES                                                             21.06
+Interest Charge Calculation
+Purchases                                        24.74%                  $1,033.17                           $21.06
