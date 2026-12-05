@@ -4,9 +4,13 @@
   "external": [],
   "steps": {
     "afterReload": {
-      "storedWhenReloaded": 5,
-      "total": 5,
+      "storedWhenReloaded": 4,
+      "total": 4,
       "missing": [
+        [
+          "card-numeric.pdf",
+          "never arrived"
+        ],
         [
           "card-monthname.pdf",
           "never arrived"
@@ -49,12 +53,6 @@
         ],
         [
           "wallet-b.pdf",
-          "needs your confirmation",
-          "Reconciled",
-          "Confirmed"
-        ],
-        [
-          "card-numeric.pdf",
           "needs your confirmation",
           "Reconciled",
           "Confirmed"

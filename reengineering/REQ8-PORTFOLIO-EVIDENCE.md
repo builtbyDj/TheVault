@@ -197,7 +197,7 @@ These nine documents were written **after** the readers were finished. They were
 | Single file (`dist/the-vault.html`) | **72 of 72** | 0 | 0 |
 | Hosted (`dist/`, served locally) | **72 of 72** | 0 | 0 |
 
-**Regression scripts on both builds:** p1-ui, p2-ui, p3-ui, docs-ui, acct-ui and pdf-batch-ui, results REGRESSION_RESULT. p2-ui still matches the earlier hand-computed baseline in every figure.
+**Regression scripts on both builds:** p1-ui, p2-ui, p3-ui, docs-ui, acct-ui and pdf-batch-ui, all exit 0 with 0 page errors and 0 outside requests; pdf-batch-ui still matches 11 of 11 statements to the independent figures. p2-ui still matches the earlier hand-computed baseline in every figure.
 
 **Where the results are:**
 - Results: `evidence/out/portfolio-*.json` and `evidence/out/*-req8.json`.
