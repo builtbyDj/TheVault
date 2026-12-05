@@ -1,0 +1,88 @@
+{
+  "build": "single",
+  "errors": [],
+  "external": [],
+  "checks": {
+    "firstReport": [
+      [
+        "wallet-0.txt",
+        "filed"
+      ],
+      [
+        "checking-0.pdf",
+        "needs your confirmation"
+      ],
+      [
+        "card-a-0.txt",
+        "needs your confirmation"
+      ]
+    ],
+    "stepAfterClose": {
+      "done": false,
+      "detail": "3 documents added; 1 read into accounts; 2 not read yet. Open Add statements to see why and read them again"
+    },
+    "statusCard": {
+      "text": "Your documents: how each was readOpen the Financial Evidence Center3 stored, 1 read, 2 not read. A document counts as read when its rows are filed into an accou",
+      "unread": 2,
+      "docs": [
+        [
+          "wallet-0.txt",
+          "filed",
+          true
+        ],
+        [
+          "checking-0.pdf",
+          "needs your confirmation",
+          false
+        ],
+        [
+          "card-a-0.txt",
+          "needs your confirmation",
+          false
+        ]
+      ]
+    },
+    "reReport": {
+      "lines": [
+        [
+          "checking-0.pdf",
+          "needs your confirmation",
+          "bank statement"
+        ],
+        [
+          "card-a-0.txt",
+          "needs your confirmation",
+          "card statement from Northwind Bank"
+        ]
+      ],
+      "groups": 2
+    },
+    "after": {
+      "unread": 0,
+      "docs": [
+        [
+          "wallet-0.txt",
+          "filed",
+          3,
+          "Pocketpay wallet"
+        ],
+        [
+          "checking-0.pdf",
+          "filed",
+          18,
+          "Checking 1 ending 0000"
+        ],
+        [
+          "card-a-0.txt",
+          "filed",
+          4,
+          "Northwind Bank card"
+        ]
+      ]
+    },
+    "stepAfter": {
+      "done": true,
+      "detail": "3 documents added; 3 read into accounts"
+    }
+  }
+}

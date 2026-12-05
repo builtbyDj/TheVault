@@ -1,0 +1,1105 @@
+{
+  "build": "single-file",
+  "errors": [],
+  "external": [],
+  "nativeDialogs": [],
+  "checks": [
+    {
+      "id": "PD-10",
+      "what": "the page has a description",
+      "got": true,
+      "want": true,
+      "ok": true
+    },
+    {
+      "id": "OPT-1",
+      "what": "first screen links to \"How your data is handled\"",
+      "got": true,
+      "want": true,
+      "ok": true
+    },
+    {
+      "id": "OPT-1",
+      "what": "privacy statement opens as a labelled modal dialog",
+      "got": [
+        "true",
+        "How The Vault handles your data"
+      ],
+      "want": [
+        "true",
+        "How The Vault handles your data"
+      ],
+      "ok": true
+    },
+    {
+      "id": "OPT-1",
+      "what": "privacy statement: encryption named",
+      "got": true,
+      "want": true,
+      "ok": true
+    },
+    {
+      "id": "OPT-1",
+      "what": "privacy statement: password not stored",
+      "got": true,
+      "want": true,
+      "ok": true
+    },
+    {
+      "id": "OPT-1",
+      "what": "privacy statement: unencrypted metadata disclosed",
+      "got": true,
+      "want": true,
+      "ok": true
+    },
+    {
+      "id": "OPT-1",
+      "what": "privacy statement: nothing sent",
+      "got": true,
+      "want": true,
+      "ok": true
+    },
+    {
+      "id": "OPT-1",
+      "what": "privacy statement: readable export not encrypted",
+      "got": true,
+      "want": true,
+      "ok": true
+    },
+    {
+      "id": "OPT-1",
+      "what": "privacy statement: no recovery",
+      "got": true,
+      "want": true,
+      "ok": true
+    },
+    {
+      "id": "OPT-1",
+      "what": "privacy statement: clearing site data erases",
+      "got": true,
+      "want": true,
+      "ok": true
+    },
+    {
+      "id": "OPT-1",
+      "what": "privacy statement: OCR download disclosed",
+      "got": true,
+      "want": true,
+      "ok": true
+    },
+    {
+      "id": "PD-09",
+      "what": "a long dialog fits the phone screen and scrolls to its button",
+      "got": true,
+      "want": true,
+      "ok": true
+    },
+    {
+      "id": "PD-09",
+      "what": "Escape closes the dialog",
+      "got": 0,
+      "want": 0,
+      "ok": true
+    },
+    {
+      "id": "PD-05",
+      "what": "Lock & sign out is on Me",
+      "got": true,
+      "want": true,
+      "ok": true
+    },
+    {
+      "id": "OPT-2",
+      "what": "Help card on Me, just above Delete my account",
+      "got": [
+        "mehelp",
+        "delacct"
+      ],
+      "want": [
+        "mehelp",
+        "delacct"
+      ],
+      "ok": true
+    },
+    {
+      "id": "OPT-2",
+      "what": "Help links",
+      "got": 4,
+      "want": 4,
+      "ok": true
+    },
+    {
+      "id": "OPT-2",
+      "what": "Help opens \"How The Vault works\"",
+      "got": "guide",
+      "want": "guide",
+      "ok": true
+    },
+    {
+      "id": "PD-06",
+      "what": "no ring after a mouse click",
+      "got": "none",
+      "want": "none",
+      "ok": true
+    },
+    {
+      "id": "PD-06",
+      "what": "keyboard focus shows a 2px solid ink ring with 3px offset",
+      "got": [
+        "solid",
+        "2px",
+        "3px"
+      ],
+      "want": [
+        "solid",
+        "2px",
+        "3px"
+      ],
+      "ok": true
+    },
+    {
+      "id": "PD-09",
+      "what": "Tab stays inside the dialog",
+      "got": true,
+      "want": true,
+      "ok": true
+    },
+    {
+      "id": "PD-09",
+      "what": "focus returns to the button that opened the dialog",
+      "got": "Change password",
+      "want": "Change password",
+      "ok": true
+    },
+    {
+      "id": "PD-01",
+      "what": "backup asks for the password twice, masked",
+      "got": [
+        "password",
+        "password"
+      ],
+      "want": [
+        "password",
+        "password"
+      ],
+      "ok": true
+    },
+    {
+      "id": "PD-01",
+      "what": "mismatch refused inline (role=alert, second field marked invalid)",
+      "got": [
+        "alert",
+        true,
+        "true"
+      ],
+      "want": [
+        "alert",
+        true,
+        "true"
+      ],
+      "ok": true
+    },
+    {
+      "id": "PD-01",
+      "what": "nothing downloaded on a mismatch",
+      "got": 0,
+      "want": 0,
+      "ok": true
+    },
+    {
+      "id": "PD-01",
+      "what": "Show reveals the typed password",
+      "got": [
+        "text",
+        "true"
+      ],
+      "want": [
+        "text",
+        "true"
+      ],
+      "ok": true
+    },
+    {
+      "id": "PD-01",
+      "what": "backup downloaded and confirmed as opening with its password",
+      "got": true,
+      "want": true,
+      "ok": true
+    },
+    {
+      "id": "PD-04",
+      "what": "automatic locking defaults to 10 minutes",
+      "got": [
+        10,
+        "10 min"
+      ],
+      "want": [
+        10,
+        "10 min"
+      ],
+      "ok": true
+    },
+    {
+      "id": "PD-04",
+      "what": "choices are Off, 5, 10, 15, 30 minutes",
+      "got": [
+        "Off",
+        "5 min",
+        "10 min",
+        "15 min",
+        "30 min"
+      ],
+      "want": [
+        "Off",
+        "5 min",
+        "10 min",
+        "15 min",
+        "30 min"
+      ],
+      "ok": true
+    },
+    {
+      "id": "PD-04",
+      "what": "choosing 5 minutes is saved",
+      "got": 5,
+      "want": 5,
+      "ok": true
+    },
+    {
+      "id": "PD-03",
+      "what": "setup: Alpha has a pre-upgrade copy, as a profile upgraded from an older build does",
+      "got": {
+        "current": true,
+        "original": true
+      },
+      "want": {
+        "current": true,
+        "original": true
+      },
+      "ok": true
+    },
+    {
+      "id": "PD-03",
+      "what": "wrong current password: refused inline, still signed in",
+      "got": [
+        true,
+        "true",
+        true
+      ],
+      "want": [
+        true,
+        "true",
+        true
+      ],
+      "ok": true
+    },
+    {
+      "id": "PD-03",
+      "what": "short new password refused inline",
+      "got": [
+        true,
+        "true"
+      ],
+      "want": [
+        true,
+        "true"
+      ],
+      "ok": true
+    },
+    {
+      "id": "PD-03",
+      "what": "mismatched new passwords refused inline",
+      "got": [
+        true,
+        "true"
+      ],
+      "want": [
+        true,
+        "true"
+      ],
+      "ok": true
+    },
+    {
+      "id": "PD-03",
+      "what": "change accepted and the dialog closed",
+      "got": 0,
+      "want": 0,
+      "ok": true
+    },
+    {
+      "id": "PD-03",
+      "what": "stored copies open with the new password only",
+      "got": [
+        {
+          "current": true,
+          "original": true
+        },
+        {
+          "current": false,
+          "original": false
+        }
+      ],
+      "want": [
+        {
+          "current": true,
+          "original": true
+        },
+        {
+          "current": false,
+          "original": false
+        }
+      ],
+      "ok": true
+    },
+    {
+      "id": "PD-03",
+      "what": "the old password no longer opens the Vault",
+      "got": 401,
+      "want": 401,
+      "ok": true
+    },
+    {
+      "id": "PD-03",
+      "what": "the new password opens it",
+      "got": 200,
+      "want": 200,
+      "ok": true
+    },
+    {
+      "id": "PD-03",
+      "what": "every record intact after the change",
+      "got": {
+        "tx": 3,
+        "bills": [
+          [
+            "Rent",
+            900
+          ]
+        ],
+        "debts": [
+          [
+            "Store card",
+            300
+          ]
+        ],
+        "accounts": [
+          [
+            "BRIGHTWATER FEDERAL BANK checking",
+            3
+          ]
+        ],
+        "docs": [
+          "note.txt",
+          "pasted-statement.txt"
+        ]
+      },
+      "want": {
+        "tx": 3,
+        "bills": [
+          [
+            "Rent",
+            900
+          ]
+        ],
+        "debts": [
+          [
+            "Store card",
+            300
+          ]
+        ],
+        "accounts": [
+          [
+            "BRIGHTWATER FEDERAL BANK checking",
+            3
+          ]
+        ],
+        "docs": [
+          "note.txt",
+          "pasted-statement.txt"
+        ]
+      },
+      "ok": true
+    },
+    {
+      "id": "PD-03",
+      "what": "a document stored before the change opens after it",
+      "got": true,
+      "want": true,
+      "ok": true
+    },
+    {
+      "id": "PD-03",
+      "what": "closed 0 ms into a change: exactly one password works and every record is intact",
+      "got": [
+        1,
+        true
+      ],
+      "want": [
+        1,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "id": "PD-03",
+      "what": "closed 30 ms into a change: exactly one password works and every record is intact",
+      "got": [
+        1,
+        true
+      ],
+      "want": [
+        1,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "id": "PD-03",
+      "what": "closed 120 ms into a change: exactly one password works and every record is intact",
+      "got": [
+        1,
+        true
+      ],
+      "want": [
+        1,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "id": "PD-03",
+      "what": "closed 400 ms into a change: exactly one password works and every record is intact",
+      "got": [
+        1,
+        true
+      ],
+      "want": [
+        1,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "id": "PD-03",
+      "what": "closed 900 ms into a change: exactly one password works and every record is intact",
+      "got": [
+        1,
+        true
+      ],
+      "want": [
+        1,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "id": "PD-03",
+      "what": "closed 1600 ms into a change: exactly one password works and every record is intact",
+      "got": [
+        1,
+        true
+      ],
+      "want": [
+        1,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "id": "PD-03",
+      "what": "closed 3000 ms into a change: exactly one password works and every record is intact",
+      "got": [
+        1,
+        true
+      ],
+      "want": [
+        1,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "id": "PD-01",
+      "what": "restore (before the change): a wrong backup password is refused inline",
+      "got": true,
+      "want": true,
+      "ok": true
+    },
+    {
+      "id": "PD-01",
+      "what": "restore (before): a red confirmation states that everything is replaced",
+      "got": [
+        true,
+        "Replace with backup"
+      ],
+      "want": [
+        true,
+        "Replace with backup"
+      ],
+      "ok": true
+    },
+    {
+      "id": "PD-01",
+      "what": "backup made before the password change restores every record",
+      "got": {
+        "tx": 3,
+        "bills": [
+          [
+            "Rent",
+            900
+          ]
+        ],
+        "debts": [
+          [
+            "Store card",
+            300
+          ]
+        ],
+        "accounts": [
+          [
+            "BRIGHTWATER FEDERAL BANK checking",
+            3
+          ]
+        ],
+        "docs": [
+          "note.txt",
+          "pasted-statement.txt"
+        ]
+      },
+      "want": {
+        "tx": 3,
+        "bills": [
+          [
+            "Rent",
+            900
+          ]
+        ],
+        "debts": [
+          [
+            "Store card",
+            300
+          ]
+        ],
+        "accounts": [
+          [
+            "BRIGHTWATER FEDERAL BANK checking",
+            3
+          ]
+        ],
+        "docs": [
+          "note.txt",
+          "pasted-statement.txt"
+        ]
+      },
+      "ok": true
+    },
+    {
+      "id": "PD-01",
+      "what": "restore (after the change): a wrong backup password is refused inline",
+      "got": true,
+      "want": true,
+      "ok": true
+    },
+    {
+      "id": "PD-01",
+      "what": "restore (after): a red confirmation states that everything is replaced",
+      "got": [
+        true,
+        "Replace with backup"
+      ],
+      "want": [
+        true,
+        "Replace with backup"
+      ],
+      "ok": true
+    },
+    {
+      "id": "PD-01",
+      "what": "backup made after the password change restores every record",
+      "got": {
+        "tx": 3,
+        "bills": [
+          [
+            "Rent",
+            900
+          ]
+        ],
+        "debts": [
+          [
+            "Store card",
+            300
+          ]
+        ],
+        "accounts": [
+          [
+            "BRIGHTWATER FEDERAL BANK checking",
+            3
+          ]
+        ],
+        "docs": [
+          "note.txt",
+          "pasted-statement.txt"
+        ]
+      },
+      "want": {
+        "tx": 3,
+        "bills": [
+          [
+            "Rent",
+            900
+          ]
+        ],
+        "debts": [
+          [
+            "Store card",
+            300
+          ]
+        ],
+        "accounts": [
+          [
+            "BRIGHTWATER FEDERAL BANK checking",
+            3
+          ]
+        ],
+        "docs": [
+          "note.txt",
+          "pasted-statement.txt"
+        ]
+      },
+      "ok": true
+    },
+    {
+      "id": "F-83",
+      "what": "restoring another person's backup keeps this profile's own name (no two profiles share a name)",
+      "got": [
+        "Sec Alpha",
+        "Sec Beta"
+      ],
+      "want": [
+        "Sec Alpha",
+        "Sec Beta"
+      ],
+      "ok": true
+    },
+    {
+      "id": "PD-08",
+      "what": "readable export warns that the file is not encrypted",
+      "got": true,
+      "want": true,
+      "ok": true
+    },
+    {
+      "id": "PD-08",
+      "what": "cancel downloads nothing",
+      "got": 2,
+      "want": 2,
+      "ok": true
+    },
+    {
+      "id": "PD-08",
+      "what": "confirming downloads the readable file",
+      "got": 3,
+      "want": 3,
+      "ok": true
+    },
+    {
+      "id": "PD-04",
+      "what": "a minute before, a notice says so (role=status)",
+      "got": [
+        "status",
+        true
+      ],
+      "want": [
+        "status",
+        true
+      ],
+      "ok": true
+    },
+    {
+      "id": "PD-04",
+      "what": "any activity keeps it open and clears the notice",
+      "got": [
+        0,
+        true
+      ],
+      "want": [
+        0,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "id": "PD-04",
+      "what": "it does not lock while an import is running",
+      "got": true,
+      "want": true,
+      "ok": true
+    },
+    {
+      "id": "PD-04",
+      "what": "after the work finished it locked, saying the work was saved",
+      "got": [
+        false,
+        true
+      ],
+      "want": [
+        false,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "id": "PD-04",
+      "what": "the work done just before the lock was saved",
+      "got": true,
+      "want": true,
+      "ok": true
+    },
+    {
+      "id": "PD-04",
+      "what": "after signing in again the chosen setting is used (10 minutes)",
+      "got": 10,
+      "want": 10,
+      "ok": true
+    },
+    {
+      "id": "PD-07",
+      "what": "Me > Delete my account states what is deleted and what is not",
+      "got": [
+        true,
+        true,
+        true,
+        [
+          "text",
+          "password"
+        ]
+      ],
+      "want": [
+        true,
+        true,
+        true,
+        [
+          "text",
+          "password"
+        ]
+      ],
+      "ok": true
+    },
+    {
+      "id": "PD-07",
+      "what": "a wrong name deletes nothing",
+      "got": [
+        true,
+        true
+      ],
+      "want": [
+        true,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "id": "PD-07",
+      "what": "a wrong password deletes nothing and does not sign out",
+      "got": [
+        true,
+        true,
+        true
+      ],
+      "want": [
+        true,
+        true,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "id": "PD-05",
+      "what": "Privacy screen: one Lock & sign out, no duplicate Switch person",
+      "got": [
+        1,
+        false
+      ],
+      "want": [
+        1,
+        false
+      ],
+      "ok": true
+    },
+    {
+      "id": "PD-07",
+      "what": "Privacy screen states the delete scope next to the button",
+      "got": true,
+      "want": true,
+      "ok": true
+    },
+    {
+      "id": "PD-07",
+      "what": "Delete my Vault opens the same dialog",
+      "got": [
+        "Delete Sec Beta's Vault permanently?",
+        [
+          "text",
+          "password"
+        ]
+      ],
+      "want": [
+        "Delete Sec Beta's Vault permanently?",
+        [
+          "text",
+          "password"
+        ]
+      ],
+      "ok": true
+    },
+    {
+      "id": "PD-07",
+      "what": "the right name and password delete this Vault only",
+      "got": [
+        false,
+        [
+          "Sec Alpha"
+        ]
+      ],
+      "want": [
+        false,
+        [
+          "Sec Alpha"
+        ]
+      ],
+      "ok": true
+    },
+    {
+      "id": "PD-02",
+      "what": "\"Forgot your password?\" under the sign-in password",
+      "got": true,
+      "want": true,
+      "ok": true
+    },
+    {
+      "id": "PD-03",
+      "what": "sign-in password has a Show button tied to the field",
+      "got": "pw",
+      "want": "pw",
+      "ok": true
+    },
+    {
+      "id": "PD-02",
+      "what": "explains that the password cannot be reset or recovered by anyone",
+      "got": true,
+      "want": true,
+      "ok": true
+    },
+    {
+      "id": "PD-02",
+      "what": "explains the real recovery: a new Vault plus an encrypted backup and its password",
+      "got": true,
+      "want": true,
+      "ok": true
+    },
+    {
+      "id": "PD-02",
+      "what": "Escape just closes the explanation (nothing is removed)",
+      "got": [
+        0,
+        2
+      ],
+      "want": [
+        0,
+        2
+      ],
+      "ok": true
+    },
+    {
+      "id": "PD-02",
+      "what": "removal: irreversible warning and \"if this is not your profile, stop\"",
+      "got": [
+        true,
+        true,
+        true,
+        [
+          "text",
+          "checkbox"
+        ]
+      ],
+      "want": [
+        true,
+        true,
+        true,
+        [
+          "text",
+          "checkbox"
+        ]
+      ],
+      "ok": true
+    },
+    {
+      "id": "PD-02",
+      "what": "another person's name removes nothing",
+      "got": [
+        true,
+        2
+      ],
+      "want": [
+        true,
+        2
+      ],
+      "ok": true
+    },
+    {
+      "id": "PD-02",
+      "what": "without the acknowledgement nothing is removed",
+      "got": [
+        true,
+        2
+      ],
+      "want": [
+        true,
+        2
+      ],
+      "ok": true
+    },
+    {
+      "id": "PD-02",
+      "what": "the exact name and the acknowledgement remove only that profile",
+      "got": [
+        "Sec Gamma"
+      ],
+      "want": [
+        "Sec Gamma"
+      ],
+      "ok": true
+    },
+    {
+      "id": "PD-02",
+      "what": "an open profile cannot be removed this way",
+      "got": 409,
+      "want": 409,
+      "ok": true
+    },
+    {
+      "id": "PD-09",
+      "what": "no browser pop-up was used anywhere in this run",
+      "got": [],
+      "want": [],
+      "ok": true
+    },
+    {
+      "id": "privacy",
+      "what": "no request left the page's origin",
+      "got": [],
+      "want": [],
+      "ok": true
+    },
+    {
+      "id": "health",
+      "what": "no page errors",
+      "got": [],
+      "want": [],
+      "ok": true
+    }
+  ],
+  "alphaBefore": {
+    "tx": 3,
+    "bills": [
+      [
+        "Rent",
+        900
+      ]
+    ],
+    "debts": [
+      [
+        "Store card",
+        300
+      ]
+    ],
+    "accounts": [
+      [
+        "BRIGHTWATER FEDERAL BANK checking",
+        3
+      ]
+    ],
+    "docs": [
+      "note.txt",
+      "pasted-statement.txt"
+    ]
+  },
+  "keyboardRing": {
+    "el": "Change password",
+    "style": "solid",
+    "width": "2px",
+    "color": "rgb(244, 243, 240)",
+    "offset": "3px"
+  },
+  "interruptions": [
+    {
+      "delayMs": 0,
+      "oldWorks": true,
+      "newWorks": false,
+      "intact": true
+    },
+    {
+      "delayMs": 30,
+      "oldWorks": true,
+      "newWorks": false,
+      "intact": true
+    },
+    {
+      "delayMs": 120,
+      "oldWorks": true,
+      "newWorks": false,
+      "intact": true
+    },
+    {
+      "delayMs": 400,
+      "oldWorks": false,
+      "newWorks": true,
+      "intact": true
+    },
+    {
+      "delayMs": 900,
+      "oldWorks": true,
+      "newWorks": false,
+      "intact": true
+    },
+    {
+      "delayMs": 1600,
+      "oldWorks": false,
+      "newWorks": true,
+      "intact": true
+    },
+    {
+      "delayMs": 3000,
+      "oldWorks": false,
+      "newWorks": true,
+      "intact": true
+    }
+  ],
+  "alphaPassword": "21 characters",
+  "afterLockLogin": {
+    "status": 200,
+    "profiles": [
+      "Sec Alpha",
+      "Sec Beta"
+    ],
+    "T": true,
+    "notice": "Locked after 1 minute without activity. Your work was saved."
+  },
+  "beforeDelete": {
+    "T": true,
+    "tab": "home",
+    "h": "Your first look: 4 of 7 done"
+  },
+  "atDelete": {
+    "T": true,
+    "tab": "me",
+    "cards": [
+      "checkin",
+      "capsules",
+      "calrem",
+      "mehelp",
+      "delacct"
+    ]
+  },
+  "summary": "82 of 82 checks passed; 0 page errors; 0 outside requests; 0 browser pop-ups"
+}

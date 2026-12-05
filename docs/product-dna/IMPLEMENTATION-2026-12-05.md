@@ -60,7 +60,39 @@ Before-and-after screenshots: `baseline/` and `after/`, taken by the same script
 
 ## 4. Verification
 
-**Pending.** The full regression on e9fe56f is running. This section will be replaced with its results.
+All runs used the code commit **e9fe56f**, built into both editions, with synthetic data only. Raw results are in `reengineering/evidence/out/` (`dna-*.json`, `rollback-*1743ce6*.json`). Screenshots are in `reengineering/evidence/screenshots/product-dna/` (grayscale, half size).
+
+| Suite | Website build | Single-file build |
+|---|---|---|
+| `npm test` (node) | 486 of 486 | |
+| `security-ui.js`: PD-01 to PD-10, OPT-1, OPT-2 | **83 of 83** | **82 of 82** (the 404 page exists only on the website) |
+| Browser pop-ups during the security run | 0 | 0 |
+| `portfolio-ui.js`: Requirement 8 figures against independent values | 74 of 74 | 74 of 74 |
+| `validation-ui.js`: real-world validation steps, including deletion with name and password | 50 of 50 | 50 of 50 |
+| `acct-ui.js`, `p0`/`p1`/`p2`/`p3`, `docs`, `inv6`, `pdf-batch` | finished, 0 page errors, 0 outside requests | same |
+| `scripts/e2e-accounts.js` | passed, no console or page errors | |
+| PDF sets through the production reader | corpus 65/65, held-out 45/45, held-out 2 62/62, household 152/152, scenarios 21/21: **345 of 345 checks; 48 of 48 documents fully read** | |
+| Backup compatibility with the live build 1743ce6 | schema 15 both; an old export restores equal; a new export round-trips equal; the old database opens unchanged | |
+| Rollback: new build, then 1743ce6 at the same address | **16 of 16**, including "the password changed on the new build opens the profile on 1743ce6" | |
+| Rollback: 1743ce6, then the new build | **15 of 15** | |
+
+**Unchanged behaviour.** The runs that record what they see were compared with the evidence committed for 1743ce6's work (`*-req8.json`):
+- `p1`, `p2` and `p3`: identical.
+- `pdf-batch`: the documents, accounts, money picture, debts, journey and duplicate handling are identical on both builds.
+- The only differences are the intended ones:
+  - the Help card now sits above "Delete my account" on Me (OPT-2);
+  - the "name did not match" message now appears in the Vault's dialog instead of a toast (PD-09);
+  - the Evidence Center link, which 1743ce6 already had.
+
+**Every browser run:** 0 page errors and 0 outside requests.
+
+**One run is reported, not hidden.**
+- The first single-file security run stopped with a click timeout. That was after every check up to and including the interruption test had passed. A second browser test was running at the same time on the same machine.
+- Run alone, it passed 82 of 82.
+- The security script now records the screen and a screenshot if it stops, so a repeat would show the cause.
+- This is the same class of weakness as F-86: fixed pauses in test scripts under load. It is not an app error. No page error was recorded.
+
+**Interruption test (PD-03).** In the single-file run alone, the page was closed during a password change at 0, 30, 120, 400, 900, 1600 and 3000 ms. Each time exactly one password worked, the old or the new, and every record was intact. Which one depended on whether the single save had happened before the close.
 
 ## 5. Remaining limitations
 
@@ -73,3 +105,5 @@ Before-and-after screenshots: `baseline/` and `after/`, taken by the same script
 7. **Removing a locked profile needs no password**, by design: the person has lost it. The protections are the exact name, the acknowledgement, the warnings, and the fact that an open profile cannot be removed this way. Anyone with access to the device and the profile's name can still remove it. They could do the same by clearing the browser's site data.
 8. **The server edition** (off by default) gets the same password, deletion and auto-lock rules through the same routes. Its profile-removal route does not exist: a server profile is removed by its owner, signed in.
 9. **Requirement 8 is unchanged and still not complete.**
+10. **Some browser test scripts still use fixed pauses.** `portfolio-ui.js` now waits for real completion (F-86). `pdf-batch-ui.js`, `docs`, `p1`, `p2`, `p3`, `inv6` and `security-ui.js` still pause for fixed times and can fail or read a previous screen under heavy load. This is a weakness of the tests, not of the app.
+11. **Open, not part of this work:** bill matching by shared words (F-85) and the single-file edition's outside CDN for screenshot reading (F-87). Both are investigated in `reengineering/INVESTIGATION-2026-12-05.md` and wait for the owner's decision.

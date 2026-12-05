@@ -1,0 +1,261 @@
+{
+ "errors": [],
+ "external": [],
+ "stages": {
+  "newBuild": {
+   "build": "1743ce6",
+   "accounts": [
+    [
+     "BRIGHTWATER FEDERAL BANK checking",
+     "checking",
+     3600.46,
+     40
+    ],
+    [
+     "Juniper Card Services card ending 6114",
+     "credit card",
+     -1954.46,
+     4
+    ]
+   ],
+   "debts": [
+    [
+     "Juniper Card Services card ending 6114",
+     1954.46,
+     22.99,
+     57
+    ]
+   ],
+   "documents": 4,
+   "transactions": 44
+  },
+  "oldBuild": {
+   "build": "e9fe56f",
+   "accounts": [
+    [
+     "BRIGHTWATER FEDERAL BANK checking",
+     "checking",
+     3600.46,
+     40
+    ],
+    [
+     "Juniper Card Services card ending 6114",
+     "credit card",
+     -1954.46,
+     4
+    ]
+   ],
+   "debts": [
+    [
+     "Juniper Card Services card ending 6114",
+     1954.46,
+     22.99,
+     57
+    ]
+   ],
+   "documents": 4,
+   "transactions": 44
+  },
+  "oldBuildHome": "Rollback check · Saver\nLv 4\nKeys 6\nStreak 1\nSaturday, December 5 · Money weather: Mostly clear\nGood evening, Rollback check\nYour first look: 5 of 7 done\nContinue ›\nNext: Confirm in one pass. 6 regular payments and 1 account to confirm\nYour Financial DNA\nOpen ›\nPatterns in your records, your strength",
+  "backToNew": {
+   "build": "1743ce6",
+   "accounts": [
+    [
+     "BRIGHTWATER FEDERAL BANK checking",
+     "checking",
+     3600.46,
+     40
+    ],
+    [
+     "Juniper Card Services card ending 6114",
+     "credit card",
+     -1954.46,
+     4
+    ]
+   ],
+   "debts": [
+    [
+     "Juniper Card Services card ending 6114",
+     1954.46,
+     22.99,
+     57
+    ]
+   ],
+   "documents": 4,
+   "transactions": 44
+  }
+ },
+ "checks": [
+  {
+   "what": "data was created on the new build",
+   "got": true,
+   "want": true,
+   "ok": true
+  },
+  {
+   "what": "served build switched to e9fe56f",
+   "got": "e9fe56f",
+   "want": "e9fe56f",
+   "ok": true
+  },
+  {
+   "what": "the other build signs in to the profile",
+   "got": true,
+   "want": true,
+   "ok": true
+  },
+  {
+   "what": "the other build shows the same accounts, balances and rows",
+   "got": [
+    [
+     "BRIGHTWATER FEDERAL BANK checking",
+     "checking",
+     3600.46,
+     40
+    ],
+    [
+     "Juniper Card Services card ending 6114",
+     "credit card",
+     -1954.46,
+     4
+    ]
+   ],
+   "want": [
+    [
+     "BRIGHTWATER FEDERAL BANK checking",
+     "checking",
+     3600.46,
+     40
+    ],
+    [
+     "Juniper Card Services card ending 6114",
+     "credit card",
+     -1954.46,
+     4
+    ]
+   ],
+   "ok": true
+  },
+  {
+   "what": "the other build shows the same debts",
+   "got": [
+    [
+     "Juniper Card Services card ending 6114",
+     1954.46,
+     22.99,
+     57
+    ]
+   ],
+   "want": [
+    [
+     "Juniper Card Services card ending 6114",
+     1954.46,
+     22.99,
+     57
+    ]
+   ],
+   "ok": true
+  },
+  {
+   "what": "the other build shows the same documents",
+   "got": 4,
+   "want": 4,
+   "ok": true
+  },
+  {
+   "what": "the other build shows the same transactions",
+   "got": 44,
+   "want": 44,
+   "ok": true
+  },
+  {
+   "what": "served build switched back",
+   "got": "1743ce6",
+   "want": "1743ce6",
+   "ok": true
+  },
+  {
+   "what": "new build signs in again",
+   "got": true,
+   "want": true,
+   "ok": true
+  },
+  {
+   "what": "new build: same accounts",
+   "got": [
+    [
+     "BRIGHTWATER FEDERAL BANK checking",
+     "checking",
+     3600.46,
+     40
+    ],
+    [
+     "Juniper Card Services card ending 6114",
+     "credit card",
+     -1954.46,
+     4
+    ]
+   ],
+   "want": [
+    [
+     "BRIGHTWATER FEDERAL BANK checking",
+     "checking",
+     3600.46,
+     40
+    ],
+    [
+     "Juniper Card Services card ending 6114",
+     "credit card",
+     -1954.46,
+     4
+    ]
+   ],
+   "ok": true
+  },
+  {
+   "what": "new build: same debts",
+   "got": [
+    [
+     "Juniper Card Services card ending 6114",
+     1954.46,
+     22.99,
+     57
+    ]
+   ],
+   "want": [
+    [
+     "Juniper Card Services card ending 6114",
+     1954.46,
+     22.99,
+     57
+    ]
+   ],
+   "ok": true
+  },
+  {
+   "what": "new build: same documents",
+   "got": 4,
+   "want": 4,
+   "ok": true
+  },
+  {
+   "what": "Evidence Center opens after the round trip",
+   "got": true,
+   "want": true,
+   "ok": true
+  },
+  {
+   "what": "no page errors",
+   "got": 0,
+   "want": 0,
+   "ok": true
+  },
+  {
+   "what": "no outside requests",
+   "got": 0,
+   "want": 0,
+   "ok": true
+  }
+ ],
+ "passwordChanged": false
+}
