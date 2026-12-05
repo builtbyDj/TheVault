@@ -51,12 +51,13 @@ function build(db, uid, asOf = new Date().toISOString().slice(0, 10)) {
 
   // flexible spending: what left your cash accounts that is not a transfer between your own accounts, a payment toward a
   // debt, or an obligation (confirmed or proposed). Card purchases are reported separately: no cash leaves until the card is paid.
-  const oblRow = t => { const d = t.description.toLowerCase(); const k = OBL.payeeKey(t.description); return proposals.some(p => p.rows.some(r => r.id === t.id)) || bills.some(b => OBL.payeeKey(b.name) === k || words(b.name).some(w => d.includes(w)) || (b.amount > 20 && Math.abs(-t.amount - b.amount) <= b.amount * 0.02 && Math.abs((b.due_day || 0) - Number(t.date.slice(8, 10))) <= 3)); };
+  const oblRow = t => { const d = t.description.toLowerCase(); const k = OBL.payeeKey(t.description); return proposals.some(p => p.rows.some(r => r.id === t.id)) || bills.some(b => OBL.payeeKey(b.name) === k || words(b.name).some(w => d.includes(w)) || (b.amount > 20 && !OBL.DISCRETIONARY.includes(t.category) && Math.abs(-t.amount - b.amount) <= b.amount * 0.02 && Math.abs((b.due_day || 0) - Number(t.date.slice(8, 10))) <= 3)); }; /* a grocery or fuel purchase that happens to cost about a bill's amount near its due day is still spending (F-70) */
   // a subscription you marked "cancel" stops counting going forward (the same merchant key the subscription review uses)
   const subKey = d => String(d || '').toLowerCase().replace(/[^a-z]/g, '').slice(0, 14); let cancelled = new Set(); try { cancelled = new Set(db.prepare("SELECT key FROM sub_reviews WHERE user_id=? AND decision='cancel'").all(uid).map(r => r.key)); } catch {}
   const flexRows = cashRows.filter(t => t.amount < 0 && !t.debt_id && !NOT_SPENDING.includes(t.category) && !oblRow(t) && !cancelled.has(subKey(t.description)) && months.includes(t.date.slice(0, 7)));
   const flexByMonth = months.map(m => r2(-sum(flexRows.filter(t => t.date.startsWith(m)).map(t => t.amount))));
-  const cardCharges = live.filter(t => !isCash(t.account_id) && t.amount < 0 && !/interest|fee/i.test(t.description) && !['Fees & interest', 'Fees'].includes(t.category));
+  const isCard = id => { const a = accounts.find(x => x.id === id); return !!a && a.type === 'credit card'; }; /* purchases on a card; a loan account's rows are payments, not charges (F-68) */
+  const cardCharges = live.filter(t => isCard(t.account_id) && t.amount < 0 && !/interest|fee/i.test(t.description) && !['Fees & interest', 'Fees'].includes(t.category));
   // by category (re-engineering Phase 3: the one source for Payday's essentials, budgets and Financial DNA)
   const avgBy = rows => { const c = {}; for (const t of rows) c[t.category || 'Other'] = (c[t.category || 'Other'] || 0) - t.amount; return Object.fromEntries(Object.entries(c).map(([k, v]) => [k, nM ? r2(v / nM) : 0])); };
   const flexByCategory = avgBy(flexRows); const essentialSpend = Object.fromEntries(Object.entries(flexByCategory).filter(([k]) => ESSENTIAL_CATS.includes(k)));

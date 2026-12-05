@@ -26,12 +26,12 @@ function laid(M, label, kind, conv = x => x) { const f = L.field(M, label, kind,
 const abs = m => (m ? Math.abs(m.value) : null);
 function parseCardStatement(text) {
   const f = {}; const set = (k, v) => { if (v && !f[k]) f[k] = v; }; const M = L.model(text);
-  set('balance', laid(M, /new\s+balance(?:\s+total)?/, 'money', abs)); set('min_payment', laid(M, /minimum\s+(?:payment|amount)(?:\s+due)?/, 'money', abs));
-  set('payment_due_date', laid(M, /(?:payment\s+)?due\s+date/, 'date')); set('closing_date', laid(M, /(?:statement\s+)?closing\s+date/, 'date'));
+  set('balance', laid(M, /new\s+balance(?:\s+total)?/, 'money', abs)); set('balance', laid(M, /statement\s+balance/, 'money', abs)); set('min_payment', laid(M, /minimum\s+(?:payment|amount)(?:\s+due)?/, 'money', abs));
+  set('payment_due_date', laid(M, /(?:payment\s+)?due\s+date/, 'date')); set('payment_due_date', laid(M, /(?<!minimum\s)payment\s+due\b/, 'date')); set('closing_date', laid(M, /(?:statement\s+)?closing\s+date/, 'date'));
   set('card_limit', laid(M, /(?:total\s+)?credit\s+(?:limit|line)/, 'money', abs));
-  set('balance', grab(text, new RegExp('new balance[^\\d\\-$]{0,20}' + MONEY, 'i'), num));
+  set('balance', grab(text, new RegExp('(?:new|statement) balance[^\\d\\-$]{0,20}' + MONEY, 'i'), num));
   set('min_payment', grab(text, new RegExp('minimum payment(?: due)?[^\\d\\-$]{0,20}' + MONEY, 'i'), num));
-  set('payment_due_date', grab(text, new RegExp('payment due date[:\\s]*' + DATE, 'i'), s => isoDate(s)));
+  set('payment_due_date', grab(text, new RegExp('payment due(?: date)?[:\\s]*' + DATE, 'i'), s => isoDate(s)));
   set('closing_date', grab(text, new RegExp('(?:statement )?closing date[:\\s]*' + DATE, 'i'), s => isoDate(s)));
   set('card_limit', grab(text, /credit (?:limit|line)[^\d$]{0,20}\$?\s*([\d,]+(?:\.\d{2})?)/i, num));
   set('annual_fee', grab(text, /annual fee[^\d$]{0,20}\$?\s*([\d,]+(?:\.\d{2})?)/i, num));
@@ -44,7 +44,7 @@ function parseCardStatement(text) {
 }
 function parsePaystub(text) {
   const f = {}; const set = (k, v) => { if (v && !f[k]) f[k] = v; }; const M = L.model(text);
-  set('gross_pay', laid(M, /(?:total\s+)?gross\s+(?:pay|earnings)/, 'money', abs)); set('net_pay', laid(M, /net\s+(?:pay|amount)/, 'money', abs)); set('pay_date', laid(M, /(?:pay|check|payment|deposit)\s+date/, 'date'));
+  set('gross_pay', laid(M, /(?:total\s+)?gross(?:\s+(?:pay|earnings|wages))?\b/, 'money', abs)); set('net_pay', laid(M, /net\s+(?:pay|amount)/, 'money', abs)); set('pay_date', laid(M, /(?:pay|check|payment|deposit)\s+date/, 'date'));
   set('gross_pay', grab(text, new RegExp('gross pay[^\\d\\-$]{0,25}' + MONEY, 'i'), num));
   set('net_pay', grab(text, new RegExp('net pay[^\\d\\-$]{0,25}' + MONEY, 'i'), num));
   set('pay_date', grab(text, new RegExp('(?:pay date|check date|payment date)[:\\s]*' + DATE, 'i'), s => isoDate(s)));

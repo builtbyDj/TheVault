@@ -1,0 +1,1191 @@
+[
+  {
+    "doc": "checking-2026-09.pdf",
+    "expectKind": "bank_statement",
+    "textChars": 3324,
+    "kind": "bank_statement",
+    "institution": "BRIGHTWATER FEDERAL BANK",
+    "last4": "5521",
+    "missing": [],
+    "extra": [],
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "bank_statement",
+        "want": "bank_statement"
+      },
+      {
+        "label": "institution",
+        "good": true,
+        "got": "BRIGHTWATER FEDERAL BANK",
+        "want": "BRIGHTWATER FEDERAL BANK"
+      },
+      {
+        "label": "last four",
+        "good": true,
+        "got": "5521",
+        "want": "5521"
+      },
+      {
+        "label": "opening balance",
+        "good": true,
+        "got": 1412.6,
+        "want": 1412.6
+      },
+      {
+        "label": "closing balance",
+        "good": true,
+        "got": 2106.89,
+        "want": 2106.89
+      },
+      {
+        "label": "transactions",
+        "good": true,
+        "got": "20/20 matched, 0 extra",
+        "want": "20/20"
+      },
+      {
+        "label": "reconciles",
+        "good": true,
+        "got": true,
+        "want": true
+      }
+    ],
+    "passed": 7,
+    "total": 7,
+    "verdict": "pass"
+  },
+  {
+    "doc": "savings-2026-09.pdf",
+    "expectKind": "bank_statement",
+    "textChars": 1041,
+    "kind": "bank_statement",
+    "institution": "BRIGHTWATER FEDERAL BANK",
+    "last4": "5539",
+    "missing": [],
+    "extra": [],
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "bank_statement",
+        "want": "bank_statement"
+      },
+      {
+        "label": "institution",
+        "good": true,
+        "got": "BRIGHTWATER FEDERAL BANK",
+        "want": "BRIGHTWATER FEDERAL BANK"
+      },
+      {
+        "label": "last four",
+        "good": true,
+        "got": "5539",
+        "want": "5539"
+      },
+      {
+        "label": "opening balance",
+        "good": true,
+        "got": 820,
+        "want": 820
+      },
+      {
+        "label": "closing balance",
+        "good": true,
+        "got": 940.34,
+        "want": 940.34
+      },
+      {
+        "label": "transactions",
+        "good": true,
+        "got": "3/3 matched, 0 extra",
+        "want": "3/3"
+      },
+      {
+        "label": "reconciles",
+        "good": true,
+        "got": true,
+        "want": true
+      }
+    ],
+    "passed": 7,
+    "total": 7,
+    "verdict": "pass"
+  },
+  {
+    "doc": "wallet-2026-09.pdf",
+    "expectKind": "wallet_statement",
+    "textChars": 1294,
+    "kind": "wallet_statement",
+    "institution": "Tandem Wallet",
+    "last4": null,
+    "missing": [],
+    "extra": [],
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "wallet_statement",
+        "want": "wallet_statement"
+      },
+      {
+        "label": "institution",
+        "good": true,
+        "got": "Tandem Wallet",
+        "want": "Tandem Wallet"
+      },
+      {
+        "label": "last four",
+        "good": true,
+        "got": null,
+        "want": null
+      },
+      {
+        "label": "opening balance",
+        "good": true,
+        "got": 24.1,
+        "want": 24.1
+      },
+      {
+        "label": "closing balance",
+        "good": true,
+        "got": 95.05,
+        "want": 95.05
+      },
+      {
+        "label": "transactions",
+        "good": true,
+        "got": "4/4 matched, 0 extra",
+        "want": "4/4"
+      },
+      {
+        "label": "reconciles",
+        "good": true,
+        "got": true,
+        "want": true
+      }
+    ],
+    "passed": 7,
+    "total": 7,
+    "verdict": "pass"
+  },
+  {
+    "doc": "checking-2026-10.pdf",
+    "expectKind": "bank_statement",
+    "textChars": 3453,
+    "kind": "bank_statement",
+    "institution": "BRIGHTWATER FEDERAL BANK",
+    "last4": "5521",
+    "missing": [],
+    "extra": [],
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "bank_statement",
+        "want": "bank_statement"
+      },
+      {
+        "label": "institution",
+        "good": true,
+        "got": "BRIGHTWATER FEDERAL BANK",
+        "want": "BRIGHTWATER FEDERAL BANK"
+      },
+      {
+        "label": "last four",
+        "good": true,
+        "got": "5521",
+        "want": "5521"
+      },
+      {
+        "label": "opening balance",
+        "good": true,
+        "got": 2106.89,
+        "want": 2106.89
+      },
+      {
+        "label": "closing balance",
+        "good": true,
+        "got": 2900.32,
+        "want": 2900.32
+      },
+      {
+        "label": "transactions",
+        "good": true,
+        "got": "21/21 matched, 0 extra",
+        "want": "21/21"
+      },
+      {
+        "label": "reconciles",
+        "good": true,
+        "got": true,
+        "want": true
+      }
+    ],
+    "passed": 7,
+    "total": 7,
+    "verdict": "pass"
+  },
+  {
+    "doc": "savings-2026-10.pdf",
+    "expectKind": "bank_statement",
+    "textChars": 1169,
+    "kind": "bank_statement",
+    "institution": "BRIGHTWATER FEDERAL BANK",
+    "last4": "5539",
+    "missing": [],
+    "extra": [],
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "bank_statement",
+        "want": "bank_statement"
+      },
+      {
+        "label": "institution",
+        "good": true,
+        "got": "BRIGHTWATER FEDERAL BANK",
+        "want": "BRIGHTWATER FEDERAL BANK"
+      },
+      {
+        "label": "last four",
+        "good": true,
+        "got": "5539",
+        "want": "5539"
+      },
+      {
+        "label": "opening balance",
+        "good": true,
+        "got": 940.34,
+        "want": 940.34
+      },
+      {
+        "label": "closing balance",
+        "good": true,
+        "got": 960.73,
+        "want": 960.73
+      },
+      {
+        "label": "transactions",
+        "good": true,
+        "got": "4/4 matched, 0 extra",
+        "want": "4/4"
+      },
+      {
+        "label": "reconciles",
+        "good": true,
+        "got": true,
+        "want": true
+      }
+    ],
+    "passed": 7,
+    "total": 7,
+    "verdict": "pass"
+  },
+  {
+    "doc": "wallet-2026-10.pdf",
+    "expectKind": "wallet_statement",
+    "textChars": 1300,
+    "kind": "wallet_statement",
+    "institution": "Tandem Wallet",
+    "last4": null,
+    "missing": [],
+    "extra": [],
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "wallet_statement",
+        "want": "wallet_statement"
+      },
+      {
+        "label": "institution",
+        "good": true,
+        "got": "Tandem Wallet",
+        "want": "Tandem Wallet"
+      },
+      {
+        "label": "last four",
+        "good": true,
+        "got": null,
+        "want": null
+      },
+      {
+        "label": "opening balance",
+        "good": true,
+        "got": 95.05,
+        "want": 95.05
+      },
+      {
+        "label": "closing balance",
+        "good": true,
+        "got": 162.5,
+        "want": 162.5
+      },
+      {
+        "label": "transactions",
+        "good": true,
+        "got": "4/4 matched, 0 extra",
+        "want": "4/4"
+      },
+      {
+        "label": "reconciles",
+        "good": true,
+        "got": true,
+        "want": true
+      }
+    ],
+    "passed": 7,
+    "total": 7,
+    "verdict": "pass"
+  },
+  {
+    "doc": "checking-2026-11.pdf",
+    "expectKind": "bank_statement",
+    "textChars": 3253,
+    "kind": "bank_statement",
+    "institution": "BRIGHTWATER FEDERAL BANK",
+    "last4": "5521",
+    "missing": [],
+    "extra": [],
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "bank_statement",
+        "want": "bank_statement"
+      },
+      {
+        "label": "institution",
+        "good": true,
+        "got": "BRIGHTWATER FEDERAL BANK",
+        "want": "BRIGHTWATER FEDERAL BANK"
+      },
+      {
+        "label": "last four",
+        "good": true,
+        "got": "5521",
+        "want": "5521"
+      },
+      {
+        "label": "opening balance",
+        "good": true,
+        "got": 2900.32,
+        "want": 2900.32
+      },
+      {
+        "label": "closing balance",
+        "good": true,
+        "got": 3600.46,
+        "want": 3600.46
+      },
+      {
+        "label": "transactions",
+        "good": true,
+        "got": "19/19 matched, 0 extra",
+        "want": "19/19"
+      },
+      {
+        "label": "reconciles",
+        "good": true,
+        "got": true,
+        "want": true
+      }
+    ],
+    "passed": 7,
+    "total": 7,
+    "verdict": "pass"
+  },
+  {
+    "doc": "savings-2026-11.pdf",
+    "expectKind": "bank_statement",
+    "textChars": 1045,
+    "kind": "bank_statement",
+    "institution": "BRIGHTWATER FEDERAL BANK",
+    "last4": "5539",
+    "missing": [],
+    "extra": [],
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "bank_statement",
+        "want": "bank_statement"
+      },
+      {
+        "label": "institution",
+        "good": true,
+        "got": "BRIGHTWATER FEDERAL BANK",
+        "want": "BRIGHTWATER FEDERAL BANK"
+      },
+      {
+        "label": "last four",
+        "good": true,
+        "got": "5539",
+        "want": "5539"
+      },
+      {
+        "label": "opening balance",
+        "good": true,
+        "got": 960.73,
+        "want": 960.73
+      },
+      {
+        "label": "closing balance",
+        "good": true,
+        "got": 1081.14,
+        "want": 1081.14
+      },
+      {
+        "label": "transactions",
+        "good": true,
+        "got": "3/3 matched, 0 extra",
+        "want": "3/3"
+      },
+      {
+        "label": "reconciles",
+        "good": true,
+        "got": true,
+        "want": true
+      }
+    ],
+    "passed": 7,
+    "total": 7,
+    "verdict": "pass"
+  },
+  {
+    "doc": "wallet-2026-11.pdf",
+    "expectKind": "wallet_statement",
+    "textChars": 1413,
+    "kind": "wallet_statement",
+    "institution": "Tandem Wallet",
+    "last4": null,
+    "missing": [],
+    "extra": [],
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "wallet_statement",
+        "want": "wallet_statement"
+      },
+      {
+        "label": "institution",
+        "good": true,
+        "got": "Tandem Wallet",
+        "want": "Tandem Wallet"
+      },
+      {
+        "label": "last four",
+        "good": true,
+        "got": null,
+        "want": null
+      },
+      {
+        "label": "opening balance",
+        "good": true,
+        "got": 162.5,
+        "want": 162.5
+      },
+      {
+        "label": "closing balance",
+        "good": true,
+        "got": 209.15,
+        "want": 209.15
+      },
+      {
+        "label": "transactions",
+        "good": true,
+        "got": "5/5 matched, 0 extra",
+        "want": "5/5"
+      },
+      {
+        "label": "reconciles",
+        "good": true,
+        "got": true,
+        "want": true
+      }
+    ],
+    "passed": 7,
+    "total": 7,
+    "verdict": "pass"
+  },
+  {
+    "doc": "juniper-2026-09.pdf",
+    "expectKind": "card_statement",
+    "textChars": 1603,
+    "kind": "card_statement",
+    "institution": "Juniper Card Services",
+    "last4": "6114",
+    "missing": [],
+    "extra": [],
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "card_statement",
+        "want": "card_statement"
+      },
+      {
+        "label": "institution",
+        "good": true,
+        "got": "Juniper Card Services",
+        "want": "Juniper Card Services"
+      },
+      {
+        "label": "last four",
+        "good": true,
+        "got": "6114",
+        "want": "6114"
+      },
+      {
+        "label": "opening balance",
+        "good": true,
+        "got": -1850.4,
+        "want": -1850.4
+      },
+      {
+        "label": "closing balance",
+        "good": true,
+        "got": -1894.12,
+        "want": -1894.12
+      },
+      {
+        "label": "transactions",
+        "good": true,
+        "got": "4/4 matched, 0 extra",
+        "want": "4/4"
+      },
+      {
+        "label": "reconciles",
+        "good": true,
+        "got": true,
+        "want": true
+      },
+      {
+        "label": "card: new balance",
+        "good": true,
+        "got": 1894.12,
+        "want": 1894.12
+      },
+      {
+        "label": "card: minimum",
+        "good": true,
+        "got": 55,
+        "want": 55
+      },
+      {
+        "label": "card: APR",
+        "good": true,
+        "got": 22.99,
+        "want": 22.99
+      },
+      {
+        "label": "card: limit",
+        "good": true,
+        "got": 3000,
+        "want": 3000
+      },
+      {
+        "label": "card: due date",
+        "good": true,
+        "got": "2026-10-23",
+        "want": "2026-10-23"
+      }
+    ],
+    "passed": 12,
+    "total": 12,
+    "verdict": "pass"
+  },
+  {
+    "doc": "juniper-2026-10.pdf",
+    "expectKind": "card_statement",
+    "textChars": 1603,
+    "kind": "card_statement",
+    "institution": "Juniper Card Services",
+    "last4": "6114",
+    "missing": [],
+    "extra": [],
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "card_statement",
+        "want": "card_statement"
+      },
+      {
+        "label": "institution",
+        "good": true,
+        "got": "Juniper Card Services",
+        "want": "Juniper Card Services"
+      },
+      {
+        "label": "last four",
+        "good": true,
+        "got": "6114",
+        "want": "6114"
+      },
+      {
+        "label": "opening balance",
+        "good": true,
+        "got": -1894.12,
+        "want": -1894.12
+      },
+      {
+        "label": "closing balance",
+        "good": true,
+        "got": -1914.77,
+        "want": -1914.77
+      },
+      {
+        "label": "transactions",
+        "good": true,
+        "got": "4/4 matched, 0 extra",
+        "want": "4/4"
+      },
+      {
+        "label": "reconciles",
+        "good": true,
+        "got": true,
+        "want": true
+      },
+      {
+        "label": "card: new balance",
+        "good": true,
+        "got": 1914.77,
+        "want": 1914.77
+      },
+      {
+        "label": "card: minimum",
+        "good": true,
+        "got": 56,
+        "want": 56
+      },
+      {
+        "label": "card: APR",
+        "good": true,
+        "got": 22.99,
+        "want": 22.99
+      },
+      {
+        "label": "card: limit",
+        "good": true,
+        "got": 3000,
+        "want": 3000
+      },
+      {
+        "label": "card: due date",
+        "good": true,
+        "got": "2026-11-22",
+        "want": "2026-11-22"
+      }
+    ],
+    "passed": 12,
+    "total": 12,
+    "verdict": "pass"
+  },
+  {
+    "doc": "juniper-2026-11.pdf",
+    "expectKind": "card_statement",
+    "textChars": 1609,
+    "kind": "card_statement",
+    "institution": "Juniper Card Services",
+    "last4": "6114",
+    "missing": [],
+    "extra": [],
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "card_statement",
+        "want": "card_statement"
+      },
+      {
+        "label": "institution",
+        "good": true,
+        "got": "Juniper Card Services",
+        "want": "Juniper Card Services"
+      },
+      {
+        "label": "last four",
+        "good": true,
+        "got": "6114",
+        "want": "6114"
+      },
+      {
+        "label": "opening balance",
+        "good": true,
+        "got": -1914.77,
+        "want": -1914.77
+      },
+      {
+        "label": "closing balance",
+        "good": true,
+        "got": -1954.46,
+        "want": -1954.46
+      },
+      {
+        "label": "transactions",
+        "good": true,
+        "got": "4/4 matched, 0 extra",
+        "want": "4/4"
+      },
+      {
+        "label": "reconciles",
+        "good": true,
+        "got": true,
+        "want": true
+      },
+      {
+        "label": "card: new balance",
+        "good": true,
+        "got": 1954.46,
+        "want": 1954.46
+      },
+      {
+        "label": "card: minimum",
+        "good": true,
+        "got": 57,
+        "want": 57
+      },
+      {
+        "label": "card: APR",
+        "good": true,
+        "got": 22.99,
+        "want": 22.99
+      },
+      {
+        "label": "card: limit",
+        "good": true,
+        "got": 3000,
+        "want": 3000
+      },
+      {
+        "label": "card: due date",
+        "good": true,
+        "got": "2026-12-23",
+        "want": "2026-12-23"
+      }
+    ],
+    "passed": 12,
+    "total": 12,
+    "verdict": "pass"
+  },
+  {
+    "doc": "copperline-2026-09.pdf",
+    "expectKind": "card_statement",
+    "textChars": 1503,
+    "kind": "card_statement",
+    "institution": "Copperline Bank",
+    "last4": "0937",
+    "missing": [],
+    "extra": [],
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "card_statement",
+        "want": "card_statement"
+      },
+      {
+        "label": "institution",
+        "good": true,
+        "got": "Copperline Bank",
+        "want": "Copperline Bank"
+      },
+      {
+        "label": "last four",
+        "good": true,
+        "got": "0937",
+        "want": "0937"
+      },
+      {
+        "label": "opening balance",
+        "good": true,
+        "got": -612.75,
+        "want": -612.75
+      },
+      {
+        "label": "closing balance",
+        "good": true,
+        "got": -630.87,
+        "want": -630.87
+      },
+      {
+        "label": "transactions",
+        "good": true,
+        "got": "3/3 matched, 0 extra",
+        "want": "3/3"
+      },
+      {
+        "label": "reconciles",
+        "good": true,
+        "got": true,
+        "want": true
+      },
+      {
+        "label": "card: new balance",
+        "good": true,
+        "got": 630.87,
+        "want": 630.87
+      },
+      {
+        "label": "card: minimum",
+        "good": true,
+        "got": 35,
+        "want": 35
+      },
+      {
+        "label": "card: APR",
+        "good": true,
+        "got": 29.24,
+        "want": 29.24
+      },
+      {
+        "label": "card: limit",
+        "good": true,
+        "got": 900,
+        "want": 900
+      },
+      {
+        "label": "card: due date",
+        "good": true,
+        "got": "2026-10-25",
+        "want": "2026-10-25"
+      }
+    ],
+    "passed": 12,
+    "total": 12,
+    "verdict": "pass"
+  },
+  {
+    "doc": "copperline-2026-10.pdf",
+    "expectKind": "card_statement",
+    "textChars": 1522,
+    "kind": "card_statement",
+    "institution": "Copperline Bank",
+    "last4": "0937",
+    "missing": [],
+    "extra": [],
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "card_statement",
+        "want": "card_statement"
+      },
+      {
+        "label": "institution",
+        "good": true,
+        "got": "Copperline Bank",
+        "want": "Copperline Bank"
+      },
+      {
+        "label": "last four",
+        "good": true,
+        "got": "0937",
+        "want": "0937"
+      },
+      {
+        "label": "opening balance",
+        "good": true,
+        "got": -630.87,
+        "want": -630.87
+      },
+      {
+        "label": "closing balance",
+        "good": true,
+        "got": -654.07,
+        "want": -654.07
+      },
+      {
+        "label": "transactions",
+        "good": true,
+        "got": "3/3 matched, 0 extra",
+        "want": "3/3"
+      },
+      {
+        "label": "reconciles",
+        "good": true,
+        "got": true,
+        "want": true
+      },
+      {
+        "label": "card: new balance",
+        "good": true,
+        "got": 654.07,
+        "want": 654.07
+      },
+      {
+        "label": "card: minimum",
+        "good": true,
+        "got": 35,
+        "want": 35
+      },
+      {
+        "label": "card: APR",
+        "good": true,
+        "got": 29.24,
+        "want": 29.24
+      },
+      {
+        "label": "card: limit",
+        "good": true,
+        "got": 900,
+        "want": 900
+      },
+      {
+        "label": "card: due date",
+        "good": true,
+        "got": "2026-11-25",
+        "want": "2026-11-25"
+      }
+    ],
+    "passed": 12,
+    "total": 12,
+    "verdict": "pass"
+  },
+  {
+    "doc": "copperline-2026-11.pdf",
+    "expectKind": "card_statement",
+    "textChars": 1502,
+    "kind": "card_statement",
+    "institution": "Copperline Bank",
+    "last4": "0937",
+    "missing": [],
+    "extra": [],
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "card_statement",
+        "want": "card_statement"
+      },
+      {
+        "label": "institution",
+        "good": true,
+        "got": "Copperline Bank",
+        "want": "Copperline Bank"
+      },
+      {
+        "label": "last four",
+        "good": true,
+        "got": "0937",
+        "want": "0937"
+      },
+      {
+        "label": "opening balance",
+        "good": true,
+        "got": -654.07,
+        "want": -654.07
+      },
+      {
+        "label": "closing balance",
+        "good": true,
+        "got": -671.34,
+        "want": -671.34
+      },
+      {
+        "label": "transactions",
+        "good": true,
+        "got": "3/3 matched, 0 extra",
+        "want": "3/3"
+      },
+      {
+        "label": "reconciles",
+        "good": true,
+        "got": true,
+        "want": true
+      },
+      {
+        "label": "card: new balance",
+        "good": true,
+        "got": 671.34,
+        "want": 671.34
+      },
+      {
+        "label": "card: minimum",
+        "good": true,
+        "got": 35,
+        "want": 35
+      },
+      {
+        "label": "card: APR",
+        "good": true,
+        "got": 29.24,
+        "want": 29.24
+      },
+      {
+        "label": "card: limit",
+        "good": true,
+        "got": 900,
+        "want": 900
+      },
+      {
+        "label": "card: due date",
+        "good": true,
+        "got": "2026-12-25",
+        "want": "2026-12-25"
+      }
+    ],
+    "passed": 12,
+    "total": 12,
+    "verdict": "pass"
+  },
+  {
+    "doc": "paystub-2026-09-25.pdf",
+    "expectKind": "paystub",
+    "textChars": 1062,
+    "kind": "paystub",
+    "institution": "Employee Pay",
+    "last4": null,
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "paystub",
+        "want": "paystub"
+      },
+      {
+        "label": "net pay",
+        "good": true,
+        "got": 1684.32,
+        "want": 1684.32
+      },
+      {
+        "label": "gross pay",
+        "good": true,
+        "got": 2150,
+        "want": 2150
+      },
+      {
+        "label": "pay date",
+        "good": true,
+        "got": "2026-09-25",
+        "want": "2026-09-25"
+      }
+    ],
+    "passed": 4,
+    "total": 4,
+    "verdict": "pass"
+  },
+  {
+    "doc": "paystub-2026-10-09.pdf",
+    "expectKind": "paystub",
+    "textChars": 1062,
+    "kind": "paystub",
+    "institution": "Employee Pay",
+    "last4": null,
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "paystub",
+        "want": "paystub"
+      },
+      {
+        "label": "net pay",
+        "good": true,
+        "got": 1742.16,
+        "want": 1742.16
+      },
+      {
+        "label": "gross pay",
+        "good": true,
+        "got": 2228.4,
+        "want": 2228.4
+      },
+      {
+        "label": "pay date",
+        "good": true,
+        "got": "2026-10-09",
+        "want": "2026-10-09"
+      }
+    ],
+    "passed": 4,
+    "total": 4,
+    "verdict": "pass"
+  },
+  {
+    "doc": "paystub-2026-11-20.pdf",
+    "expectKind": "paystub",
+    "textChars": 1062,
+    "kind": "paystub",
+    "institution": "Employee Pay",
+    "last4": null,
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "paystub",
+        "want": "paystub"
+      },
+      {
+        "label": "net pay",
+        "good": true,
+        "got": 1684.32,
+        "want": 1684.32
+      },
+      {
+        "label": "gross pay",
+        "good": true,
+        "got": 2150,
+        "want": 2150
+      },
+      {
+        "label": "pay date",
+        "good": true,
+        "got": "2026-11-20",
+        "want": "2026-11-20"
+      }
+    ],
+    "passed": 4,
+    "total": 4,
+    "verdict": "pass"
+  },
+  {
+    "doc": "auto-loan-2026-11.pdf",
+    "expectKind": "loan",
+    "textChars": 1095,
+    "kind": "loan_statement",
+    "institution": "Summit Auto Finance",
+    "last4": "3307",
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "auto_loan",
+        "want": "auto_loan"
+      },
+      {
+        "label": "loan: balance",
+        "good": true,
+        "got": 11482.16,
+        "want": 11482.16
+      },
+      {
+        "label": "loan: APR",
+        "good": true,
+        "got": 6.9,
+        "want": 6.9
+      },
+      {
+        "label": "loan: payment",
+        "good": true,
+        "got": 318.44,
+        "want": 318.44
+      },
+      {
+        "label": "loan: payments remaining",
+        "good": true,
+        "got": 38,
+        "want": 38
+      }
+    ],
+    "passed": 5,
+    "total": 5,
+    "verdict": "pass"
+  }
+]

@@ -1,0 +1,15 @@
+                                                                                                       Payment Date 08/21/2026
+Kestrel Valley Foods
+                                                                                                  Period 08/02/2026 - 08/15/2026
+Pay Advice
+Employee Morgan T. Example
+Employee ID E-55120
+Description                                                                    This Period                      Year to Date
+Hourly Wages 80.00 hrs                                                            2,240.00                        35,840.00
+Overtime 3.50 hrs                                                                   147.00                         1,029.00
+Total Gross                                                                       2,387.00                        36,869.00
+Federal Income Tax                                                                  198.12                          3,060.11
+FICA                                                                                182.61                         2,820.48
+State Income Tax                                                                     86.54                         1,336.20
+Dental                                                                               18.07                           289.12
+Net Pay                                                                           1,901.66                        29,363.09

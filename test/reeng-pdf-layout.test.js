@@ -2,14 +2,14 @@
 // Requirement 2 and 6: the readers are tested on the text the production PDF reader (web/pdf.js) produced from real PDF files
 // (test/pdfcorpus: rendered by Chromium, read by pdf.js inside the built app; the texts are kept under reengineering/evidence).
 // Expected values come from the data used to draw each page, never from reading it back. Run `node test/pdfcorpus/run.js`
-// (and `--set=heldout`) to re-render the PDFs and refresh these texts.
+// (and `--set=heldout`, `--set=heldout2`, `--set=household`) to re-render the PDFs and refresh these texts.
 const test = require('node:test'); const assert = require('node:assert/strict'); const fs = require('fs'); const path = require('path');
-const { corpus } = require('./pdfcorpus/corpus'); const { heldout } = require('./pdfcorpus/heldout'); const { score } = require('./pdfcorpus/score');
+const { corpus } = require('./pdfcorpus/corpus'); const { heldout } = require('./pdfcorpus/heldout'); const { heldout2 } = require('./pdfcorpus/heldout2'); const { household } = require('./pdfcorpus/household'); const { score } = require('./pdfcorpus/score');
 const ST = require('../src/statement'); const L = require('../src/layout'); const ID = require('../src/identify'); const AC = require('../src/accounts'); const X = require('../src/extract');
 const EV = path.join(__dirname, '..', 'reengineering', 'evidence');
 const withText = (docs, dir) => docs.map(d => ({ ...d, text: fs.readFileSync(path.join(EV, dir, d.name.replace(/\.pdf$/, '.txt')), 'utf8') }));
 
-for (const [set, docs, dir] of [['corpus', corpus, 'pdfcorpus'], ['held-out', heldout, 'pdfcorpus-heldout']]) {
+for (const [set, docs, dir] of [['corpus', corpus, 'pdfcorpus'], ['held-out', heldout, 'pdfcorpus-heldout'], ['second held-out', heldout2, 'pdfcorpus-heldout2'], ['household', household, 'pdfcorpus-household']]) {
   test(`PDF-L1 ${set}: every document read from its pdf.js text matches the values used to draw it`, async () => {
     const rows = await score(withText(docs(), dir));
     for (const r of rows) for (const c of r.checks || []) assert.ok(c.good, `${r.doc}: ${c.label}: got ${JSON.stringify(c.got)}, want ${JSON.stringify(c.want)}`);

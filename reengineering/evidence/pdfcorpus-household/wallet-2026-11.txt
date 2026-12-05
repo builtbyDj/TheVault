@@ -1,0 +1,13 @@
+Tandem Wallet                                                          Summary
+Monthly Statement                                                      Balance on November 1, 2026                  $162.50
+November 2026                                                          Money in                                   + $150.00
+                                                                       Money out                                   - $103.35
+Sam R. Placeholder
+                                                                       Balance on November 30, 2026                 $209.15
+Date           Description                                        Details                                              Amount
+Nov 2          Add money from Brightwater ••5521                  Bank transfer                                      + $150.00
+Nov 8          Noodle House                                       Card purchase                                       - $13.75
+Nov 12         Lumacell Wireless                                  Bill pay                                            - $55.00
+Nov 14         Movie Palace                                       Card purchase                                       - $24.00
+Nov 22         Taco Stand                                         Card purchase                                       - $10.60
+Tandem Wallet is a fictional service created for testing.

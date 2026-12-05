@@ -217,6 +217,6 @@ function makePhase2(x) {
       try { const out = applyReader(uid, b.type, f, b.name); return json(res, 200, { ...out, state: snapshot(uid) }); } catch (e) { return json(res, 400, { error: e.message }); } }
     return undefined;
   }
-  return { handle, setFact, facts, factVal, learned, creditView, CATALOG, assessment, dnaCtx };
+  return { handle, setFact, facts, factVal, learned, creditView, CATALOG, assessment, dnaCtx, applyReader };
 }
 module.exports = { makePhase2, CATALOG };

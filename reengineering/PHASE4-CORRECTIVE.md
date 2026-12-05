@@ -51,7 +51,7 @@ The B defects were reproduced first with realistic PDF files, before any reader 
 - a statement that calls itself a wallet statement
 - two accounts in one document
 
-**One check I could not do:** a second held-out set to confirm those rules was not written. This is listed under limitations.
+**One check I could not do at the time:** a second held-out set to confirm those rules. (Update 2026-12-05: done, see `REQ8-PORTFOLIO-EVIDENCE.md`.)
 
 The PDFs, their pdf.js text and the scores are in:
 - `reengineering/evidence/pdfcorpus/`
@@ -135,9 +135,9 @@ One existing assertion changed. "style A" expected the bank to be unknown, but i
 - **Scanned PDFs and photos without a text layer** are not read. There is no OCR for PDFs.
 - **Not yet covered:** transaction tables with no column headings, two tables side by side, and amounts on a different line from their date. They fall back to the older readers.
 - **Institutions:** when the institution's name is only in a logo image, it stays unknown and you are asked.
-- **Requirement 8 is not complete:** the downstream engines (income, recurring obligations, DNA, MRI, Payday, Coach) ran on the PDF-built portfolio without errors, but only accounts, balances, rows and card debts were checked against independent figures. The earlier replica baseline (p2-ui) still matches in every figure.
-- **Held-out rules:** the general rules added after the held-out first run have not been tried on a second, fresh held-out set.
-- **F-63 is still your decision:** whether a card statement can take over the empty starting account.
+- **Requirement 8** (update 2026-12-05: done on the work branch, see `REQ8-PORTFOLIO-EVIDENCE.md`). At the time of this report, the downstream engines (income, recurring obligations, DNA, MRI, Payday, Coach) ran on the PDF-built portfolio without errors, but only accounts, balances, rows and card debts were checked against independent figures. The earlier replica baseline (p2-ui) still matches in every figure.
+- **Held-out rules:** (update 2026-12-05) tried on a second, fresh held-out set of nine layouts: first run 39 of 62, now 62 of 62 (`REQ8-PORTFOLIO-EVIDENCE.md` section 6).
+- **F-63:** (update 2026-12-05) decided by you: a card statement never takes over the starting or a checking account (`REQ8-PORTFOLIO-EVIDENCE.md` section 4).
 - **The semantic layer** stays a later option, as you decided ("Not yet").
 
 ## 8. What I need from you

@@ -1,0 +1,503 @@
+[
+  {
+    "doc": "harborlight-checking.pdf",
+    "expectKind": "bank_statement",
+    "textChars": 6694,
+    "kind": "bank_statement",
+    "institution": "Harborlight Savings & Loan",
+    "last4": "4471",
+    "missing": [],
+    "extra": [],
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "bank_statement",
+        "want": "bank_statement"
+      },
+      {
+        "label": "institution",
+        "good": true,
+        "got": "Harborlight Savings & Loan",
+        "want": "Harborlight Savings & Loan"
+      },
+      {
+        "label": "last four",
+        "good": true,
+        "got": "4471",
+        "want": "4471"
+      },
+      {
+        "label": "opening balance",
+        "good": true,
+        "got": 2210.35,
+        "want": 2210.35
+      },
+      {
+        "label": "closing balance",
+        "good": true,
+        "got": 3359.96,
+        "want": 3359.96
+      },
+      {
+        "label": "transactions",
+        "good": true,
+        "got": "42/42 matched, 0 extra",
+        "want": "42/42"
+      },
+      {
+        "label": "reconciles",
+        "good": true,
+        "got": true,
+        "want": true
+      }
+    ],
+    "passed": 7,
+    "total": 7,
+    "verdict": "pass"
+  },
+  {
+    "doc": "pinecrest-checking.pdf",
+    "expectKind": "bank_statement",
+    "textChars": 4119,
+    "kind": "bank_statement",
+    "institution": "PINECREST STATE BANK",
+    "last4": "3359",
+    "missing": [],
+    "extra": [],
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "bank_statement",
+        "want": "bank_statement"
+      },
+      {
+        "label": "institution",
+        "good": true,
+        "got": "PINECREST STATE BANK",
+        "want": "PINECREST STATE BANK"
+      },
+      {
+        "label": "last four",
+        "good": true,
+        "got": "3359",
+        "want": "3359"
+      },
+      {
+        "label": "opening balance",
+        "good": true,
+        "got": 615.02,
+        "want": 615.02
+      },
+      {
+        "label": "closing balance",
+        "good": true,
+        "got": 2214.19,
+        "want": 2214.19
+      },
+      {
+        "label": "transactions",
+        "good": true,
+        "got": "28/28 matched, 0 extra",
+        "want": "28/28"
+      },
+      {
+        "label": "reconciles",
+        "good": true,
+        "got": true,
+        "want": true
+      }
+    ],
+    "passed": 7,
+    "total": 7,
+    "verdict": "pass"
+  },
+  {
+    "doc": "meridian-card.pdf",
+    "expectKind": "card_statement",
+    "textChars": 4131,
+    "kind": "card_statement",
+    "institution": "Meridian Trust Card",
+    "last4": "2290",
+    "missing": [],
+    "extra": [],
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "card_statement",
+        "want": "card_statement"
+      },
+      {
+        "label": "institution",
+        "good": true,
+        "got": "Meridian Trust Card",
+        "want": "Meridian Trust Card"
+      },
+      {
+        "label": "last four",
+        "good": true,
+        "got": "2290",
+        "want": "2290"
+      },
+      {
+        "label": "opening balance",
+        "good": true,
+        "got": -1204.55,
+        "want": -1204.55
+      },
+      {
+        "label": "closing balance",
+        "good": true,
+        "got": -1636.96,
+        "want": -1636.96
+      },
+      {
+        "label": "transactions",
+        "good": true,
+        "got": "15/15 matched, 0 extra",
+        "want": "15/15"
+      },
+      {
+        "label": "reconciles",
+        "good": true,
+        "got": true,
+        "want": true
+      },
+      {
+        "label": "card: new balance",
+        "good": true,
+        "got": 1636.96,
+        "want": 1636.96
+      },
+      {
+        "label": "card: minimum",
+        "good": true,
+        "got": 41,
+        "want": 41
+      },
+      {
+        "label": "card: APR",
+        "good": true,
+        "got": 25.49,
+        "want": 25.49
+      },
+      {
+        "label": "card: limit",
+        "good": true,
+        "got": 4500,
+        "want": 4500
+      },
+      {
+        "label": "card: due date",
+        "good": true,
+        "got": "2026-09-21",
+        "want": "2026-09-21"
+      }
+    ],
+    "passed": 12,
+    "total": 12,
+    "verdict": "pass"
+  },
+  {
+    "doc": "clearwater-savings.pdf",
+    "expectKind": "bank_statement",
+    "textChars": 1137,
+    "kind": "bank_statement",
+    "institution": "Clearwater Online Bank",
+    "last4": "8826",
+    "missing": [],
+    "extra": [],
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "bank_statement",
+        "want": "bank_statement"
+      },
+      {
+        "label": "institution",
+        "good": true,
+        "got": "Clearwater Online Bank",
+        "want": "Clearwater Online Bank"
+      },
+      {
+        "label": "last four",
+        "good": true,
+        "got": "8826",
+        "want": "8826"
+      },
+      {
+        "label": "opening balance",
+        "good": true,
+        "got": 3105.7,
+        "want": 3105.7
+      },
+      {
+        "label": "closing balance",
+        "good": true,
+        "got": 3165.51,
+        "want": 3165.51
+      },
+      {
+        "label": "transactions",
+        "good": true,
+        "got": "5/5 matched, 0 extra",
+        "want": "5/5"
+      },
+      {
+        "label": "reconciles",
+        "good": true,
+        "got": true,
+        "want": true
+      }
+    ],
+    "passed": 7,
+    "total": 7,
+    "verdict": "pass"
+  },
+  {
+    "doc": "nimbus-wallet.pdf",
+    "expectKind": "wallet_statement",
+    "textChars": 2048,
+    "kind": "wallet_statement",
+    "institution": "Nimbus Cash",
+    "last4": null,
+    "missing": [],
+    "extra": [],
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "wallet_statement",
+        "want": "wallet_statement"
+      },
+      {
+        "label": "institution",
+        "good": true,
+        "got": "Nimbus Cash",
+        "want": "Nimbus Cash"
+      },
+      {
+        "label": "last four",
+        "good": true,
+        "got": null,
+        "want": null
+      },
+      {
+        "label": "opening balance",
+        "good": true,
+        "got": 31.45,
+        "want": 31.45
+      },
+      {
+        "label": "closing balance",
+        "good": true,
+        "got": 3.4,
+        "want": 3.4
+      },
+      {
+        "label": "transactions",
+        "good": true,
+        "got": "13/13 matched, 0 extra",
+        "want": "13/13"
+      },
+      {
+        "label": "reconciles",
+        "good": true,
+        "got": true,
+        "want": true
+      }
+    ],
+    "passed": 7,
+    "total": 7,
+    "verdict": "pass"
+  },
+  {
+    "doc": "larkspur-card.pdf",
+    "expectKind": "card_statement",
+    "textChars": 2242,
+    "kind": "card_statement",
+    "institution": "Larkspur Bank",
+    "last4": "5803",
+    "missing": [],
+    "extra": [],
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "card_statement",
+        "want": "card_statement"
+      },
+      {
+        "label": "institution",
+        "good": true,
+        "got": "Larkspur Bank",
+        "want": "Larkspur Bank"
+      },
+      {
+        "label": "last four",
+        "good": true,
+        "got": "5803",
+        "want": "5803"
+      },
+      {
+        "label": "opening balance",
+        "good": true,
+        "got": -611.08,
+        "want": -611.08
+      },
+      {
+        "label": "closing balance",
+        "good": true,
+        "got": -836,
+        "want": -836
+      },
+      {
+        "label": "transactions",
+        "good": true,
+        "got": "12/12 matched, 0 extra",
+        "want": "12/12"
+      },
+      {
+        "label": "reconciles",
+        "good": true,
+        "got": true,
+        "want": true
+      },
+      {
+        "label": "card: new balance",
+        "good": true,
+        "got": 836,
+        "want": 836
+      },
+      {
+        "label": "card: minimum",
+        "good": true,
+        "got": 30,
+        "want": 30
+      },
+      {
+        "label": "card: APR",
+        "good": true,
+        "got": 26.99,
+        "want": 26.99
+      },
+      {
+        "label": "card: limit",
+        "good": true,
+        "got": 1800,
+        "want": 1800
+      },
+      {
+        "label": "card: due date",
+        "good": true,
+        "got": "2026-11-26",
+        "want": "2026-11-26"
+      }
+    ],
+    "passed": 12,
+    "total": 12,
+    "verdict": "pass"
+  },
+  {
+    "doc": "kestrel-paystub.pdf",
+    "expectKind": "paystub",
+    "textChars": 1349,
+    "kind": "paystub",
+    "institution": null,
+    "last4": null,
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "paystub",
+        "want": "paystub"
+      },
+      {
+        "label": "net pay",
+        "good": true,
+        "got": 1901.66,
+        "want": 1901.66
+      },
+      {
+        "label": "gross pay",
+        "good": true,
+        "got": 2387,
+        "want": 2387
+      },
+      {
+        "label": "pay date",
+        "good": true,
+        "got": "2026-08-21",
+        "want": "2026-08-21"
+      }
+    ],
+    "passed": 4,
+    "total": 4,
+    "verdict": "pass"
+  },
+  {
+    "doc": "bayside-auto-loan.pdf",
+    "expectKind": "loan",
+    "textChars": 677,
+    "kind": "loan_statement",
+    "institution": "Bayside Motor Credit",
+    "last4": "6620",
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "auto_loan",
+        "want": "auto_loan"
+      },
+      {
+        "label": "loan: balance",
+        "good": true,
+        "got": 8904.33,
+        "want": 8904.33
+      },
+      {
+        "label": "loan: APR",
+        "good": true,
+        "got": 4.49,
+        "want": 4.49
+      },
+      {
+        "label": "loan: payment",
+        "good": true,
+        "got": 289.1,
+        "want": 289.1
+      },
+      {
+        "label": "loan: payments remaining",
+        "good": true,
+        "got": 31,
+        "want": 31
+      }
+    ],
+    "passed": 5,
+    "total": 5,
+    "verdict": "pass"
+  },
+  {
+    "doc": "steadfast-brokerage.pdf",
+    "expectKind": "not-filed",
+    "textChars": 1071,
+    "kind": "unknown",
+    "institution": null,
+    "last4": null,
+    "checks": [
+      {
+        "label": "not read as an account statement",
+        "good": true,
+        "got": "unknown",
+        "want": "no account rows"
+      }
+    ],
+    "passed": 1,
+    "total": 1,
+    "verdict": "pass"
+  }
+]

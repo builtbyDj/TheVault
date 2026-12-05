@@ -163,8 +163,19 @@ function createApp(db, opts = {}) {
   const identOf = pre => { const idn = pre.identity || null; return idn ? { kind: idn.kind, role: idn.role, layout: idn.layout, institution: idn.institution, last4: idn.last4, evidence: idn.evidence, confidence: idn.confidence } : null; };
   const whatOf = ident => ident ? `${String(ident.kind || '').replace('_', ' ')}${ident.institution ? ' from ' + ident.institution : ''}${ident.last4 ? ' ending ' + ident.last4 : ''}` : 'unidentified';
   /* one reader for a new upload and for a stored document read again: file it, or say exactly why not */
+  /* which loan reader a document needs, or null when it is not a loan statement */
+  function loanTypeOf(text, name, ident) { const t = IN.classifyDoc(text, name).type; if (['auto_loan', 'student_loan'].includes(t)) return t; return ident && ident.kind === 'loan_statement' || X.detectType(text) === 'loan_statement' ? 'auto_loan' : null; }
+  function loanExtraction(text, loanT, ident) { const r = RDR.read(loanT, text) || { fields: {} }; const F = {}; const pick = { balance: r.fields.payoff || r.fields.balance, apr: r.fields.apr, payment: r.fields.payment, due_date: r.fields.due_date, remaining_months: r.fields.remaining_months };
+    for (const [k, v] of Object.entries(pick)) if (v && v.value != null && v.value !== '') F[k] = { value: v.value, evidence: v.evidence || v.label || '' };
+    const missing = ['balance', 'apr', 'payment'].filter(k => !F[k]); const lender = (r.fields.lender && r.fields.lender.value) || (r.fields.servicer && r.fields.servicer.value) || (ident && ident.institution) || null;
+    return { type: 'loan_statement', loanType: loanT, fields: F, missing, dropped: [], issuerGuess: lender, last4: ident && ident.last4 || null }; }
   async function readStored(uid, docId, name, text, accountId) {
     const pre = ST.readStatement(text); const ident = identOf(pre); const what = whatOf(ident); const sh = textShape(text);
+    /* a loan statement carries the loan's balance, rate and payment; its list of payments received is the same money as the
+       payments in a bank statement, so it is never filed as account rows: its values go to review and become the debt (F-68) */
+    const loanT = loanTypeOf(text, name, ident); if (loanT && !accountId) { const ex = loanExtraction(text, loanT, ident);
+      noteOutcome(uid, docId, { shape: sh, kind: 'loan_statement', reconciles: null, found: 0, status: 'values to review', what: 'loan statement', note: 'Values were read from it (the loan balance, rate and payment). Review them on Add statements.' });
+      D.audit(db, uid, 'upload', `${name} loan values`); return { code: 200, body: { found: 0, added: 0, format: 'document', warnings: [], docId, identity: ident, extraction: ex, shape: sh } }; }
     const res2 = isExtractDoc(text, pre) ? { found: 0, added: 0, format: 'document', warnings: [] } : ingestText(uid, docId, text, { name, accountId }); D.audit(db, uid, 'upload', `${name} +${res2.added}`);
     const note = o => noteOutcome(uid, docId, { shape: sh, kind: ident ? ident.kind : null, reconciles: res2.reconciles ?? null, found: res2.found || 0, multipleAccounts: pre.multipleAccounts || null, ...o });
     if (res2.needsAccount) { const why = res2.roleClash || (res2.match && res2.match.reason) || 'it does not say which account it is'; note({ status: 'needs your confirmation', what, note: `Not filed yet: ${why}. Choose the account on Add statements.`, found: res2.found || 0 }); return { code: 409, body: { ...res2, docId, identity: ident, error: `Not filed yet - ${why}. Use Add a month to choose the account or create a new one; nothing was guessed.` } }; }
@@ -261,7 +272,7 @@ function createApp(db, opts = {}) {
     // re-engineering Phase 3: essentials come from the picture (cash spending by category, with rows that pay a bill already left out)
     const catM = (st.picture && st.picture.spending && st.picture.spending.essentials) || {}; const ess = [];
     const learned = k => P['learn_' + k]?.value != null ? Number(P['learn_' + k].value) : null;
-    for (const [name, cats, skip] of [['Groceries', ['Groceries'], null], ['Gas', ['Gas'], null], ['Insurance', ['Insurance'], /insur|progressive|geico|state ?farm/i], ['Phone/Internet', ['Phone/Internet'], /phone|internet|comcast|xfinity|verizon|t-?mobile|at&t/i], ['Utilities', ['Utilities'], /electric|water|energy|duke|utilit/i]]) {
+    for (const [name, cats, skip] of [['Groceries', ['Groceries'], null], ['Gas', ['Gas'], null], ['Insurance', ['Insurance'], /insur|progressive|geico|state ?farm/i], ['Phone/Internet', ['Phone/Internet'], /phone|internet|comcast|xfinity|verizon|t-?mobile|at&t/i], ['Utilities', ['Utilities'], /electric|water|energy|duke|utilit/i], ...Object.keys(catM).filter(k => !['Groceries', 'Gas', 'Insurance', 'Phone/Internet', 'Utilities'].includes(k)).map(k => [k, [k], null])]) { /* every essential the picture counts (medical, child care...), not only the first five (F-71) */
       if (skip && skip.test(billNames)) continue; const m = learned(name) ?? cats.reduce((a, c) => a + (catM[c] || 0), 0); if (m > 0) ess.push({ name, monthly: E.r2(m) });
     }
     const irr = v('irregular_dates') ? String(v('irregular_dates')).split(/[,\s]+/).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x)) : [];
@@ -385,7 +396,7 @@ function createApp(db, opts = {}) {
     const st = compute(db, uid), ds = debtSetup(uid), today = todayStr(); const P = st.profile; const v = k => P[k]?.value; const nv = k => v(k) != null && v(k) !== '' ? Number(v(k)) : null;
     const txs = db.prepare(`SELECT date,description,amount,category FROM transactions WHERE user_id=? AND ${NOTX} ORDER BY date`).all(uid);
     const integ = INT.forUser(db, uid, today); /* re-engineering Phase 0: a surplus from records that contradict themselves is unknown, not a number */
-    const surplus = integ.suspend.margins ? null : st.flow ? st.flow.remaining : st.observed ? st.observed.netAvg : null; const saved = Number(v('emergency_saved') ?? 0);
+    const surplus = integ.suspend.margins ? null : st.flow ? st.flow.remaining : st.observed ? st.observed.netAvg : null; /* savings from a filed savings statement win over the number typed in the profile, as in every other engine */ const saved = st.savingsVerified != null ? st.savingsVerified : Number(v('emergency_saved') ?? 0);
     const essentials = st.essentials || 0; const emergencyMonths = essentials ? E.r2(saved / essentials) : 0;
     const goals = st.goals.map(g => ({ id: g.id, name: g.name, target: g.target, saved: g.saved || 0, targetDate: g.target_date, priority: g.priority ?? 5 }));
     const salary = nv('salary_annual'); const ret = salary ? TR.retirement({ salary, contribPct: nv('k401_pct') || 0, matchCapPct: nv('match_cap_pct') || 0, matchRatePct: nv('match_rate_pct') ?? 100, balance: nv('retirement_balance') || 0, vestedPct: nv('vested_pct') ?? 100, returnPct: nv('return_pct') ?? 6 }, !(surplus != null && surplus < 0)) : null;
@@ -650,10 +661,12 @@ function createApp(db, opts = {}) {
           const type = kind === 'wallet_statement' ? 'wallet' : kind === 'card_statement' ? 'credit card' : kind === 'loan_statement' ? 'loan' : first.det.type || (role === 'asset' ? 'checking' : null);
           groups.push({ key: 'g' + (groups.length + 1), role, kind, type, files: g.statements.map(s2 => ({ docId: s2.id, name: its.find(i => i.docId === s2.id).name, period: [s2.from, s2.to], reconciles: its.find(i => i.docId === s2.id).st.reconciles, rows: its.find(i => i.docId === s2.id).st.transactions.length })),
             existing: m0.match && m0.confidence !== 'none' ? { id: m0.match, confidence: m0.confidence, reason: m0.reason } : null, suggestedName: g.institution ? fitName(g.institution, word, g.last4) : `${word[0].toUpperCase() + word.slice(1)} ${groups.filter(x => x.kind === kind).length + 1}` + (g.last4 ? ` ending ${g.last4}` : ''), institution: g.institution, last4: g.last4,
-            identifiedBy: g.identifiedBy, needsConfirmation: g.needsConfirmation, note: g.note, unreadable: its.filter(i => g.statements.some(s2 => s2.id === i.docId) && !i.st.transactions.length).map(i => ({ name: i.name, why: (i.st.warnings || [])[0] || 'no rows could be read' })) }); } }
+            identifiedBy: g.identifiedBy, needsConfirmation: kind === 'unknown' ? 'I could not tell what this document is - it may be an investment, insurance or other statement the Vault does not file. It stays stored and is not filed unless you choose an account for it (F-74).' : g.needsConfirmation, leaveStored: kind === 'unknown', note: g.note, unreadable: its.filter(i => g.statements.some(s2 => s2.id === i.docId) && !i.st.transactions.length).map(i => ({ name: i.name, why: (i.st.warnings || [])[0] || 'no rows could be read' })) }); } }
       return json(res, 200, { groups, accounts: accts.filter(a2 => a2.active !== 0).map(a2 => ({ id: a2.id, name: a2.name, type: a2.type })), note: 'Nothing has been filed yet. Check each group, then file them all at once.' }); }
     if (p === '/api/upload/confirm' && m === 'POST') { const b = await body(req); const out = [];
       for (const g of (Array.isArray(b.groups) ? b.groups : []).slice(0, 30)) { let acct = g.accountId && ownAccount0(uid, g.accountId) ? Number(g.accountId) : null;
+        /* a new account is made only with a type the person (or the reader) gave: a document nobody could identify is never filed into an invented checking account (F-74) */
+        if (!acct && g.newAccount && !AC.TYPES.includes(g.newAccount.type) && (g.files || []).length && (g.files || []).every(f => ((ST.readStatement(String(f.text || '')).identity || {}).kind || 'unknown') === 'unknown')) { for (const f of g.files || []) out.push({ docId: f.docId, status: 'left stored', note: 'Not filed: I could not tell what this document is. Choose an account for it if it is one of yours.' }); continue; }
         if (!acct && g.newAccount && String(g.newAccount.name || '').trim()) { const na = g.newAccount; acct = Number(db.prepare("INSERT INTO accounts(user_id,name,type,institution,last4,balance_prov,active,created,identity_set) VALUES(?,?,?,?,?,'missing',1,?,'you')").run(uid, String(na.name).trim().slice(0, 40), AC.TYPES.includes(na.type) ? na.type : 'checking', String(na.institution || '').slice(0, 40) || null, /^\d{4}$/.test(String(na.last4 || '')) ? String(na.last4) : null, new Date().toISOString()).lastInsertRowid); }
         if (!acct) { for (const f of g.files || []) out.push({ docId: f.docId, status: 'skipped', note: 'No account chosen.' }); continue; }
         const fs2 = (g.files || []).map(f => ({ ...f, d0: db.prepare('SELECT id, name FROM documents WHERE id=? AND user_id=?').get(Number(f.docId), uid) })).filter(f => f.d0).map(f => ({ ...f, st: ST.readStatement(String(f.text || ''), { name: f.d0.name }) })).sort((x, y) => String((x.st.period || {}).end || '').localeCompare(String((y.st.period || {}).end || '')));
@@ -718,6 +731,9 @@ function createApp(db, opts = {}) {
           const did = Number(db.prepare('SELECT max(id) n FROM debts WHERE user_id=?').get(uid).n); for (const k of Object.keys(vals).filter(k => vals[k] != null)) P1.logField(uid, 'debt', did, k, vals[k], asOf, 'card statement'); if (vals.balance != null) rebaseDiscovered(uid, did); }
         D.audit(db, uid, 'extract_apply_card', b.name); return json(res, 200, { ...snapshot(uid), conflicts: conflicts.length ? conflicts : undefined });
       }
+      if (b.type === 'loan_statement') { const nm = String(b.name || '').trim(); if (!nm) return json(res, 400, { error: 'Name this loan (e.g. the lender).' });
+        const lt = ['auto_loan', 'student_loan'].includes(b.loanType) ? b.loanType : 'auto_loan'; const f2 = { ...f }; if (f2.balance != null && f2.payoff == null) f2.payoff = f2.balance;
+        try { P2.applyReader(uid, lt, f2, nm); } catch (e2) { return json(res, 400, { error: e2.message }); } D.audit(db, uid, 'extract_apply_loan', nm); return json(res, 200, snapshot(uid)); }
       if (b.type === 'paystub') {
         if (n('net_pay') == null) return json(res, 400, { error: 'Net pay is required.' });
         const payAsOf = /^\d{4}-\d{2}-\d{2}$/.test(String(f.pay_date || '')) ? f.pay_date : todayStr(); const pc = P1.applyField(uid, 'profile', 0, 'paycheck_amount', n('net_pay'), payAsOf, 'paystub confirmed by user');

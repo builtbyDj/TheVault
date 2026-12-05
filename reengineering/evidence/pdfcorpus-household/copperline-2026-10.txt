@@ -1,0 +1,17 @@
+                                                                                      Account Number XXXX-XXXX-XXXX-0937
+Copperline Bank
+                                                                                                   Oct 1, 2026 to Oct 31, 2026
+Secured Mastercard Statement
+Previous Balance ............................             $630.87
+                                                                          Minimum Payment Due                       $35.00
+Payments and Credits ........................           $35.00 CR
+                                                                          Payment Due Date              November 25, 2026
+Purchases ...................................              $42.50
+                                                                          Credit Limit                             $900.00
+Interest Charged ............................              $15.70
+                                                                          Annual Percentage Rate (APR)             29.24%
+New Balance .................................             $654.07
+Date          Transaction                                                                                            Amount
+Oct 12        PRONTO FUEL 2290                                                                                        42.50
+Oct 24        ONLINE PAYMENT                                                                                       35.00 CR
+Oct 31        INTEREST CHARGE                                                                                         15.70

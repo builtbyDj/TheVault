@@ -15,9 +15,11 @@ const pairKey = (a, b) => `acct:${Math.min(a, b)}-${Math.max(a, b)}`;
 function ownNameHit(desc, ownNames) { const d = String(desc || '').toLowerCase(); return (ownNames || []).some(n => n.length >= 3 && d.includes(n.toLowerCase())); }
 function signal(t, ownNames) { if (XFER_RE.test(t.description)) return 'wording'; if (P2P_RE.test(t.description) && ownNameHit(t.description, ownNames)) return 'your own name'; return null; }
 // Find the debt a payment goes to: the debt's name (first long word) or its linked account's institution appears in the description.
+const GENERIC_DEBT_WORDS = ['card', 'cards', 'loan', 'loans', 'credit', 'bank', 'payment', 'auto', 'finance', 'financial', 'services', 'service', 'lending', 'servicing', 'federal', 'national', 'savings', 'mortgage', 'union', 'home', 'student', 'ending', 'account', 'online', 'mobile'];
 function debtFor(t, debts) {
-  const d = t.description.toLowerCase();
-  return debts.find(x => String(x.name || '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length >= 4 && !['card', 'loan', 'credit', 'bank', 'payment'].includes(w)).some(w => d.includes(w))) ||
+  const d = t.description.toLowerCase(); const words = new Set(d.split(/[^a-z0-9]+/));
+  /* a debt matches on a whole, distinctive word of its name (F-73): "auto" in "Summit Auto Finance" must not match "AUTOPAY", and words any lender uses match nothing */
+  return debts.find(x => String(x.name || '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length >= 4 && !GENERIC_DEBT_WORDS.includes(w)).some(w => words.has(w))) ||
     debts.find(x => String(x.name || '').toLowerCase().replace(/\s*\(.*\)/, '').trim().length >= 4 && d.includes(String(x.name).toLowerCase().replace(/\s*\(.*\)/, '').trim()));
 }
 

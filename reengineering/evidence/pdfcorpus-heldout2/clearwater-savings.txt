@@ -1,0 +1,14 @@
+                                                                                          Statement period: Aug 1 – Aug 31, 2026
+Clearwater Online Bank
+High Yield Savings • Account ••••8826
+Starting balance                                    $3,105.70
+Ending balance                                      $3,165.51
+Interest earned this period                             $9.81
+Annual percentage yield earned                          3.80%
+Activity (most recent first)
+Date                   Description                                                            Amount                  Balance
+Aug 31, 2026           Interest Paid                                                             $9.81               $3,165.51
+Aug 23, 2026           Transfer from Checking x4471                                            $150.00               $3,155.70
+Aug 16, 2026           Transfer from Checking x4471                                            $150.00               $3,005.70
+Aug 9, 2026            Transfer to Checking x4471                                             -$400.00               $2,855.70
+Aug 2, 2026            Transfer from Checking x4471                                            $150.00               $3,255.70

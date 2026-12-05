@@ -16,7 +16,7 @@ function grab(text, specs) {
   const fields = {}, missing = [];
   for (const [key, label, re, kind] of specs) {
     const m = String(text).match(re); let v = null;
-    if (m) { const raw = m[1]; v = kind === 'money' ? num(raw) : kind === 'pct' ? num(raw) : kind === 'int' ? parseInt(String(raw).replace(/,/g, ''), 10) : kind === 'date' ? toDate(raw) : String(raw).trim().slice(0, 60); }
+    if (m) { const raw = m.slice(1).find(x => x != null) ?? m[1]; /* the first group that matched (a pattern may offer alternatives) */ v = kind === 'money' ? num(raw) : kind === 'pct' ? num(raw) : kind === 'int' ? parseInt(String(raw).replace(/,/g, ''), 10) : kind === 'date' ? toDate(raw) : String(raw).trim().slice(0, 60); }
     if (v == null || (typeof v === 'number' && !Number.isFinite(v))) missing.push(label); else fields[key] = { value: v, label, evidence: m[0].trim().slice(0, 80) };
   }
   return { fields, missing };
@@ -43,7 +43,7 @@ const R = {
     ['lender', 'Lender', /\b(Ally(?: Auto)?|VW Credit|Toyota Financial|Honda Financial|Ford Credit|GM Financial|Santander Consumer|Capital One Auto|Chase Auto|Westlake|Exeter|CarMax Auto)\b/i, 'text'],
     ['payoff', 'Payoff amount', new RegExp('payoff(?: amount| quote)?[:\\s]*' + MONEY, 'i'), 'money'], ['balance', 'Principal balance', new RegExp('(?:principal|current|outstanding) balance[:\\s]*' + MONEY, 'i'), 'money'],
     ['apr', 'APR', /(?:apr|annual percentage rate|interest rate)[:\s]*([\d.]+)\s*%/i, 'pct'], ['payment', 'Monthly payment', new RegExp('(?:monthly payment|payment amount|payment due|amount due)[:\\s]*' + MONEY, 'i'), 'money'],
-    ['remaining_months', 'Months remaining', /(?:(\d+)\s+(?:payments|months)\s+remaining|remaining term[:\s]*(\d+))/i, 'int'], ['due_date', 'Due date', new RegExp('due date[:\\s]*' + DATE, 'i'), 'date']]),
+    ['remaining_months', 'Months remaining', /(?:\b(\d{1,3})[ \t]+(?:payments|months)[ \t]+remaining|(?:payments|months)[ \t]+remaining[: \t]+(\d{1,3})\b|remaining term[: \t]*(\d{1,3})\b)/i, 'int'], ['due_date', 'Due date', new RegExp('due date[:\\s]*' + DATE, 'i'), 'date']]),
   lease: t => grab(t, [
     ['rent', 'Monthly rent', new RegExp('monthly rent[^\\d$]{0,20}' + MONEY, 'i'), 'money'], ['deposit', 'Security deposit', new RegExp('security deposit[^\\d$]{0,20}' + MONEY, 'i'), 'money'],
     ['due_day', 'Rent due day', /due (?:on )?the (\d{1,2})(?:st|nd|rd|th)/i, 'int'], ['late_fee', 'Late fee', new RegExp('late (?:fee|charge)[^\\d$]{0,20}' + MONEY, 'i'), 'money'],

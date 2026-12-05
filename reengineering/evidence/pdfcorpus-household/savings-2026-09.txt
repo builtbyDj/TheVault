@@ -1,0 +1,14 @@
+                                                                                                     Account Number ******5539
+BRIGHTWATER FEDERAL BANK
+                                                                                         September 1, 2026 - September 30, 2026
+Statement Savings
+Sam R. Placeholder
+48 Elm Row
+Springdale, ZZ 00000
+Date           Description                                                                Amount                       Balance
+09/01/2026     Beginning Balance                                                                                      $820.00
+09/11/2026     TRANSFER FROM CHECKING ******5521                                           $60.00                     $880.00
+09/25/2026     TRANSFER FROM CHECKING ******5521                                           $60.00                     $940.00
+09/30/2026     DIVIDEND EARNED                                                              $0.34                     $940.34
+09/30/2026     Ending Balance                                                                                         $940.34
+Annual Percentage Yield Earned 0.45%

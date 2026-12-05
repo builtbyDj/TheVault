@@ -1,0 +1,24 @@
+                                                                                                  Closing Date 10/31/2026
+Larkspur Bank
+World Mastercard ending in 5803
+Previous Balance                          $611.08                  Payment Coupon
+Payments/Credits                          $110.99
+                                                                   Minimum Payment Due                         $30.00
+New Balance                               $836.00
+                                                                   Payment Due Date                        11/26/2026
+Credit Limit                             $1,800.00
+                                                                   Amount Enclosed $__________
+Purchase APR                               26.99%
+Tran Date    Description                                         Reference Number                               Amount
+10/03        ONLINE PAYMENT                                      33548178                                      95.00 CR
+10/04        CEDAR HOLLOW MARKET                                 10925176                                         24.90
+10/07        TRAILHEAD GAS                                       43376534                                         15.66
+10/10        PIXELPLAY GAMES                                     81295305                                         67.24
+10/13        HARBOR NOODLE BAR                                   17467921                                         15.37
+10/16        CEDAR HOLLOW MARKET                                 76835645                                         31.40
+10/19        TRAILHEAD GAS                                       17800358                                         65.11
+10/22        PIXELPLAY GAMES                                     16867907                                         51.30
+10/25        HARBOR NOODLE BAR                                   83431980                                         25.62
+10/28        CEDAR HOLLOW MARKET                                 18151889                                         27.89
+10/22        CREDIT PIXELPLAY GAMES                              25498578                                      15.99 CR
+10/31        PURCHASE INTEREST CHARGE                            22293639                                         11.42

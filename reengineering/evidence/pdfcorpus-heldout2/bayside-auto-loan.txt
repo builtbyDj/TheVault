@@ -1,0 +1,11 @@
+                                                                                                        Loan Number ****6620
+Bayside Motor Credit
+                                                                                                    Statement Date 09/05/2026
+Vehicle Loan Statement
+Current Principal Balance                                  $8,904.33
+Annual Interest Rate                                          4.49%
+Monthly Payment Amount                                       $289.10
+Payment Due Date                                          09/28/2026
+Payments Remaining                                                31
+Vehicle                                          2021 Example Sedan
+Last Payment Received 08/28/2026 $289.10 Principal $255.03 Interest $34.07

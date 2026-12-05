@@ -22,15 +22,19 @@ function readLaid(text, kind) {
   // the summary balances, found by position
   const D = '\\s+(?:on|as of)\\s+[A-Za-z]{3,9}\\.?\\s+\\d{1,2},?\\s+\\d{4}';
   let beginning = null, ending = null; const evidence = [];
-  if (card) { const p = L.field(M, /previous\s+balance/, 'money', { below: true }), n = L.field(M, /new\s+balance/, 'money', { below: true }); if (p) { beginning = r2(-p.value.signed); evidence.push(p.text); } if (n) { ending = r2(-n.value.signed); evidence.push(n.text); } }
+  if (card) { const p = L.field(M, /previous\s+balance/, 'money', { below: true }), n = L.field(M, /new\s+balance/, 'money', { below: true }) || L.field(M, /statement\s+balance/, 'money', { below: true }); if (p) { beginning = r2(-p.value.signed); evidence.push(p.text); } if (n) { ending = r2(-n.value.signed); evidence.push(n.text); } }
   else {
-    const on = L.field(M, /balance\s+on\s+([A-Za-z]{3,9})\.?\s+(\d{1,2}),?\s+(\d{4})/, 'money', { all: true }).map(f => ({ ...f, date: L.dateValue(`${f.groups[0]} ${f.groups[1]}, ${f.groups[2]}`) })).filter(f => f.date).sort((a, b) => a.date.localeCompare(b.date));
-    const b = L.field(M, new RegExp('(?:beginning|opening|starting|previous)\\s+balance(?:' + D + ')?'), 'money', { below: true }), e = L.field(M, new RegExp('(?:ending|closing)\\s+balance(?:' + D + ')?'), 'money', { below: true });
+    const yr = (per.end || per.start || '').slice(0, 4); /* "Balance on Sep 1" without a year takes the statement's year */
+    const on = L.field(M, /balance\s+on\s+([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:,?\s+(\d{4}))?\b/, 'money', { all: true }).map(f => ({ ...f, date: (f.groups[2] || yr) ? L.dateValue(`${f.groups[0]} ${f.groups[1]}, ${f.groups[2] || yr}`) : null })).filter(f => f.date).sort((a, b) => a.date.localeCompare(b.date));
+    /* the summary's own words for the two balances: "Balance at start", "Balance Forward", "Balance at end" are the same fields (held-out set 2) */
+    const b = L.field(M, new RegExp('(?:(?:beginning|opening|starting|previous)\\s+balance|balance\\s+(?:at\\s+start|forward|brought\\s+forward))(?:' + D + ')?'), 'money', { below: true }), e = L.field(M, new RegExp('(?:(?:ending|closing)\\s+balance|balance\\s+(?:at\\s+end|carried\\s+forward))(?:' + D + ')?'), 'money', { below: true });
     if (T.beginningRow) { beginning = T.beginningRow.value; evidence.push(T.beginningRow.text); } else if (b) { beginning = b.value.signed; evidence.push(b.text); } else if (on.length >= 2) { beginning = on[0].value.signed; evidence.push(on[0].text); }
     if (T.endingRow) { ending = T.endingRow.value; evidence.push(T.endingRow.text); } else if (e) { ending = e.value.signed; evidence.push(e.text); } else if (on.length >= 2) { ending = on[on.length - 1].value.signed; evidence.push(on[on.length - 1].text); }
     if (on.length >= 2 && !per.start) per = { start: on[0].date, end: on[on.length - 1].date };
   }
   if (!per.end) { const ds = T.rows.filter(r => r.date.y).map(r => L.rowDate(r.date, null)).filter(Boolean).sort(); if (ds.length) per = { start: ds[0], end: ds[ds.length - 1] }; }
+  /* a statement listed newest first is read oldest first, so each running balance follows the one before it (held-out set 2) */
+  { const ds = T.rows.map(r => L.rowDate(r.date, per)); if (ds.length >= 2 && ds.every(Boolean) && ds[0] > ds[ds.length - 1] && ds.every((d, i) => !i || d <= ds[i - 1])) T.rows.reverse(); }
   const txs = []; const methods = {}; let prev = beginning; const unread = []; const marks = T.rows.some(r => ['-', '()', 'CR'].includes(r.amount.mark));
   for (const r of T.rows) {
     const date = L.rowDate(r.date, per); if (!date) { unread.push(r.description); continue; }

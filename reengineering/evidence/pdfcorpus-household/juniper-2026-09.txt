@@ -1,0 +1,19 @@
+                                                                                                           Account ending 6114
+Juniper Card Services
+                                                                                        Statement period 08/29/2026 - 09/28/2026
+Juniper Everyday Visa
+Sam R. Placeholder
+48 Elm Row
+Springdale, ZZ 00000
+Previous Balance          Payments                 Purchases                 Interest                 New Balance
+$1,850.40                 -$60.00                  +$68.29                   +$35.43                  $1,894.12
+Minimum Payment Due             Payment Due Date                Credit Limit                    Available Credit
+$55.00                          10/23/2026                      $3,000.00                       $1,105.88
+Trans. Date    Post Date     Description                                                                               Amount
+09/03          09/03         VIDSTREAM SUBSCRIPTION                                                                    $15.99
+09/10          09/10         GREENLEAF MARKET #114                                                                     $52.30
+09/20          09/20         PAYMENT - THANK YOU                                                                       -$60.00
+09/28          09/28         INTEREST CHARGE ON PURCHASES                                                              $35.43
+Interest Charge Calculation
+Balance Type                           Annual Percentage Rate (APR)                                               Interest Charge
+Purchases                                              22.99%                                                          $35.43

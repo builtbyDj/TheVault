@@ -1,0 +1,35 @@
+                                                                                                     Statement Date 07/31/2026
+PINECREST STATE BANK
+                                                                                                  Account Number 00-7781-3359
+Member FDIC (fictional)
+Avery K. Example                                                     Balance Forward                                   615.02
+300 Spruce Street                                                    Ending Balance                                   2,214.19
+Posted         Transaction                                                                    Amount                  Balance
+07/02/2026     POS DEBIT CEDAR HOLLOW MARKET                                                    74.18-                 540.84
+07/03/2026     DEPOSIT PAYROLL ASPENWOOD CLINIC                                               1,402.88                1,943.72
+07/03/2026     POS DEBIT TRAILHEAD GAS                                                          55.12-                1,888.60
+07/04/2026     POS DEBIT CEDAR HOLLOW MARKET                                                    38.74-                1,849.86
+07/05/2026     ACH DEBIT RIDGELINE HOMES MORTGAGE                                            1,188.40-                 661.46
+07/05/2026     POS DEBIT TRAILHEAD GAS                                                          28.29-                 633.17
+07/05/2026     POS DEBIT CEDAR HOLLOW MARKET                                                    81.06-                  552.11
+07/06/2026     POS DEBIT MAPLE LEAF PHARMACY                                                    16.35-                 535.76
+07/06/2026     CHECK 767443                                                                     88.60-                 447.16
+07/07/2026     CHECK 220096                                                                    204.34-                 242.82
+07/08/2026     POS DEBIT MAPLE LEAF PHARMACY                                                    14.82-                 228.00
+07/08/2026     POS DEBIT CEDAR HOLLOW MARKET                                                    42.10-                 185.90
+07/09/2026     POS DEBIT TRAILHEAD GAS                                                          48.95-                 136.95
+07/09/2026     CHECK 628782                                                                    120.52-                   16.43
+07/12/2026     POS DEBIT MAPLE LEAF PHARMACY                                                    11.73-                    4.70
+07/17/2026     DEPOSIT PAYROLL ASPENWOOD CLINIC                                               1,402.88                1,407.58
+07/17/2026     POS DEBIT TRAILHEAD GAS                                                          29.19-                1,378.39
+07/17/2026     POS DEBIT CEDAR HOLLOW MARKET                                                   105.35-                1,273.04
+07/19/2026     POS DEBIT TRAILHEAD GAS                                                          57.05-                1,215.99
+07/21/2026     POS DEBIT MAPLE LEAF PHARMACY                                                    13.50-                1,202.49
+07/22/2026     POS DEBIT MAPLE LEAF PHARMACY                                                    19.16-                1,183.33
+07/25/2026     POS DEBIT CEDAR HOLLOW MARKET                                                   108.34-                1,074.99
+07/26/2026     POS DEBIT CEDAR HOLLOW MARKET                                                    68.12-                1,006.87
+07/27/2026     POS DEBIT CEDAR HOLLOW MARKET                                                   110.99-                 895.88
+07/28/2026     POS DEBIT TRAILHEAD GAS                                                          22.80-                 873.08
+07/30/2026     POS DEBIT CEDAR HOLLOW MARKET                                                    33.45-                 839.63
+07/30/2026     POS DEBIT TRAILHEAD GAS                                                          28.32-                  811.31
+07/31/2026     DEPOSIT PAYROLL ASPENWOOD CLINIC                                               1,402.88                2,214.19

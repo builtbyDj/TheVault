@@ -45,7 +45,7 @@ function detect({ txs, accounts, bills = [], debts = [], dismissed = [] }) {
     if (ts.length / months.length > 1.5) continue; // more than about once a month: not a monthly obligation
     // re-engineering Phase 3: monthly, every 3 months, every 6 months or yearly, from the gaps between payments (at least two payments)
     const gaps = ts.slice(1).map((t, i) => day(t.date) - day(ts[i].date)); const gap = median(gaps); const cad = CADENCE.find(([, lo, hi]) => gap >= lo && gap <= hi && gaps.every(g => g >= lo - 5 && g <= hi + 5)); if (!cad) continue; const [frequency, , , perYear, stepMonths] = cad;
-    const amts = ts.map(t => -t.amount); const med = median(amts); const fixed = amts.every(a => Math.abs(a - med) <= Math.max(2, med * 0.02)); const doms = ts.map(t => Number(t.date.slice(8, 10))); const steadyDay = ts.length === months.length && doms.every(d => Math.abs(d - median(doms)) <= 4);
+    const amts = ts.map(t => -t.amount); const med = median(amts); const fixed = amts.every(a => Math.abs(a - med) <= Math.max(1, med * 0.02)); /* the same amount, give or take rounding: two purchases $3.75 apart are not one fixed bill (F-69) */ const doms = ts.map(t => Number(t.date.slice(8, 10))); const steadyDay = ts.length === months.length && doms.every(d => Math.abs(d - median(doms)) <= 4);
     const variable = !fixed && amts.every(a => Math.abs(a - med) <= med * 0.35) && (METERED.includes(ts[ts.length - 1].category) || (frequency === 'monthly' && med >= 25 && steadyDay));
     if (!fixed && !variable) continue;
     const loan = ['Debt payment', 'Car loan'].includes(ts[0].category) || LOAN_RE.test(ts[0].description);

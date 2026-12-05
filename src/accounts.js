@@ -29,7 +29,7 @@ function detectAccount(text, fileName = '', read = {}) {
   if (idn && idn.kind === 'wallet_statement') type = 'wallet'; if (idn && idn.kind === 'loan_statement') type = 'loan'; if (idn && idn.kind === 'card_statement') type = 'credit card';
   const role = idn && ['asset', 'liability'].includes(idn.role) ? idn.role : read.format === 'card' || type === 'credit card' ? 'liability' : ['chime', 'wallet'].includes(read.format) || ['checking', 'savings', 'wallet'].includes(type) ? 'asset' : 'unknown';
   if (role === 'liability' && !type) type = 'credit card';
-  return { institution, last4, type, role, format: read.format || null, opening: read.beginning ?? null, ending: read.ending ?? null, evidence };
+  return { institution, last4, type, role, kind: (read.identity || {}).kind || null, format: read.format || null, opening: read.beginning ?? null, ending: read.ending ?? null, evidence };
 }
 const LIAB_TYPES = ['credit card', 'loan'];
 const roleOfAccount = a => LIAB_TYPES.includes(a.type) ? 'liability' : 'asset';
@@ -51,7 +51,11 @@ function matchAccount(det, accounts) {
   if (det.last4) { const hits = act.filter(a => a.last4 === det.last4 && (!det.institution || !a.institution || same(a.institution, det.institution)));
     if (hits.length === 1 && fits(hits[0])) return out(hits[0].id, 'high', `matched on ${[hits[0].institution, 'ending ' + det.last4].filter(Boolean).join(' + ')}`);
     if (hits.length === 1) return out(null, 'none', `this is a ${word} statement ending ${det.last4}, but ${hits[0].name} is a ${hits[0].type} account - it needs its own account`); }
-  if (act.length === 1 && fresh(act[0]) && role !== 'liability') return out(act[0].id, 'high', 'your first account (I filled in its details from the statement)', { claim: true });
+  /* F-74: only a document identified as money you hold (or an account export such as a CSV) claims the untouched starting account; one nobody could identify waits for your choice */
+  if (act.length === 1 && fresh(act[0]) && (role === 'asset' || (role === 'unknown' && det.kind && det.kind !== 'unknown'))) return out(act[0].id, 'high', 'your first account (I filled in its details from the statement)', { claim: true });
+  /* F-76: card statements filed first got their own accounts and left the starting account untouched; the first bank statement still claims it,
+     instead of leaving an empty "Main account" beside a new checking account. Only a statement identified as money you hold does this. */
+  { const assets = act.filter(a => roleOfAccount(a) === 'asset'); if (role === 'asset' && assets.length === 1 && placeholder(assets[0]) && act.length > 1 && act.every(a => a === assets[0] || roleOfAccount(a) === 'liability')) return out(assets[0].id, 'high', 'your first account (I filled in its details from the statement)', { claim: true }); }
   const conflicts = a => (det.last4 && a.last4 && a.last4 !== det.last4) || (det.institution && a.institution && !same(a.institution, det.institution));
   const chain = a => (a.stmts || []).some(s => (det.opening != null && Math.abs(det.opening) >= 0.01 && s.closing != null && Math.abs(det.opening - s.closing) < 0.005) || (det.ending != null && Math.abs(det.ending) >= 0.01 && s.opening != null && Math.abs(det.ending - s.opening) < 0.005));
   if (det.institution) { const hits = act.filter(a => same(a.institution, det.institution) && !conflicts(a) && fits(a));

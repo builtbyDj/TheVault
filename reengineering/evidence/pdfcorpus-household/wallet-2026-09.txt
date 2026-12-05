@@ -1,0 +1,12 @@
+Tandem Wallet                                                          Summary
+Monthly Statement                                                      Balance on September 1, 2026                   $24.10
+September 2026                                                         Money in                                    + $150.00
+                                                                       Money out                                     - $79.05
+Sam R. Placeholder
+                                                                       Balance on September 30, 2026                  $95.05
+Date           Description                                         Details                                              Amount
+Sep 2          Add money from Brightwater ••5521                   Bank transfer                                     + $150.00
+Sep 6          Noodle House                                        Card purchase                                       - $14.25
+Sep 12         Lumacell Wireless                                   Bill pay                                            - $55.00
+Sep 20         Taco Stand                                          Card purchase                                        - $9.80
+Tandem Wallet is a fictional service created for testing.

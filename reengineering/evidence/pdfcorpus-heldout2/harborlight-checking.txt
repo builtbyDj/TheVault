@@ -1,0 +1,61 @@
+                                                                                                         Acct no. ending 4471
+Harborlight Savings & Loan
+                                                                                              1 August 2026 to 31 August 2026
+Everyday Checking
+                                                                                                                  Sheet 1 of 2
+Morgan T. Example                                                  Balance at start             Money out
+7 Wharf Road, Port Example
+                                                                   2,210.35                     2,744.16
+                                                                   Money in                     Balance at end
+                                                                   3,893.77                     3,359.96
+Date       Details                                                            Money out          Money in           Balance
+01 Aug     STANDING ORDER LANTERN COURT LETTINGS                                1,320.00                             890.35
+01 Aug     MOBILE CHEQUE DEPOSIT                                                                    72.81            963.16
+01 Aug     CARD PURCHASE HARBOR NOODLE BAR                                         24.30                             938.86
+02 Aug     ATM CASH WITHDRAWAL PIER 4                                              50.68                             888.18
+02 Aug     MOBILE CHEQUE DEPOSIT                                                                   137.28          1,025.46
+02 Aug     CARD PURCHASE BAYLINE FUEL                                              61.05                             964.41
+03 Aug     CARD PURCHASE TIDEWATER GROCERY 2210                                    66.12                             898.29
+03 Aug     ATM CASH WITHDRAWAL PIER 4                                              34.56                             863.73
+03 Aug     CARD PURCHASE TIDEWATER GROCERY 2210                                    64.51                             799.22
+03 Aug     CARD PURCHASE HARBOR NOODLE BAR                                         10.55                             788.67
+04 Aug     MOBILE CHEQUE DEPOSIT                                                                    57.08            845.75
+04 Aug     ATM CASH WITHDRAWAL PIER 4                                              66.46                             779.29
+05 Aug     CARD PURCHASE BAYLINE FUEL                                              47.23                             732.06
+05 Aug     CARD PURCHASE HARBOR NOODLE BAR                                         24.90                             707.16
+05 Aug     CARD PURCHASE TIDEWATER GROCERY 2210                                   106.10                             601.06
+07 Aug     SALARY KESTREL VALLEY FOODS                                                            1,730.66         2,331.72
+08 Aug     MOBILE CHEQUE DEPOSIT                                                                    40.70          2,372.42
+08 Aug     CARD PURCHASE TIDEWATER GROCERY 2210                                    77.43                           2,294.99
+09 Aug     CARD PURCHASE HARBOR NOODLE BAR                                         24.46                           2,270.53
+09 Aug     CARD PURCHASE BAYLINE FUEL                                              53.74                           2,216.79
+10 Aug     MOBILE CHEQUE DEPOSIT                                                                    76.62          2,293.41
+11 Aug     MOBILE CHEQUE DEPOSIT                                                                    47.96          2,341.37
+12 Aug     ATM CASH WITHDRAWAL PIER 4                                              58.69                           2,282.68
+12 Aug     CARD PURCHASE TIDEWATER GROCERY 2210                                    91.27                           2,191.41
+15 Aug     DIRECT DEBIT ORBITAL BROADBAND                                          59.99                           2,131.42
+15 Aug     ATM CASH WITHDRAWAL PIER 4                                              33.00                           2,098.42
+Harborlight Savings & Loan is fictional.
+                                                                                                       Acct no. ending 4471
+Harborlight Savings & Loan
+                                                                                            1 August 2026 to 31 August 2026
+Everyday Checking
+                                                                                                                Sheet 2 of 2
+Date      Details                                                            Money out         Money in          Balance
+15 Aug    CARD PURCHASE TIDEWATER GROCERY 2210                                   28.46                           2,069.96
+15 Aug    CARD PURCHASE HARBOR NOODLE BAR                                        27.19                           2,042.77
+15 Aug    ATM CASH WITHDRAWAL PIER 4                                             30.80                           2,011.97
+21 Aug    SALARY KESTREL VALLEY FOODS                                                           1,730.66         3,742.63
+21 Aug    CARD PURCHASE TIDEWATER GROCERY 2210                                   15.19                           3,727.44
+22 Aug    ATM CASH WITHDRAWAL PIER 4                                             59.37                           3,668.07
+23 Aug    CARD PURCHASE BAYLINE FUEL                                             55.07                           3,613.00
+25 Aug    CARD PURCHASE TIDEWATER GROCERY 2210                                   36.10                           3,576.90
+25 Aug    ATM CASH WITHDRAWAL PIER 4                                             64.85                           3,512.05
+26 Aug    CARD PURCHASE HARBOR NOODLE BAR                                         9.95                           3,502.10
+26 Aug    CARD PURCHASE HARBOR NOODLE BAR                                        25.55                           3,476.55
+26 Aug    CARD PURCHASE HARBOR NOODLE BAR                                        12.78                           3,463.77
+28 Aug    CARD PURCHASE HARBOR NOODLE BAR                                        14.09                           3,449.68
+29 Aug    ATM CASH WITHDRAWAL PIER 4                                             24.37                           3,425.31
+30 Aug    CARD PURCHASE TIDEWATER GROCERY 2210                                   55.40                           3,369.91
+31 Aug    CARD PURCHASE HARBOR NOODLE BAR                                         9.95                           3,359.96
+Harborlight Savings & Loan is fictional.

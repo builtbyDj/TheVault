@@ -1,0 +1,41 @@
+                                                                                              Statement Closing Date 08/24/2026
+Meridian Trust Card
+                                                                                            Billing Period 07/25/2026 - 08/24/2026
+Account ending 2290
+                                                                  Summary of Account Activity
+   Statement Balance                              $1,636.96
+                                                                  Previous Balance                                   $1,204.55
+                                                                  Payments                                            $200.00
+   Minimum Payment                                   $41.00
+                                                                  Other Credits                                        $23.40
+   Payment Due                           September 21, 2026       Purchases                                           $637.08
+                                                                  Interest Charged                                     $18.73
+   Credit Line                                    $4,500.00
+                                                                  Statement Balance                                  $1,636.96
+Payments and Other Credits
+Date           Merchant / Description                                                                                 Amount
+07/28          PAYMENT RECEIVED - THANK YOU                                                                            200.00
+08/09          RETURN LOOMWORKS HOME                                                                                     23.40
+               Total payments and other credits                                                                        223.40
+Purchases and Adjustments
+Date           Merchant / Description                                                                                 Amount
+07/26          LOOMWORKS HOME                                                                                            41.55
+07/27          SILVERLINE CINEMA                                                                                         88.21
+07/28          TIDEWATER GROCERY 2210                                                                                    45.87
+08/01          ORBIT RIDESHARE                                                                                           61.78
+08/03          QUILL & PAGE BOOKS                                                                                        63.01
+08/05          LOOMWORKS HOME                                                                                            68.34
+08/07          SILVERLINE CINEMA                                                                                         49.48
+08/09          TIDEWATER GROCERY 2210                                                                                    74.39
+08/11          ORBIT RIDESHARE                                                                                            9.52
+08/13          QUILL & PAGE BOOKS                                                                                        76.61
+08/15          LOOMWORKS HOME                                                                                            15.97
+08/17          SILVERLINE CINEMA                                                                                         42.35
+               Total purchases and adjustments                                                                         637.08
+Interest Charged
+Date           Merchant / Description                                                                                 Amount
+08/24          INTEREST CHARGE ON PURCHASES                                                                              18.73
+               Total interest charged                                                                                    18.73
+Annual Percentage Rate (APR)
+Purchases                                                     25.49%
+Cash Advances                                                 29.99%

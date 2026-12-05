@@ -34,14 +34,15 @@ function parseStatement(text) {
 // Rule-based categorizer. Deterministic; unknown -> 'Other' (never guessed).
 const RULES = [
   [/payroll|direct dep|mypay|salary|paycheck|wages/i, 'Income'],
-  [/kroger|walmart|wal-mart|aldi|meijer|target|costco|grocer|sprouts/i, 'Groceries'],
+  [/kroger|walmart|wal-mart|aldi|meijer|target|costco|grocer|sprouts|supermarket|\bmarket\b|\bfoods\b/i, 'Groceries'],
+  [/pharmacy|drugstore|\bcvs\b|walgreens|rite aid|clinic|medical|dental|dentist|doctor|hospital|urgent care|optometr|physician|pediatric/i, 'Medical'],
   [/chick|mcdonald|wendy|taco|starbucks|dunkin|burger|pizza|subway|doordash|uber eats|grubhub|cafe|restaurant|panera|chipotle|sonic|popeyes|kfc/i, 'Dining'],
   [/\bbp\b|shell|speedway|marathon|circle k|kwik|gas|petro|fuel|exxon|sunoco|casey/i, 'Gas'],
   [/duke energy|energy|electric|water|utilit|vectren|citizens|sewer|trash/i, 'Utilities'],
   [/\brent\b|apartment|\bapts?\b|property m|landlord|realty|mortgage|hoa\b/i, 'Housing'],
   [/cash app/i, 'Cash App (unclassified)'],
   [/uber ?\* ?eats|uber eats/i, 'Dining'],
-  [/comcast|xfinity|verizon|t-mobile|at&t|spectrum|internet/i, 'Phone/Internet'],
+  [/comcast|xfinity|verizon|t-mobile|at&t|spectrum|internet|wireless|cellular|\bphone\b|telecom|broadband/i, 'Phone/Internet'],
   [/progressive|geico|state farm|allstate|insurance/i, 'Insurance'],
   [/netflix|hulu|spotify|disney|hbo|apple\.com|google \*|youtube|prime|subscription/i, 'Subscriptions'],
   [/vw credit/i, 'Car loan'],

@@ -1,0 +1,14 @@
+                                                                                                    July 1 - September 30, 2026
+Steadfast Investing
+Quarterly Account Summary | Individual Brokerage ****3104
+Beginning Market Value                               $4,812.55
+Contributions                                         $300.00
+Change in Value                                       $118.42
+Ending Market Value                                  $5,230.97
+Date             Activity                                                                     Amount
+07/15/2026       Contribution - bank transfer                                                  100.00
+07/15/2026       Buy 0.412 sh TOTAL MARKET INDEX FUND                                          -100.00
+08/15/2026       Contribution - bank transfer                                                  100.00
+08/15/2026       Buy 0.398 sh TOTAL MARKET INDEX FUND                                          -100.00
+09/15/2026       Contribution - bank transfer                                                  100.00
+09/30/2026       Dividend reinvested                                                              6.12

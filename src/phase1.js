@@ -31,7 +31,8 @@ function makePhase1(x) {
     const from = accts.reduce((m, a) => (a.balanceDate && a.balanceDate < m ? a.balanceDate : m), today);
     const events = []; const push = e => { if (e.date >= from && e.date <= end && Math.abs(e.amount) >= 0.005) events.push(e); };
     // income: the paychecks the payday engine knows about
-    const sched = P(uid, 'pay_schedule');
+    /* the schedule on file, or the one Payday reads from your deposits (F-72): both engines count the same paychecks */
+    const pi = st.picture && st.picture.income; const sched = P(uid, 'pay_schedule') || (pi && pi.frequency && pi.perPaycheck && pi.nextPayday ? pi.frequency : null);
     if (sched && dep) {
       const pd = paydayBuild(uid, Math.min(30, Math.ceil(days / 7) + 4)); let splits = []; try { splits = JSON.parse(P(uid, 'pay_splits') || '[]'); } catch {}
       const depAcct = accts.find(a => a.id === dep);

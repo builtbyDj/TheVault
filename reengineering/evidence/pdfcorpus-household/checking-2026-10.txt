@@ -1,0 +1,32 @@
+                                                                                                                   Page 1 of 1
+BRIGHTWATER FEDERAL BANK
+                                                                                  Statement Period 10/01/2026 through 10/31/2026
+Everyday Checking
+                                                                                                     Account Number ******5521
+Sam R. Placeholder
+48 Elm Row
+Springdale, ZZ 00000                                            Beginning Balance  $2,106.89   Total Withdrawals   $2,733.05
+                                                                Total Deposits     $3,526.48   Ending Balance      $2,900.32
+Date        Description                                                    Withdrawals          Deposits               Balance
+10/01       OAKHAVEN PROPERTY MGMT RENT                                      1,240.00                                  866.89
+10/02       TRANSFER TO TANDEM WALLET                                          150.00                                  716.89
+10/03       GREENLEAF MARKET #114                                               79.30                                  637.59
+10/05       PRONTO FUEL 2290                                                    43.10                                  594.49
+10/09       ALDER RIDGE LOGISTICS PAYROLL DIR DEP                                               1,742.16              2,336.65
+10/09       TRANSFER TO SAVINGS ******5539                                      60.00                                 2,276.65
+10/09       NETWAVE INTERNET AUTOPAY                                            64.99                                 2,211.66
+10/11       GREENLEAF MARKET #114                                               88.64                                 2,123.02
+10/13       RIVERSIDE PHARMACY                                                  22.35                                 2,100.67
+10/14       GUARDPOINT AUTO INSURANCE                                          131.25                                 1,969.42
+10/16       TRANSFER FROM SAVINGS ******5539                                                      100.00              2,069.42
+10/17       GREENLEAF MARKET #114                                               72.15                                 1,997.27
+10/18       SUMMIT AUTO LOAN PMT                                               318.44                                 1,678.83
+10/19       PRONTO FUEL 2290                                                    46.75                                 1,632.08
+10/20       JUNIPER CARD SERVICES PAYMENT                                       60.00                                 1,572.08
+10/23       ALDER RIDGE LOGISTICS PAYROLL DIR DEP                                               1,684.32              3,256.40
+10/23       TRANSFER TO SAVINGS ******5539                                      60.00                                 3,196.40
+10/23       CITY POWER AND WATER                                               104.66                                 3,091.74
+10/24       COPPERLINE BANK CARD ONLINE PMT                                     35.00                                 3,056.74
+10/25       GREENLEAF MARKET #114                                               95.02                                 2,961.72
+10/31       GREENLEAF MARKET #114                                               61.40                                 2,900.32
+Brightwater Federal Bank is a fictional institution created for testing.

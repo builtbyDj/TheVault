@@ -1,0 +1,19 @@
+                                                                                                            Riley J. Example
+Nimbus Cash
+Account activity statement                                         Balance on Sep 1                                  $31.45
+September 2026                                                     Balance on Sep 30                                  $3.40
+Date          Type            Description                                                     Amount                Balance
+09/01         Added           From bank ••4471                                                 $120.00              $151.45
+09/02         Payment         Harbor Noodle Bar                                                 $14.60              $136.85
+09/04         Received        From Jamie Q.                                                     $35.00              $171.85
+09/06         Sent            To Robin E. (rent share)                                          $60.00              $111.85
+09/08         Sent            To Robin E.                                                       $10.66              $101.19
+09/11         Payment         Silverline Cinema                                                 $10.88               $90.31
+09/14         Sent            To Robin E.                                                       $15.53               $74.78
+09/17         Payment         Bayline Fuel                                                      $20.48               $54.30
+09/20         Sent            To Robin E.                                                        $5.87               $48.43
+09/23         Payment         Orbit Rideshare                                                   $21.41               $27.02
+09/26         Sent            To Robin E.                                                        $6.12               $20.90
+09/29         Received        From Jamie Q.                                                     $22.50               $43.40
+09/30         Cash out        To bank ••4471                                                    $40.00                $3.40
+Nimbus Cash is a fictional service.
