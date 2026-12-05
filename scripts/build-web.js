@@ -41,7 +41,7 @@ self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.me
 `);
   fs.writeFileSync(path.join(dist, '.nojekyll'), '');
   // Single-file edition: everything inlined so it opens by double-click (file://) with no server and no internet.
-  // Screenshot reading (OCR) is the one part it downloads when first used; PDFs, CSV and everything else work offline.
+  // Screenshot reading (OCR) travels inside it too (F-87), so nothing is downloaded.
   const b64 = f => fs.readFileSync(f).toString('base64'); const js = f => fs.readFileSync(path.join(dist, f), 'utf8').replace(/<\/script/gi, '<\\/script');
   let one = fs.readFileSync(path.join(dist, 'index.html'), 'utf8').replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, '')
     .replace('<link rel="stylesheet" href="vault.css">', () => `<style>${fs.readFileSync(path.join(dist, 'vault.css'), 'utf8')}</style>`)
@@ -55,6 +55,13 @@ self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.me
     if (!one.includes('<script src="card.js"></script>')) throw new Error('missing card.js tag'); one = one.replace('<script src="card.js"></script>', () => `<script>window.VAULT_CARD="data:image/webp;base64,${b64(path.join(dist, 'card.webp'))}";</script>`);
     if (!one.includes('<script src="pigs.js"></script>')) throw new Error('missing pigs.js tag'); one = one.replace('<script src="pigs.js"></script>', () => `<script>${inline}</script>`); }
   for (const f of ['vault-local.js', 'vault-pdf.js', 'avatar.js', 'vault-ui.js', 'vault-v3.js', 'vault-v4.js', 'vault-p1.js', 'vault-p2.js', 'vault-p3.js', 'vault-p4.js', 'vault-p5.js', 'vault-p6.js', 'vault-p7.js', 'vault-p8.js', 'vault-p9.js', 'vault-re.js', 'vault-pic.js', 'vault-evidence.js', 'vault-pigs.js', 'vault-sec.js']) { const tag = `<script src="${f}"></script>`; if (!one.includes(tag)) throw new Error('missing ' + tag); one = one.replace(tag, () => `<script>${js(f)}</script>`); }
+  { /* F-87 (owner approval 2026-12-05, option A): the screenshot reader travels inside the single file, so it never reaches a CDN.
+       Base64 blocks of a type the browser does not run: nothing is decoded until a screenshot is read. One engine build: the
+       plain one (no SIMD), which runs in every browser with WebAssembly. */
+    const blk = (id, f) => `<script type="application/octet-stream" id="${id}">${b64(f)}</script>`; const o = path.join(dist, 'ocr');
+    const ocrBlocks = '<script>window.VAULT_OCR_INLINE=true</script>' + blk('vocr-main', path.join(o, 'tesseract.min.js')) + blk('vocr-worker', path.join(o, 'worker.min.js')) + blk('vocr-core', path.join(o, 'tesseract-core-lstm.wasm.js')) + blk('vocr-eng', path.join(o, 'eng.traineddata.gz'));
+    if (!one.includes('</body>')) throw new Error('missing </body>'); one = one.replace('</body>', () => ocrBlocks + '</body>');
+    if (/cdn\.jsdelivr|projectnaptha|unpkg\.com/.test(one.replace(/<script type="application\/octet-stream"[^>]*>[^<]*<\/script>/g, ''))) throw new Error('the single file still names an outside host'); }
   fs.writeFileSync(path.join(dist, 'the-vault.html'), one);
   console.log(`Single-file edition: dist/the-vault.html (${(one.length / 1e6).toFixed(1)} MB)`);
   const size = files.reduce((s, f) => s + fs.statSync(path.join(dist, f)).size, 0);

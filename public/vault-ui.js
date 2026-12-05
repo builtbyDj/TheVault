@@ -44,8 +44,11 @@ function confetti(ms = 2600) {
 }
 function overlay(html) { closeOverlay(); const o = document.createElement('div'); o.className = 'overlay'; o.id = 'ovl'; o.innerHTML = `<div class="box">${html}</div>`; o.addEventListener('click', e => { if (e.target === o) closeOverlay(); }); document.body.appendChild(o); }
 function closeOverlay() { const o = $('#ovl'); if (o) o.remove(); }
+/* one celebration per achievement per sign-in: a repeat of the same one (or one already dismissed) is not opened again */
+let CELEBRATED = '';
 function celebrate(g) {
   if (!g || (!g.fresh.length && !g.levelUp)) return false;
+  const sig = JSON.stringify([g.levelUp || 0, g.fresh.map(e => e.key || e.reason)]); if (sig === CELEBRATED) return false; CELEBRATED = sig;
   const lines = g.fresh.map(e => `<div class="row"><span>${esc(e.reason)}</span><b class="pos">+${e.xp} XP${e.keys ? ` · ${plural(e.keys, 'key')}` : ''}</b></div>`).join('');
   overlay(`${av(g.me.avatar, 130, 'party')}<h2 style="margin:10px 0 4px">${g.levelUp ? `Level ${g.levelUp}!` : 'Nice work!'}</h2><div class="mut">${g.levelUp ? `You're now a <b>${esc(g.level.title)}</b>. You earned a Vault Key to spend in Avatar Studio.` : 'Real progress, recorded.'}</div><div style="text-align:left;margin:12px 0">${lines}</div><button onclick="closeOverlay();api('/api/game/seen','POST').then(()=>{GM.fresh=[];GM.levelUp=null})">Keep going</button>`);
   confetti(); return true;
@@ -54,7 +57,9 @@ function celebrate(g) {
 function refreshGame(show = true) { clearTimeout(gmTimer); gmTimer = setTimeout(async () => { const before = GM ? GM.level.xp : null; const r = await api('/api/game'); if (!r.ok) return; const prev = GM; GM = r.j;
   if (show && before != null && GM.level.xp > before) { const newOnes = GM.recent.filter(e => !prev.recent.some(p => p.key === e.key)); toast(`+${GM.level.xp - before} XP${newOnes[0] ? ' · ' + esc(newOnes[0].reason) : ''}`); }
   if (show && !celebrate(GM)) paintTop(); else paintTop(); if (['me', 'studio'].includes(tab)) render(); }, 350); }
-async function loadGM() { const r = await api('/api/game'); if (r.ok) { GM = r.j; celebrate(GM); } render(); }
+/* one request at a time: every screen drawn while the game state is loading asks for it, and each answer used to open the celebration again */
+let gmLoading = null;
+function loadGM() { if (gmLoading) return gmLoading; gmLoading = (async () => { try { const r = await api('/api/game'); if (r.ok) { GM = r.j; celebrate(GM); } } finally { gmLoading = null; } render(); })(); return gmLoading; }
 
 /* ---------------- api hook: XP refresh after any change ---------------- */
 const _api = api;
@@ -96,7 +101,7 @@ function createFlow() {
 function createNext() { const n = $('#cn').value.trim(), p = $('#cp').value, p2 = $('#cp2').value; if (!n) { AU.err = 'Enter your name.'; return render(); } if (p.length < 10) { AU.err = 'Password needs 10+ characters.'; return render(); } if (p !== p2) { AU.err = 'The two passwords do not match.'; return render(); } const nk = s => s.trim().replace(/\s+/g, ' ').toLowerCase(); if ((AU.profiles || []).some(x => nk(x.name) === nk(n))) { AU.err = `Someone on this device already uses the name "${n}". Add a last initial or a nickname so you can tell the profiles apart.`; return render(); } AU.draft.name = n; AU.draft.pw = p; AU.draft.hidden = $('#chid').checked; AU.err = ''; AU.step = 2; render(); }
 async function createGo() { const d = AU.draft; AU.err = ''; $('#app').innerHTML = `<div style="text-align:center;margin-top:80px">${av(d.avatar, 120, 'party')}<p class="mut">Building your Vault…</p></div>`; const r = await _api('/api/signup', 'POST', { name: d.name, password: d.pw, avatar: d.avatar, hidden: d.hidden }); if (!r.ok) { AU.err = r.j.error; AU.step = 1; return render(); } afterLogin(r.j.token); }
 async function signIn() { const pw = ($('#pw') || {}).value || ''; const b = AU.mode === 'email' ? { email: $('#em').value, password: pw } : AU.mode === 'login' ? { name: (AU.loginName = ($('#ln') || {}).value || ''), password: pw } : { id: AU.sel, password: pw }; if (!pw) return; const btn = document.querySelector('#app button[onclick="signIn()"]'); if (btn) btn.textContent = 'Unlocking…'; const r = await _api('/api/login', 'POST', b); if (!r.ok) { AU.err = r.j.error; return render(); } afterLogin(r.j.token); }
-function afterLogin(tok) { T = tok; if (!LOCAL) localStorage.setItem('vt', T); AU = { profiles: null, sel: null, mode: 'pick', step: 1, draft: null, err: '' }; S = null; XD = null; GM = null; tab = 'home'; render(); }
+function afterLogin(tok) { CELEBRATED = ''; T = tok; if (!LOCAL) localStorage.setItem('vt', T); AU = { profiles: null, sel: null, mode: 'pick', step: 1, draft: null, err: '' }; S = null; XD = null; GM = null; tab = 'home'; render(); }
 function doAuth() { signIn(); }
 async function logout() { await _api('/api/logout', 'POST'); T = ''; localStorage.removeItem('vt'); S = null; XD = null; GM = null; PD = null; DP = null; IN = null; tab = 'home'; render(); }
 
@@ -288,11 +293,22 @@ async function fileText(f) {
   if ((/\.pdf$/i.test(f.name) || f.type === 'application/pdf') && window.VaultPDF) return await window.VaultPDF(f);
   return null;
 }
+/* F-87: the screenshot reader never comes from another site. The single file carries it inside (base64 blocks that are not run
+   until a screenshot is read); the website and the server edition serve their own copy from ocr/. */
+const ocrBytes = id => { const el = document.getElementById(id); if (!el) throw new Error('The text reader is missing from this copy.'); const s = atob(el.textContent.trim()); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
 async function ocr(f) {
   try {
-    const base = window.VAULT_OCR ? new URL(window.VAULT_OCR, document.baseURI).href : null; // self-hosted in the browser edition
-    if (!window.Tesseract) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = base ? base + 'tesseract.min.js' : 'https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js'; s.onload = ok; s.onerror = () => no(new Error('Could not load the text reader.')); document.head.appendChild(s); });
-    const r = await window.Tesseract.recognize(f, 'eng', base ? { workerPath: base + 'worker.min.js', corePath: base.replace(/\/$/, ''), langPath: base.replace(/\/$/, '') } : {}); return r.data.text;
+    const inl = !!window.VAULT_OCR_INLINE; const base = inl ? null : new URL(window.VAULT_OCR || 'ocr/', document.baseURI).href;
+    if (!window.Tesseract) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = inl ? URL.createObjectURL(new Blob([ocrBytes('vocr-main')], { type: 'text/javascript' })) : base + 'tesseract.min.js'; s.onload = ok; s.onerror = () => no(new Error('Could not load the text reader.')); document.head.appendChild(s); });
+    let opts;
+    if (inl) { if (!window.__vocrWorker) { /* one worker script: the reading engine (so it is not fetched), the English data answered from memory (the library makes langPath
+           absolute, so the marker is matched anywhere in the address), then the worker */
+        const eng = document.getElementById('vocr-eng'); if (!eng) throw new Error('The text reader is missing from this copy.');
+        const prelude = `self.__VOCR_ENG=${JSON.stringify(eng.textContent.trim())};(function(){var f=self.fetch;self.fetch=function(u,o){if(String(u).indexOf('/vault-ocr-eng/eng.traineddata')>=0){var s=atob(self.__VOCR_ENG),b=new Uint8Array(s.length);for(var i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return Promise.resolve(new Response(b))}return f.apply(self,arguments)}})();`;
+        window.__vocrWorker = URL.createObjectURL(new Blob([ocrBytes('vocr-core'), '\n;', prelude, '\n;', ocrBytes('vocr-worker')], { type: 'text/javascript' })); }
+      opts = { workerPath: window.__vocrWorker, workerBlobURL: false, langPath: 'vault-ocr-eng', cacheMethod: 'none' };
+    } else opts = { workerPath: base + 'worker.min.js', corePath: base.replace(/\/$/, ''), langPath: base.replace(/\/$/, '') };
+    const r = await window.Tesseract.recognize(f, 'eng', opts); return r.data.text;
   } catch (e) { toast('Could not read the image here: ' + esc(e.message) + ' Type the numbers on the Plan tab instead.', 6000); return ''; }
 }
 upload = async function () {

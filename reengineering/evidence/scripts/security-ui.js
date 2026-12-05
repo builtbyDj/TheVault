@@ -22,12 +22,16 @@ let PAGE = null; /* kept for the crash report below */
   fs.mkdirSync(SHOTS, { recursive: true });
   const b = await chromium.launch(); const origin = /^https?:/.test(TARGET) ? new URL(TARGET).origin : 'file://';
   const ctx = await b.newContext({ viewport: { width: 390, height: 860 }, deviceScaleFactor: 2, acceptDownloads: true }); const p = await ctx.newPage(); PAGE = p;
+  /* timeline of the celebration window and the steps around it (kept across reloads; written to the results) */
+  const T0 = Date.now(); const TL = res.timeline = []; const mark = (what, extra) => TL.push({ ms: Date.now() - T0, what, ...(extra || {}) });
+  await p.exposeFunction('__ovlSeen', (what, text) => mark('overlay ' + what, { text }));
+  await p.addInitScript(() => { addEventListener('DOMContentLoaded', () => new MutationObserver(ms => { for (const m of ms) { for (const n of m.addedNodes) if (n.id === 'ovl') window.__ovlSeen('opened', (n.innerText || '').slice(0, 60)); for (const n of m.removedNodes) if (n.id === 'ovl') window.__ovlSeen('closed', ''); } }).observe(document.body, { childList: true })); });
   p.on('pageerror', e => res.errors.push(e.message)); p.on('request', r => { const u = r.url(); if (!u.startsWith(origin) && !/^(data|blob|file):/.test(u)) res.external.push(u); });
   p.on('dialog', d => { res.nativeDialogs.push(d.type() + ': ' + d.message().slice(0, 80)); d.dismiss(); });
   const shot = name => p.screenshot({ path: path.join(SHOTS, `security-${LABEL}-${name}.png`), fullPage: false });
   const wait = ms => p.waitForTimeout(ms);
   const api = (u, m = 'GET', body) => p.evaluate(([u2, m2, b2]) => _api(u2, m2, b2).then(r => ({ status: r.status, j: r.j })), [u, m, body]);
-  const go = async t => { await p.evaluate(t2 => { try { closeOverlay(); } catch (x) {} tab = t2; ME_INFO = null; GM = null; render(); }, t); await wait(1300); await p.evaluate(() => { try { closeOverlay(); } catch (x) {} }); };
+  const go = async t => { mark('go ' + t); await p.evaluate(t2 => { try { closeOverlay(); } catch (x) {} tab = t2; ME_INFO = null; GM = null; render(); }, t); await wait(1300); await p.evaluate(() => { try { closeOverlay(); } catch (x) {} }); mark('go ' + t + ': last close'); };
   const dlg = () => p.evaluate(() => { const d = document.querySelector('#vdlg [role=dialog]'); if (!d) return null; const lab = document.getElementById(d.getAttribute('aria-labelledby') || '');
     return { modal: d.getAttribute('aria-modal'), title: lab ? lab.textContent : d.getAttribute('aria-label'), text: (document.getElementById('vdlg-d') || {}).textContent || '', error: (document.getElementById('vdlg-e') || {}).textContent || '', errorRole: (document.getElementById('vdlg-e') || {}).getAttribute('role'),
       invalid: [...d.querySelectorAll('input')].map(i => i.getAttribute('aria-invalid')), ok: (document.getElementById('vdlg-ok') || {}).textContent, okDanger: (document.getElementById('vdlg-ok') || { classList: { contains: () => false } }).classList.contains('danger'), fields: [...d.querySelectorAll('input')].map(i => i.type) }; });
@@ -38,7 +42,7 @@ let PAGE = null; /* kept for the crash report below */
   const profiles = () => p.evaluate(() => new Promise(ok => { const r = indexedDB.open('vault-local', 1); r.onsuccess = () => { const t = r.result.transaction('profiles', 'readonly').objectStore('profiles').getAll(); t.onsuccess = () => ok(t.result.map(x => x.name).sort()); }; }));
   const summary = async () => { const st = (await api('/api/state')).j; const ac = (await api('/api/accounts')).j; const docs = (await api('/api/documents')).j || [];
     return { tx: (await api('/api/transactions')).j.length, bills: (st.bills || []).map(x => [x.name, x.amount]).sort(), debts: (st.debts || []).map(x => [x.name, x.balance]).sort(), accounts: (ac.accounts || []).map(a => [a.name, a.txCount]).sort(), docs: docs.map(d => d.name).sort() }; };
-  const login = (name, password) => p.evaluate(async ([n, pw]) => { const r = await _api('/api/login', 'POST', { name: n, password: pw }); if (r.ok) { afterLogin(r.j.token); await new Promise(x => setTimeout(x, 1500)); } return r.status; }, [name, password]);
+  const login = (name, password) => (mark('sign in ' + name), p.evaluate(async ([n, pw]) => { const r = await _api('/api/login', 'POST', { name: n, password: pw }); if (r.ok) { afterLogin(r.j.token); await new Promise(x => setTimeout(x, 1500)); } return r.status; }, [name, password]).then(st => (mark('signed in: ' + st), st)));
   const logoutNow = async () => { await p.evaluate(async () => { await logout(); }); await wait(800); };
   const create = async (name, pw) => { await p.evaluate(() => { if (T) return; AU.mode = 'create'; AU.step = 1; AU.err = ''; AU.draft = null; render(); }); await wait(300);
     await p.fill('#cn', name); await p.fill('#cp', pw); await p.fill('#cp2', pw); await p.click('text=Next: make your avatar'); await wait(400); await p.locator('button:has-text("Create my Vault")').click(); await wait(2500);
@@ -55,7 +59,7 @@ let PAGE = null; /* kept for the crash report below */
   check('OPT-1', 'first screen links to "How your data is handled"', await p.locator('text=How your data is handled').count() > 0);
   await p.locator('text=How your data is handled').first().click(); await wait(400); const pv = await dlg();
   check('OPT-1', 'privacy statement opens as a labelled modal dialog', [pv && pv.modal, pv && pv.title], ['true', 'How The Vault handles your data']);
-  for (const [k, re] of [['encryption named', /AES-256/], ['password not stored', /password itself is not stored/], ['unencrypted metadata disclosed', /What is not encrypted/], ['nothing sent', /nothing you type or upload is sent anywhere/], ['readable export not encrypted', /is NOT encrypted/], ['no recovery', /Nobody can recover a forgotten password/], ['clearing site data erases', /Clearing this browser's site data also erases/], ['OCR download disclosed', /cdn\.jsdelivr\.net/]]) check('OPT-1', 'privacy statement: ' + k, re.test(pv ? pv.text : ''));
+  for (const [k, re] of [['encryption named', /AES-256/], ['password not stored', /password itself is not stored/], ['unencrypted metadata disclosed', /What is not encrypted/], ['nothing sent', /nothing you type or upload is sent anywhere/], ['readable export not encrypted', /is NOT encrypted/], ['no recovery', /Nobody can recover a forgotten password/], ['clearing site data erases', /Clearing this browser's site data also erases/], ['screenshot reader comes with the app, nothing downloaded', /reading a screenshot downloads nothing from anywhere else/], ['no outside host named', !/jsdelivr|cdn\./.test(pv ? pv.text : '') ? /./ : /^$/]]) check('OPT-1', 'privacy statement: ' + k, re.test(pv ? pv.text : ''));
   check('PD-09', 'a long dialog fits the phone screen and scrolls to its button', await p.evaluate(() => { const bx = document.querySelector('#vdlg .box'); const r = bx.getBoundingClientRect(); bx.scrollTop = bx.scrollHeight; const k = document.getElementById('vdlg-ok').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && k.bottom <= innerHeight && k.top >= 0; }));
   await shot('01-privacy-statement'); await p.evaluate(() => { document.querySelector('#vdlg .box').scrollTop = 0; }); await p.keyboard.press('Escape'); await wait(200); check('PD-09', 'Escape closes the dialog', await p.locator('#vdlg').count(), 0);
 
@@ -118,14 +122,14 @@ let PAGE = null; /* kept for the crash report below */
   let cur = PW2; res.interruptions = [];
   for (const [i, delay] of [0, 30, 120, 400, 900, 1600, 3000].entries()) {
     const next = `interrupt-pass-${i}-word`; await p.evaluate(([c, n]) => { _api('/api/password', 'POST', { current: c, next: n }); }, [cur, next]); await wait(delay);
-    await p.reload(); await wait(2500); const oldOk = await login('Sec Alpha', cur); if (oldOk === 200) await logoutNow(); const newOk = await login('Sec Alpha', next);
+    mark('reload'); await p.reload(); await wait(2500); const oldOk = await login('Sec Alpha', cur); if (oldOk === 200) await logoutNow(); const newOk = await login('Sec Alpha', next);
     const works = [oldOk === 200, newOk === 200]; if (newOk === 200) cur = next; else if (oldOk === 200) await login('Sec Alpha', cur);
     const s = await summary(); res.interruptions.push({ delayMs: delay, oldWorks: works[0], newWorks: works[1], intact: JSON.stringify(s) === JSON.stringify(A0) });
     check('PD-03', `closed ${delay} ms into a change: exactly one password works and every record is intact`, [works.filter(Boolean).length, JSON.stringify(s) === JSON.stringify(A0)], [1, true]); }
   res.alphaPassword = cur.replace(/./g, '*').length + ' characters';
 
   /* PD-01 a backup after the change, then both backups restore into a fresh profile */
-  await go('priv'); await p.click('button:has-text("Download encrypted backup")'); await wait(300); await fill(BK2, BK2); const [dl2] = await Promise.all([p.waitForEvent('download'), okBtn(400)]); const bk2 = await dl2.path(); const bk2copy = bk1copy.replace('before', 'after'); fs.copyFileSync(bk2, bk2copy); await wait(3000);
+  await go('priv'); mark('click backup 2'); await p.click('button:has-text("Download encrypted backup")'); await wait(300); await fill(BK2, BK2); const [dl2] = await Promise.all([p.waitForEvent('download'), okBtn(400)]); const bk2 = await dl2.path(); const bk2copy = bk1copy.replace('before', 'after'); fs.copyFileSync(bk2, bk2copy); await wait(3000);
   await logoutNow(); await create('Sec Beta', PW1);
   for (const [file, pw, tag] of [[bk1copy, BK1, 'before'], [bk2copy, BK2, 'after']]) {
     await go('priv'); await p.setInputFiles('#rf', file); await wait(800); await fill('wrong-backup-word'); await okBtn(3000); const rd = await dlg();
