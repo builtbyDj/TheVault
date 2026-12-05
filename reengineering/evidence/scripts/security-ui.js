@@ -17,10 +17,11 @@ const res = { build: LABEL, errors: [], external: [], nativeDialogs: [], checks:
 const check = (id, what, got, want = true) => res.checks.push({ id, what, got, want, ok: JSON.stringify(got) === JSON.stringify(want) });
 const PW1 = 'first-pass-word-1', PW2 = 'second-pass-word-2', BK1 = 'backup-word-one-1', BK2 = 'backup-word-two-2';
 const STATEMENT = 'BRIGHTWATER FEDERAL BANK\nEveryday Checking ...4821\nStatement Period 11/01/2026 through 11/30/2026\nBeginning Balance $1,000.00\n11/03 GREENLEAF MARKET -52.30\n11/05 PAYROLL DEPOSIT ACME 1,200.00\n11/09 CITY WATER UTILITY -41.10\nEnding Balance $2,106.60';
+let PAGE = null; /* kept for the crash report below */
 (async () => {
   fs.mkdirSync(SHOTS, { recursive: true });
   const b = await chromium.launch(); const origin = /^https?:/.test(TARGET) ? new URL(TARGET).origin : 'file://';
-  const ctx = await b.newContext({ viewport: { width: 390, height: 860 }, deviceScaleFactor: 2, acceptDownloads: true }); const p = await ctx.newPage();
+  const ctx = await b.newContext({ viewport: { width: 390, height: 860 }, deviceScaleFactor: 2, acceptDownloads: true }); const p = await ctx.newPage(); PAGE = p;
   p.on('pageerror', e => res.errors.push(e.message)); p.on('request', r => { const u = r.url(); if (!u.startsWith(origin) && !/^(data|blob|file):/.test(u)) res.external.push(u); });
   p.on('dialog', d => { res.nativeDialogs.push(d.type() + ': ' + d.message().slice(0, 80)); d.dismiss(); });
   const shot = name => p.screenshot({ path: path.join(SHOTS, `security-${LABEL}-${name}.png`), fullPage: false });
@@ -187,4 +188,8 @@ const STATEMENT = 'BRIGHTWATER FEDERAL BANK\nEveryday Checking ...4821\nStatemen
   check('PD-09', 'no browser pop-up was used anywhere in this run', res.nativeDialogs, []); check('privacy', 'no request left the page\'s origin', res.external, []); check('health', 'no page errors', res.errors, []);
   res.summary = `${res.checks.filter(c => c.ok).length} of ${res.checks.length} checks passed; ${res.errors.length} page errors; ${res.external.length} outside requests; ${res.nativeDialogs.length} browser pop-ups`;
   fs.mkdirSync(path.dirname(OUT), { recursive: true }); fs.writeFileSync(OUT, JSON.stringify(res, null, 2)); console.log(res.summary); for (const c of res.checks.filter(c => !c.ok)) console.log('FAIL', c.id, c.what, JSON.stringify(c.got), JSON.stringify(c.want)); await b.close();
-})().catch(e => { res.crash = String(e.message || e).split('\n')[0]; try { fs.mkdirSync(path.dirname(OUT), { recursive: true }); fs.writeFileSync(OUT, JSON.stringify(res, null, 2)); } catch (x) {} console.error(res.crash); for (const c of res.checks.filter(c => !c.ok)) console.log('FAIL', c.id, c.what, JSON.stringify(c.got), JSON.stringify(c.want)); process.exit(1); });
+})().catch(async e => { res.crash = String(e.message || e).split('\n')[0];
+  /* what the screen showed when it stopped: the tab, whether signed in, any open dialog or overlay, and a screenshot */
+  if (PAGE) { try { res.crashState = await PAGE.evaluate(() => ({ tab: typeof tab !== 'undefined' ? tab : null, signedIn: !!(typeof T !== 'undefined' && T), dialog: !!document.querySelector('#vdlg'), overlay: !!document.querySelector('#ovl'), text: document.body.innerText.slice(0, 300) })); } catch (x) { res.crashState = 'unavailable: ' + x.message; }
+    try { await PAGE.screenshot({ path: path.join(SHOTS, `security-${LABEL}-crash.png`) }); } catch (x) {} }
+  try { fs.mkdirSync(path.dirname(OUT), { recursive: true }); fs.writeFileSync(OUT, JSON.stringify(res, null, 2)); } catch (x) {} console.error(res.crash); for (const c of res.checks.filter(c => !c.ok)) console.log('FAIL', c.id, c.what, JSON.stringify(c.got), JSON.stringify(c.want)); process.exit(1); });

@@ -1,0 +1,225 @@
+{
+ "statement": "sc-b-checking-2026-09.pdf",
+ "today": "2026-12-04",
+ "cases": [
+  {
+   "bill": {
+    "name": "City Power and Water",
+    "amount": 92.18,
+    "due_day": 23
+   },
+   "note": "control: the bill named as the statement names it",
+   "flexibleMonthly": 1933.73,
+   "flexibleDrop": 92.18,
+   "rightDrop": 92.18,
+   "claimedByName": [
+    "2026-09-23 CITY POWER AND WATER 92.18"
+   ],
+   "claimedWrongly": [],
+   "moneyBackNowUnmatched": [],
+   "wrong": false
+  },
+  {
+   "bill": {
+    "name": "Netwave Internet",
+    "amount": 64.99,
+    "due_day": 12
+   },
+   "note": "control: F-81 case",
+   "flexibleMonthly": 1960.92,
+   "flexibleDrop": 64.99,
+   "rightDrop": 64.99,
+   "claimedByName": [
+    "2026-09-09 NETWAVE INTERNET AUTOPAY 64.99"
+   ],
+   "claimedWrongly": [],
+   "moneyBackNowUnmatched": [],
+   "wrong": false
+  },
+  {
+   "bill": {
+    "name": "Market Street Parking",
+    "amount": 45,
+    "due_day": 1
+   },
+   "note": "a common word (\"market\") shared with the grocery store",
+   "flexibleMonthly": 1705.56,
+   "flexibleDrop": 320.35,
+   "rightDrop": 0,
+   "claimedByName": [
+    "2026-09-27 GREENLEAF MARKET #114 68.75",
+    "2026-09-19 GREENLEAF MARKET #114 91.08",
+    "2026-09-13 GREENLEAF MARKET #114 76.40",
+    "2026-09-05 GREENLEAF MARKET #114 84.12"
+   ],
+   "claimedWrongly": [
+    "2026-09-27 GREENLEAF MARKET #114 68.75",
+    "2026-09-19 GREENLEAF MARKET #114 91.08",
+    "2026-09-13 GREENLEAF MARKET #114 76.40",
+    "2026-09-05 GREENLEAF MARKET #114 84.12"
+   ],
+   "moneyBackNowUnmatched": [],
+   "wrong": true
+  },
+  {
+   "bill": {
+    "name": "Harbor Electric",
+    "amount": 110,
+    "due_day": 15
+   },
+   "note": "a common word (\"harbor\") shared with an unrelated shop",
+   "flexibleMonthly": 2025.91,
+   "flexibleDrop": 0,
+   "rightDrop": 0,
+   "claimedByName": [
+    "2026-09-12 HARBOR GOODS #12 64.00"
+   ],
+   "claimedWrongly": [
+    "2026-09-12 HARBOR GOODS #12 64.00"
+   ],
+   "moneyBackNowUnmatched": [
+    "2026-09-19 HARBOR GOODS REFUND 64.00"
+   ],
+   "wrong": true
+  },
+  {
+   "bill": {
+    "name": "Depot Self Storage",
+    "amount": 60,
+    "due_day": 10
+   },
+   "note": "a common word (\"depot\") shared with two shops",
+   "flexibleMonthly": 1988.42,
+   "flexibleDrop": 37.49,
+   "rightDrop": 0,
+   "claimedByName": [
+    "2026-09-29 HOMEWARE DEPOT 37.49",
+    "2026-09-10 OFFICE DEPOT SUPPLIES 0193 86.50"
+   ],
+   "claimedWrongly": [
+    "2026-09-29 HOMEWARE DEPOT 37.49",
+    "2026-09-10 OFFICE DEPOT SUPPLIES 0193 86.50"
+   ],
+   "moneyBackNowUnmatched": [
+    "2026-09-22 ALDER RIDGE EXPENSE REIMBURSEMENT 86.50"
+   ],
+   "wrong": true
+  },
+  {
+   "bill": {
+    "name": "Home Insurance",
+    "amount": 80,
+    "due_day": 14
+   },
+   "note": "a part of a word: \"home\" inside \"HOMEWARE\"; \"insurance\" inside the car insurance",
+   "flexibleMonthly": 1857.17,
+   "flexibleDrop": 168.74,
+   "rightDrop": 0,
+   "claimedByName": [
+    "2026-09-29 HOMEWARE DEPOT 37.49",
+    "2026-09-14 GUARDPOINT AUTO INSURANCE 131.25"
+   ],
+   "claimedWrongly": [
+    "2026-09-29 HOMEWARE DEPOT 37.49",
+    "2026-09-14 GUARDPOINT AUTO INSURANCE 131.25"
+   ],
+   "moneyBackNowUnmatched": [],
+   "wrong": true
+  },
+  {
+   "bill": {
+    "name": "Pronto Gym",
+    "amount": 41,
+    "due_day": 7
+   },
+   "note": "the merchant word of a fuel station",
+   "flexibleMonthly": 1939.86,
+   "flexibleDrop": 86.05,
+   "rightDrop": 0,
+   "claimedByName": [
+    "2026-09-21 PRONTO FUEL 2290 44.85",
+    "2026-09-14 PRONTO FUEL 2290 40.00",
+    "2026-09-07 PRONTO FUEL 2290 41.20"
+   ],
+   "claimedWrongly": [
+    "2026-09-21 PRONTO FUEL 2290 44.85",
+    "2026-09-14 PRONTO FUEL 2290 40.00",
+    "2026-09-07 PRONTO FUEL 2290 41.20"
+   ],
+   "moneyBackNowUnmatched": [
+    "2026-09-15 REVERSAL PRONTO FUEL 2290 40.00"
+   ],
+   "wrong": true
+  },
+  {
+   "bill": {
+    "name": "Water Softener Rental",
+    "amount": 41.5,
+    "due_day": 7
+   },
+   "note": "a utility word (\"water\") inside another utility payee",
+   "flexibleMonthly": 1933.73,
+   "flexibleDrop": 92.18,
+   "rightDrop": 0,
+   "claimedByName": [
+    "2026-09-23 CITY POWER AND WATER 92.18"
+   ],
+   "claimedWrongly": [
+    "2026-09-23 CITY POWER AND WATER 92.18"
+   ],
+   "moneyBackNowUnmatched": [],
+   "wrong": true
+  },
+  {
+   "bill": {
+    "name": "Kestrel Lawn Care",
+    "amount": 86,
+    "due_day": 10
+   },
+   "note": "no shared word; a purchase of about the amount on the due day (F-70/F-81 amount rule)",
+   "flexibleMonthly": 2025.91,
+   "flexibleDrop": 0,
+   "rightDrop": 0,
+   "claimedByName": [],
+   "claimedWrongly": [],
+   "moneyBackNowUnmatched": [
+    "2026-09-22 ALDER RIDGE EXPENSE REIMBURSEMENT 86.50"
+   ],
+   "wrong": true
+  },
+  {
+   "bill": {
+    "name": "Kestrel Lawn Care",
+    "amount": 41.5,
+    "due_day": 7
+   },
+   "note": "no shared word; a fuel purchase of about the amount on the due day (fuel is protected as discretionary)",
+   "flexibleMonthly": 2025.91,
+   "flexibleDrop": 0,
+   "rightDrop": 0,
+   "claimedByName": [],
+   "claimedWrongly": [],
+   "moneyBackNowUnmatched": [],
+   "wrong": false
+  }
+ ],
+ "baseline": {
+  "flexibleMonthly": 2025.91,
+  "withdrawals": 21,
+  "months": [
+   "2026-09"
+  ]
+ },
+ "summary": [
+  "right  City Power and Water: flexible spending fell by 92.18 (should fall by 92.18)",
+  "right  Netwave Internet: flexible spending fell by 64.99 (should fall by 64.99)",
+  "WRONG  Market Street Parking: flexible spending fell by 320.35 (should fall by 0.00); claims 2026-09-27 GREENLEAF MARKET #114 68.75 | 2026-09-19 GREENLEAF MARKET #114 91.08 | 2026-09-13 GREENLEAF MARKET #114 76.40 | 2026-09-05 GREENLEAF MARKET #114 84.12",
+  "WRONG  Harbor Electric: flexible spending fell by 0.00 (should fall by 0.00); claims 2026-09-12 HARBOR GOODS #12 64.00; refund now unmatched: 2026-09-19 HARBOR GOODS REFUND 64.00",
+  "WRONG  Depot Self Storage: flexible spending fell by 37.49 (should fall by 0.00); claims 2026-09-29 HOMEWARE DEPOT 37.49 | 2026-09-10 OFFICE DEPOT SUPPLIES 0193 86.50; refund now unmatched: 2026-09-22 ALDER RIDGE EXPENSE REIMBURSEMENT 86.50",
+  "WRONG  Home Insurance: flexible spending fell by 168.74 (should fall by 0.00); claims 2026-09-29 HOMEWARE DEPOT 37.49 | 2026-09-14 GUARDPOINT AUTO INSURANCE 131.25",
+  "WRONG  Pronto Gym: flexible spending fell by 86.05 (should fall by 0.00); claims 2026-09-21 PRONTO FUEL 2290 44.85 | 2026-09-14 PRONTO FUEL 2290 40.00 | 2026-09-07 PRONTO FUEL 2290 41.20; refund now unmatched: 2026-09-15 REVERSAL PRONTO FUEL 2290 40.00",
+  "WRONG  Water Softener Rental: flexible spending fell by 92.18 (should fall by 0.00); claims 2026-09-23 CITY POWER AND WATER 92.18",
+  "WRONG  Kestrel Lawn Care: flexible spending fell by 0.00 (should fall by 0.00); refund now unmatched: 2026-09-22 ALDER RIDGE EXPENSE REIMBURSEMENT 86.50",
+  "right  Kestrel Lawn Care: flexible spending fell by 0.00 (should fall by 0.00)"
+ ]
+}

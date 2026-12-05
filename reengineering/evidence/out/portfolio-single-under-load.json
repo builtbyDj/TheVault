@@ -1,0 +1,1049 @@
+{
+  "build": "single-file",
+  "errors": [],
+  "external": [],
+  "steps": {
+    "report": {
+      "lines": [
+        [
+          "auto-loan-2026-11.pdf",
+          "values to review",
+          "loan statement from Summit Auto Finance ending 3307"
+        ],
+        [
+          "checking-2026-09.pdf",
+          "filed",
+          "bank statement from BRIGHTWATER FEDERAL BANK ending 5521"
+        ],
+        [
+          "checking-2026-10.pdf",
+          "filed",
+          "bank statement from BRIGHTWATER FEDERAL BANK ending 5521"
+        ],
+        [
+          "checking-2026-11.pdf",
+          "filed",
+          "bank statement from BRIGHTWATER FEDERAL BANK ending 5521"
+        ],
+        [
+          "copperline-2026-09.pdf",
+          "needs your confirmation",
+          "card statement from Copperline Bank ending 0937"
+        ],
+        [
+          "copperline-2026-10.pdf",
+          "needs your confirmation",
+          "card statement from Copperline Bank ending 0937"
+        ],
+        [
+          "copperline-2026-11.pdf",
+          "needs your confirmation",
+          "card statement from Copperline Bank ending 0937"
+        ],
+        [
+          "juniper-2026-09.pdf",
+          "needs your confirmation",
+          "card statement from Juniper Card Services ending 6114"
+        ],
+        [
+          "juniper-2026-10.pdf",
+          "needs your confirmation",
+          "card statement from Juniper Card Services ending 6114"
+        ],
+        [
+          "juniper-2026-11.pdf",
+          "needs your confirmation",
+          "card statement from Juniper Card Services ending 6114"
+        ],
+        [
+          "paystub-2026-09-25.pdf",
+          "values to review",
+          "paystub from Employee Pay"
+        ],
+        [
+          "paystub-2026-10-09.pdf",
+          "values to review",
+          "paystub from Employee Pay"
+        ],
+        [
+          "paystub-2026-11-20.pdf",
+          "values to review",
+          "paystub from Employee Pay"
+        ],
+        [
+          "savings-2026-09.pdf",
+          "needs your confirmation",
+          "bank statement from BRIGHTWATER FEDERAL BANK ending 5539"
+        ],
+        [
+          "savings-2026-10.pdf",
+          "needs your confirmation",
+          "bank statement from BRIGHTWATER FEDERAL BANK ending 5539"
+        ],
+        [
+          "savings-2026-11.pdf",
+          "needs your confirmation",
+          "bank statement from BRIGHTWATER FEDERAL BANK ending 5539"
+        ],
+        [
+          "wallet-2026-09.pdf",
+          "needs your confirmation",
+          "wallet statement from Tandem Wallet"
+        ],
+        [
+          "wallet-2026-10.pdf",
+          "needs your confirmation",
+          "wallet statement from Tandem Wallet"
+        ],
+        [
+          "wallet-2026-11.pdf",
+          "needs your confirmation",
+          "wallet statement from Tandem Wallet"
+        ]
+      ],
+      "groups": [
+        [
+          "Juniper Card Services card ending 6114",
+          "credit card",
+          "Juniper Card Services",
+          "6114",
+          3,
+          null
+        ],
+        [
+          "Copperline Bank card ending 0937",
+          "credit card",
+          "Copperline Bank",
+          "0937",
+          3,
+          null
+        ],
+        [
+          "BRIGHTWATER FEDERAL savings ending 5539",
+          "savings",
+          "BRIGHTWATER FEDERAL BANK",
+          "5539",
+          3,
+          null
+        ],
+        [
+          "Tandem Wallet wallet",
+          "wallet",
+          "Tandem Wallet",
+          null,
+          3,
+          null
+        ]
+      ]
+    },
+    "review": [
+      {
+        "type": "loan_statement",
+        "file": "auto-loan-2026-11.pdf",
+        "name": "Summit Auto Finance",
+        "fields": {
+          "balance": 11482.16,
+          "apr": 6.9,
+          "payment": 318.44,
+          "due_date": "2026-12-18",
+          "remaining_months": 38
+        }
+      },
+      {
+        "type": "paystub",
+        "file": "paystub-2026-09-25.pdf",
+        "name": null,
+        "fields": {
+          "gross_pay": 2150,
+          "net_pay": 1684.32,
+          "pay_date": "2026-09-25"
+        }
+      },
+      {
+        "type": "paystub",
+        "file": "paystub-2026-10-09.pdf",
+        "name": null,
+        "fields": {
+          "gross_pay": 2228.4,
+          "net_pay": 1742.16,
+          "pay_date": "2026-10-09"
+        }
+      },
+      {
+        "type": "paystub",
+        "file": "paystub-2026-11-20.pdf",
+        "name": null,
+        "fields": {
+          "gross_pay": 2150,
+          "net_pay": 1684.32,
+          "pay_date": "2026-11-20"
+        }
+      }
+    ],
+    "proposals": [
+      [
+        "OAKHAVEN PROPERTY MGMT RENT",
+        "bill",
+        1240,
+        1
+      ],
+      [
+        "GUARDPOINT AUTO INSURANCE",
+        "bill",
+        131.25,
+        14
+      ],
+      [
+        "CITY POWER AND WATER",
+        "bill",
+        95.08,
+        23
+      ],
+      [
+        "NETWAVE INTERNET AUTOPAY",
+        "bill",
+        64.99,
+        9
+      ],
+      [
+        "Lumacell Wireless",
+        "bill",
+        55,
+        12
+      ]
+    ],
+    "accounts": [
+      [
+        1,
+        "BRIGHTWATER FEDERAL BANK checking",
+        "checking",
+        "BRIGHTWATER FEDERAL BANK",
+        "5521",
+        3600.46,
+        60
+      ],
+      [
+        2,
+        "Juniper Card Services card ending 6114",
+        "credit card",
+        "Juniper Card Services",
+        "6114",
+        -1954.46,
+        12
+      ],
+      [
+        3,
+        "Copperline Bank card ending 0937",
+        "credit card",
+        "Copperline Bank",
+        "0937",
+        -671.34,
+        9
+      ],
+      [
+        4,
+        "BRIGHTWATER FEDERAL savings ending 5539",
+        "savings",
+        "BRIGHTWATER FEDERAL BANK",
+        "5539",
+        1081.14,
+        10
+      ],
+      [
+        5,
+        "Tandem Wallet wallet",
+        "wallet",
+        "Tandem Wallet",
+        null,
+        209.15,
+        13
+      ]
+    ],
+    "coach": {
+      "When will I be debt-free?": "On your current plan (avalanche, $410.44 a month toward all debts - the minimums only) you are debt-free Jun 2030, with about $2,727.95 of interest in total. In order: Copperline Bank card ending 0937 Mar 2029; Summit Auto Finance May 2030; Juniper Card Services card ending 6114 Jun 2030. Estimated for Juniper Card Services card ending 6114, Copperline Bank card ending 0937, Summit Auto Finance (interest method not on file).",
+      "What is my credit utilization?": "You are using 67.33% of your limits. Lower is generally better; $1,455.80 of paydown reaches 30%. Paying before the statement closing date can lower the reported balance. No exact score change can be promised.",
+      "Should I save or pay down my card?": "With at least $1,000 saved, pay down Copperline Bank card ending 0937 (29.24% APR) before growing savings past 3 months - each dollar paid off stops a 29.24% charge, which savings rates do not come close to.",
+      "How much is safe to spend?": "Safe to spend: $3,081.07 through 2027-01-04, after every bill, minimum and your $0.00 cushion.",
+      "Can I afford a $300 purchase?": "$300.00 fits. $2,781.07 would still be safe to spend through 2027-01-19. Open Before I Buy to see the ripple on your bills, payday and goals."
+    },
+    "heldout2Report": {
+      "lines": [
+        [
+          "harborlight-checking.pdf",
+          "needs your confirmation",
+          "bank statement from Harborlight Savings & Loan ending 4471"
+        ],
+        [
+          "pinecrest-checking.pdf",
+          "needs your confirmation",
+          "bank statement from PINECREST STATE BANK ending 3359"
+        ],
+        [
+          "meridian-card.pdf",
+          "needs your confirmation",
+          "card statement from Meridian Trust Card ending 2290"
+        ],
+        [
+          "clearwater-savings.pdf",
+          "needs your confirmation",
+          "bank statement from Clearwater Online Bank ending 8826"
+        ],
+        [
+          "nimbus-wallet.pdf",
+          "needs your confirmation",
+          "wallet statement from Nimbus Cash"
+        ],
+        [
+          "larkspur-card.pdf",
+          "needs your confirmation",
+          "card statement from Larkspur Bank ending 5803"
+        ],
+        [
+          "kestrel-paystub.pdf",
+          "values to review",
+          "paystub"
+        ],
+        [
+          "bayside-auto-loan.pdf",
+          "values to review",
+          "loan statement from Bayside Motor Credit ending 6620"
+        ],
+        [
+          "steadfast-brokerage.pdf",
+          "needs your confirmation",
+          "unknown"
+        ]
+      ],
+      "groups": [
+        [
+          "Meridian Trust Card card ending 2290",
+          "credit card",
+          "Meridian Trust Card",
+          "2290",
+          1,
+          null
+        ],
+        [
+          "Larkspur Bank card ending 5803",
+          "credit card",
+          "Larkspur Bank",
+          "5803",
+          1,
+          null
+        ],
+        [
+          "PINECREST STATE checking ending 3359",
+          "checking",
+          "PINECREST STATE BANK",
+          "3359",
+          1,
+          null
+        ],
+        [
+          "Harborlight Savings checking ending 4471",
+          "checking",
+          "Harborlight Savings & Loan",
+          "4471",
+          1,
+          null
+        ],
+        [
+          "Clearwater Online savings ending 8826",
+          "savings",
+          "Clearwater Online Bank",
+          "8826",
+          1,
+          null
+        ],
+        [
+          "Nimbus Cash wallet",
+          "wallet",
+          "Nimbus Cash",
+          null,
+          1,
+          null
+        ],
+        [
+          "Account 1",
+          null,
+          null,
+          null,
+          1,
+          null
+        ]
+      ]
+    },
+    "heldout2Accounts": [
+      [
+        "Meridian Trust Card card ending 2290",
+        "credit card",
+        "Meridian Trust Card",
+        "2290",
+        -1636.96,
+        15
+      ],
+      [
+        "Larkspur Bank card ending 5803",
+        "credit card",
+        "Larkspur Bank",
+        "5803",
+        -836,
+        12
+      ],
+      [
+        "PINECREST STATE checking ending 3359",
+        "checking",
+        "PINECREST STATE BANK",
+        "3359",
+        2214.19,
+        28
+      ],
+      [
+        "Harborlight Savings checking ending 4471",
+        "checking",
+        "Harborlight Savings & Loan",
+        "4471",
+        3359.96,
+        42
+      ],
+      [
+        "Clearwater Online savings ending 8826",
+        "savings",
+        "Clearwater Online Bank",
+        "8826",
+        3165.51,
+        5
+      ],
+      [
+        "Nimbus Cash wallet",
+        "wallet",
+        "Nimbus Cash",
+        null,
+        3.4,
+        13
+      ]
+    ]
+  },
+  "checks": [
+    {
+      "what": "household: \"File these\" finished, filed and reported no error",
+      "got": [
+        true,
+        0
+      ],
+      "want": [
+        true,
+        0
+      ],
+      "ok": true
+    },
+    {
+      "what": "accounts",
+      "got": 5,
+      "want": 5,
+      "ok": true
+    },
+    {
+      "what": "BRIGHTWATER FEDERAL BANK 5521 type",
+      "got": "checking",
+      "want": "checking",
+      "ok": true
+    },
+    {
+      "what": "BRIGHTWATER FEDERAL BANK 5521 balance",
+      "got": 3600.46,
+      "want": 3600.46,
+      "ok": true
+    },
+    {
+      "what": "BRIGHTWATER FEDERAL BANK 5521 rows",
+      "got": 60,
+      "want": 60,
+      "ok": true
+    },
+    {
+      "what": "BRIGHTWATER FEDERAL BANK 5539 type",
+      "got": "savings",
+      "want": "savings",
+      "ok": true
+    },
+    {
+      "what": "BRIGHTWATER FEDERAL BANK 5539 balance",
+      "got": 1081.14,
+      "want": 1081.14,
+      "ok": true
+    },
+    {
+      "what": "BRIGHTWATER FEDERAL BANK 5539 rows",
+      "got": 10,
+      "want": 10,
+      "ok": true
+    },
+    {
+      "what": "Tandem Wallet  type",
+      "got": "wallet",
+      "want": "wallet",
+      "ok": true
+    },
+    {
+      "what": "Tandem Wallet  balance",
+      "got": 209.15,
+      "want": 209.15,
+      "ok": true
+    },
+    {
+      "what": "Tandem Wallet  rows",
+      "got": 13,
+      "want": 13,
+      "ok": true
+    },
+    {
+      "what": "Juniper Card Services 6114 type",
+      "got": "credit card",
+      "want": "credit card",
+      "ok": true
+    },
+    {
+      "what": "Juniper Card Services 6114 balance",
+      "got": -1954.46,
+      "want": -1954.46,
+      "ok": true
+    },
+    {
+      "what": "Juniper Card Services 6114 rows",
+      "got": 12,
+      "want": 12,
+      "ok": true
+    },
+    {
+      "what": "Copperline Bank 0937 type",
+      "got": "credit card",
+      "want": "credit card",
+      "ok": true
+    },
+    {
+      "what": "Copperline Bank 0937 balance",
+      "got": -671.34,
+      "want": -671.34,
+      "ok": true
+    },
+    {
+      "what": "Copperline Bank 0937 rows",
+      "got": 9,
+      "want": 9,
+      "ok": true
+    },
+    {
+      "what": "starting account is the checking account",
+      "got": "checking",
+      "want": "checking",
+      "ok": true
+    },
+    {
+      "what": "debt Juniper Card Services",
+      "got": [
+        1954.46,
+        22.99,
+        57,
+        3000
+      ],
+      "want": [
+        1954.46,
+        22.99,
+        57,
+        3000
+      ],
+      "ok": true
+    },
+    {
+      "what": "debt Copperline Bank",
+      "got": [
+        671.34,
+        29.24,
+        35,
+        900
+      ],
+      "want": [
+        671.34,
+        29.24,
+        35,
+        900
+      ],
+      "ok": true
+    },
+    {
+      "what": "debt Summit Auto Finance",
+      "got": [
+        11482.16,
+        6.9,
+        318.44,
+        null
+      ],
+      "want": [
+        11482.16,
+        6.9,
+        318.44,
+        null
+      ],
+      "ok": true
+    },
+    {
+      "what": "debts",
+      "got": 3,
+      "want": 3,
+      "ok": true
+    },
+    {
+      "what": "bill OAKHAVEN PROPERTY MGMT RENT",
+      "got": 1240,
+      "want": 1240,
+      "ok": true
+    },
+    {
+      "what": "bill NETWAVE INTERNET AUTOPAY",
+      "got": 64.99,
+      "want": 64.99,
+      "ok": true
+    },
+    {
+      "what": "bill GUARDPOINT AUTO INSURANCE",
+      "got": 131.25,
+      "want": 131.25,
+      "ok": true
+    },
+    {
+      "what": "bill CITY POWER AND WATER",
+      "got": 95.08,
+      "want": 95.08,
+      "ok": true
+    },
+    {
+      "what": "bill LUMACELL WIRELESS",
+      "got": 55,
+      "want": 55,
+      "ok": true
+    },
+    {
+      "what": "bills",
+      "got": 5,
+      "want": 5,
+      "ok": true
+    },
+    {
+      "what": "income a month",
+      "got": 3670.25,
+      "want": 3670.25,
+      "ok": true
+    },
+    {
+      "what": "pay frequency",
+      "got": "biweekly",
+      "want": "biweekly",
+      "ok": true
+    },
+    {
+      "what": "next payday",
+      "got": "2026-12-18",
+      "want": "2026-12-18",
+      "ok": true
+    },
+    {
+      "what": "bills a month",
+      "got": 1586.32,
+      "want": 1586.32,
+      "ok": true
+    },
+    {
+      "what": "debt minimums a month",
+      "got": 410.44,
+      "want": 410.44,
+      "ok": true
+    },
+    {
+      "what": "flexible spending a month",
+      "got": 510.52,
+      "want": 510.52,
+      "ok": true
+    },
+    {
+      "what": "margin",
+      "got": [
+        1162.97,
+        1137.23,
+        1186.95
+      ],
+      "want": [
+        1162.97,
+        1137.23,
+        1186.95
+      ],
+      "ok": true
+    },
+    {
+      "what": "essential Groceries",
+      "got": 344.93,
+      "want": 344.93,
+      "ok": true
+    },
+    {
+      "what": "essential Gas",
+      "got": 87.8,
+      "want": 87.8,
+      "ok": true
+    },
+    {
+      "what": "essential Medical",
+      "got": 13.65,
+      "want": 13.65,
+      "ok": true
+    },
+    {
+      "what": "card purchases a month",
+      "got": 97.76,
+      "want": 97.76,
+      "ok": true
+    },
+    {
+      "what": "money-flow remaining",
+      "got": 1162.97,
+      "want": 1162.97,
+      "ok": true
+    },
+    {
+      "what": "MRI income",
+      "got": 98,
+      "want": 98,
+      "ok": true
+    },
+    {
+      "what": "MRI spending",
+      "got": 98,
+      "want": 98,
+      "ok": true
+    },
+    {
+      "what": "MRI savings",
+      "got": 100,
+      "want": 100,
+      "ok": true
+    },
+    {
+      "what": "MRI debt",
+      "got": 33,
+      "want": 33,
+      "ok": true
+    },
+    {
+      "what": "MRI emergency",
+      "got": 17,
+      "want": 17,
+      "ok": true
+    },
+    {
+      "what": "MRI cash flow",
+      "got": 100,
+      "want": 100,
+      "ok": true
+    },
+    {
+      "what": "DNA patterns (none in this household)",
+      "got": [],
+      "want": [],
+      "ok": true
+    },
+    {
+      "what": "debt-free months, minimums only",
+      "got": 42,
+      "want": 42,
+      "ok": true
+    },
+    {
+      "what": "total interest, minimums only",
+      "got": 2727.95,
+      "want": 2727.95,
+      "ok": true
+    },
+    {
+      "what": "+$100 a month: months and interest",
+      "got": [
+        31,
+        1678.46
+      ],
+      "want": [
+        31,
+        1678.46
+      ],
+      "ok": true
+    },
+    {
+      "what": "Payday: next paycheck",
+      "got": "2026-12-18",
+      "want": "2026-12-18",
+      "ok": true
+    },
+    {
+      "what": "Payday: paycheck (latest paystub)",
+      "got": 1684.32,
+      "want": 1684.32,
+      "ok": true
+    },
+    {
+      "what": "Payday: every dollar assigned",
+      "got": 1684.32,
+      "want": 1684.32,
+      "ok": true
+    },
+    {
+      "what": "Payday: three minimums before the next paycheck",
+      "got": 410.44,
+      "want": 410.44,
+      "ok": true
+    },
+    {
+      "what": "Payday: Groceries per paycheck",
+      "got": 159.2,
+      "want": 159.2,
+      "ok": true
+    },
+    {
+      "what": "Payday: Gas per paycheck",
+      "got": 40.52,
+      "want": 40.52,
+      "ok": true
+    },
+    {
+      "what": "Payday: Medical per paycheck",
+      "got": 6.3,
+      "want": 6.3,
+      "ok": true
+    },
+    {
+      "what": "Payday: extra goes to the highest rate",
+      "got": true,
+      "want": true,
+      "ok": true
+    },
+    {
+      "what": "safe to spend (30 days)",
+      "got": 3081.07,
+      "want": 3081.07,
+      "ok": true
+    },
+    {
+      "what": "Coach: debt-free date and interest",
+      "got": true,
+      "want": true,
+      "ok": true
+    },
+    {
+      "what": "Coach: utilization",
+      "got": true,
+      "want": true,
+      "ok": true
+    },
+    {
+      "what": "Coach: save or pay (savings statement counted)",
+      "got": true,
+      "want": true,
+      "ok": true
+    },
+    {
+      "what": "Coach: safe to spend",
+      "got": true,
+      "want": true,
+      "ok": true
+    },
+    {
+      "what": "Coach: $300 purchase",
+      "got": true,
+      "want": true,
+      "ok": true
+    },
+    {
+      "what": "held-out set 2: \"File these\" finished, filed and reported no error",
+      "got": [
+        true,
+        0
+      ],
+      "want": [
+        true,
+        0
+      ],
+      "ok": true
+    },
+    {
+      "what": "held-out set 2: existing accounts unchanged",
+      "got": [
+        [
+          1,
+          "checking",
+          3600.46
+        ],
+        [
+          2,
+          "credit card",
+          -1954.46
+        ],
+        [
+          3,
+          "credit card",
+          -671.34
+        ],
+        [
+          4,
+          "savings",
+          1081.14
+        ],
+        [
+          5,
+          "wallet",
+          209.15
+        ]
+      ],
+      "want": [
+        [
+          1,
+          "checking",
+          3600.46
+        ],
+        [
+          2,
+          "credit card",
+          -1954.46
+        ],
+        [
+          3,
+          "credit card",
+          -671.34
+        ],
+        [
+          4,
+          "savings",
+          1081.14
+        ],
+        [
+          5,
+          "wallet",
+          209.15
+        ]
+      ],
+      "ok": true
+    },
+    {
+      "what": "held-out set 2: harborlight-checking.pdf filed to its own account",
+      "got": [
+        3359.96,
+        42
+      ],
+      "want": [
+        3359.96,
+        42
+      ],
+      "ok": true
+    },
+    {
+      "what": "held-out set 2: pinecrest-checking.pdf filed to its own account",
+      "got": [
+        2214.19,
+        28
+      ],
+      "want": [
+        2214.19,
+        28
+      ],
+      "ok": true
+    },
+    {
+      "what": "held-out set 2: meridian-card.pdf filed to its own account",
+      "got": [
+        -1636.96,
+        15
+      ],
+      "want": [
+        -1636.96,
+        15
+      ],
+      "ok": true
+    },
+    {
+      "what": "held-out set 2: clearwater-savings.pdf filed to its own account",
+      "got": [
+        3165.51,
+        5
+      ],
+      "want": [
+        3165.51,
+        5
+      ],
+      "ok": true
+    },
+    {
+      "what": "held-out set 2: nimbus-wallet.pdf filed to its own account",
+      "got": [
+        3.4,
+        13
+      ],
+      "want": [
+        3.4,
+        13
+      ],
+      "ok": true
+    },
+    {
+      "what": "held-out set 2: larkspur-card.pdf filed to its own account",
+      "got": [
+        -836,
+        12
+      ],
+      "want": [
+        -836,
+        12
+      ],
+      "ok": true
+    },
+    {
+      "what": "held-out set 2: new accounts (the brokerage statement made none)",
+      "got": 6,
+      "want": 6,
+      "ok": true
+    },
+    {
+      "what": "held-out set 2: steadfast-brokerage.pdf kept stored",
+      "got": true,
+      "want": true,
+      "ok": true
+    }
+  ],
+  "today": "2026-12-05",
+  "uploads": [
+    {
+      "label": "household",
+      "files": 19,
+      "ms": 5739
+    },
+    {
+      "label": "heldout2",
+      "files": 9,
+      "ms": 2083
+    }
+  ],
+  "filing": [
+    {
+      "label": "household",
+      "clicks": 1,
+      "ms": 1902,
+      "failed": 0,
+      "filed": true,
+      "results": 12
+    },
+    {
+      "label": "heldout2",
+      "clicks": 1,
+      "ms": 299,
+      "failed": 0,
+      "filed": true,
+      "results": 7
+    }
+  ],
+  "summary": "74 of 74 figures match the independent values; 0 page errors; 0 outside requests"
+}
