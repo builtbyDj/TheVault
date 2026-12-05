@@ -27,7 +27,7 @@ There are no new tables, and the schema version is unchanged (15). The only new 
 
 | # | Precondition | Evidence | Result |
 |---|---|---|---|
-| 1 | Preserve 630f1c7 and verify a rollback | Tag `live-630f1c7`. `reengineering/evidence/scripts/rollback-ui.js` serves the new build and the 630f1c7 build at the same address and switches between them, as a Pages rollback does. | Passed in both directions, 15 of 15 checks each way: data made on the new build opens on 630f1c7, and data made on 630f1c7 opens on the new build, with the same accounts, balances, rows, debts and documents. No page errors and no outside requests. |
+| 1 | Preserve 630f1c7 and verify a rollback | 630f1c7 (full hash `630f1c7c3b7db1ab9e923256bdfe61a7ebd68d33`) stays in main's history: the deploy is a fast-forward. A tag could not be pushed from this environment, so the rollback uses the hash. `reengineering/evidence/scripts/rollback-ui.js` serves the new build and the 630f1c7 build at the same address and switches between them, as a Pages rollback does. | Passed in both directions, 15 of 15 checks each way: data made on the new build opens on 630f1c7, and data made on 630f1c7 opens on the new build, with the same accounts, balances, rows, debts and documents. No page errors and no outside requests. |
 | 2 | Deploying does not delete, overwrite or corrupt existing data | Same script, run with 630f1c7 first. The schema is unchanged and no migration runs. | Passed. Existing profiles keep the figures they were read with. They are not recalculated or rewritten. |
 | 3 | A completely fresh Vault | Browser validation step 7, both builds. | Passed. A new profile has no documents, only the empty starting account, no debts, no income and an empty report. Profiles are separate encrypted databases. |
 | 4 | Unsupported, partial and unreadable documents are identifiable | Browser validation steps 1-2. Documents used: a scanned PDF with no text layer, a statement holding two accounts, and a brokerage statement. | Passed. The statuses Unreadable ("No text could be read ... nothing was assumed"), "Held: several accounts" and Unsupported are shown on Add statements and in the Evidence Center. |
@@ -116,9 +116,9 @@ The schema is unchanged, so a rollback keeps every profile readable (verified bo
 Return the site to 630f1c7 with a forward commit (no force push):
 
 ```bash
-git fetch origin main --tags
+git fetch origin main
 git checkout -B rollback-630f1c7 origin/main
-git read-tree -u --reset live-630f1c7
+git read-tree -u --reset 630f1c7c3b7db1ab9e923256bdfe61a7ebd68d33
 git commit -m "Roll back the site to 630f1c7"
 git push origin rollback-630f1c7:main
 ```
