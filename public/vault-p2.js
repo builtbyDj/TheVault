@@ -70,7 +70,7 @@ function profile() {
     ${Object.entries(by).map(([area, fs]) => `<div class="card"><h3>${esc(area[0].toUpperCase() + area.slice(1))}</h3>${fs.map(f => `<div class="row" style="align-items:flex-start"><span style="flex:1">${esc(f.label || f.key)}<div><b>${esc(f.value)}</b></div><div class="mut">${pill(f.kind)} ${esc(f.source || '')}${f.last_confirmed ? ' · confirmed ' + esc(f.last_confirmed) : ''}</div></span><a class="chip" onclick="delFact(${f.id})">Delete</a></div>`).join('')}</div>`).join('')}`;
 }
 async function addFact() { const r = await api('/api/facts', 'POST', { key: v2('pfk'), value: v2('pfv'), kind: v2('pfkind') || undefined }); if (!r.ok) return toast(esc(r.j.error)); toast('Saved.'); render(); }
-async function delFact(id) { if (!confirm('Delete this from your profile?')) return; await api('/api/facts/' + id, 'DELETE'); render(); }
+async function delFact(id) { if (!await vConfirm('Delete this from your profile?')) return; await api('/api/facts/' + id, 'DELETE'); render(); }
 
 /* ---------- credit ---------- */
 function credit() {

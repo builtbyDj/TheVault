@@ -48,8 +48,8 @@ function journal() {
 }
 async function jrAdd() { const r = await api('/api/journal', 'POST', { title: $('#jr_t').value, reviewOn: $('#jr_d').value }); if (!r.ok) return toast(esc(r.j.error)); toast('Added. Look back on ' + r.j.reviewOn + '.'); render(); }
 async function jrLink(kind, id, title) { const r = await api('/api/journal', 'POST', { title, ref: { kind, id } }); if (!r.ok) return toast(esc(r.j.error)); toast('Added to your journal with what was predicted.'); render(); }
-async function jrReview(id) { const note = prompt('How did it turn out? (optional)', ''); const r = await api(`/api/journal/${id}/review`, 'POST', { note }); if (!r.ok) return toast(esc(r.j.error)); render(); }
-async function jrDel(id) { if (!confirm('Delete this journal entry?')) return; await api('/api/journal/' + id, 'DELETE'); render(); }
+async function jrReview(id) { const note = await vPrompt('How did it turn out? (optional)', ''); const r = await api(`/api/journal/${id}/review`, 'POST', { note }); if (!r.ok) return toast(esc(r.j.error)); render(); }
+async function jrDel(id) { if (!await vConfirm('Delete this journal entry?')) return; await api('/api/journal/' + id, 'DELETE'); render(); }
 
 /* ---------- Operating Manual ---------- */
 function manual() {

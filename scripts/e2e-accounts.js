@@ -1,6 +1,7 @@
 // Browser test of the multiple-accounts flow in the SINGLE-FILE app opened from disk (file://).
 // Run: npm run build:web && npm run test:e2e   (needs Playwright + Chromium installed; not part of `npm test`).
 // Fails on any console error or page error. Uses made-up statements only.
+const { autoDialogs } = require('../reengineering/evidence/scripts/vdlg-auto');
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os');
 let chromium; try { ({ chromium } = require('playwright')); } catch { console.error('Playwright is not installed - skipping the browser test.'); process.exit(2); }
@@ -12,7 +13,7 @@ const shots = process.env.E2E_SHOTS || null;
   fs.writeFileSync(path.join(tmp, 'chime-march.txt'), mar.a); fs.writeFileSync(path.join(tmp, 'creditunion-march.txt'), mar.b);
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 400, height: 860 } }); const errors = [];
   p.on('pageerror', e => errors.push('page: ' + e.message)); p.on('console', m => { if (m.type() === 'error' && !/ERR_TUNNEL|Failed to load resource/.test(m.text())) errors.push('console: ' + m.text()); });
-  p.on('dialog', d => d.accept()); const step = []; const ok = (c, msg) => { if (!c) throw new Error('FAILED: ' + msg); step.push('✓ ' + msg); };
+  p.on('dialog', d => d.accept()); await autoDialogs(p); const step = []; const ok = (c, msg) => { if (!c) throw new Error('FAILED: ' + msg); step.push('✓ ' + msg); };
   const go = async t => { await p.evaluate(t => { tab = t; render(); }, t); await p.waitForTimeout(900); }; const shot = async n => { if (shots) await p.screenshot({ path: path.join(shots, n + '.png'), fullPage: true }); };
   await p.goto('file://' + file); await p.waitForTimeout(1500);
   await p.fill('#cn', 'Riley'); await p.fill('#cp', 'riley-pass-1234'); await p.fill('#cp2', 'riley-pass-1234'); await p.click('text=Next: make your avatar'); await p.click('text=Create my Vault'); await p.waitForTimeout(1800);

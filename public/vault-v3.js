@@ -52,7 +52,7 @@ function amReview() {
   <select style="font-size:12px;padding:3px;width:auto;max-width:170px" onchange="amCat(${r.i},this.value)">${cats.map(c => `<option ${c === r.category ? 'selected' : ''}>${esc(c)}</option>`).join('')}<option value="__new">+ New category…</option></select>${r.category !== r.origCat ? ` <label style="font-size:12px"><input type="checkbox" style="width:auto" ${r.remember ? 'checked' : ''} onchange="AM.rows[${r.i}].remember=this.checked"> always</label>` : ''}</div><b style="cursor:pointer;white-space:nowrap" class="${r.amount >= 0 ? 'pos' : ''}" onclick="AM.rows[${r.i}].amount=-AM.rows[${r.i}].amount;render()">${$$(r.amount)}</b></div>`).join('')}</div>
   <div class="g2" style="margin-top:12px"><button onclick="amCommit()" ${inc.length ? '' : 'disabled'}>Save ${inc.length} transaction${inc.length === 1 ? '' : 's'}</button><button class="ghost" onclick="AM=null;render()">Cancel</button></div></div>`;
 }
-function amCat(i, v) { if (v === '__new') { v = (prompt('New category name:') || '').trim().slice(0, 40); if (!v) return render(); } AM.rows[i].category = v; render(); }
+async function amCat(i, v) { if (v === '__new') { v = (await vPrompt('New category name:') || '').trim().slice(0, 40); if (!v) return render(); } AM.rows[i].category = v; render(); }
 async function amRemap() { const map = {}; for (const k of ['date', 'desc', 'amount', 'debit', 'credit']) { const v = $('#cm_' + k).value; map[k] = v === '' ? -1 : +v; } map.flip = $('#cm_flip').checked; const body = { ...AM.body, csvMap: map }; AM = { step: 'reading', name: AM.name }; render(); await amPreview(body); }
 async function amCommit() {
   const pick = AM.rows.filter(r => r.include); const rules = []; for (const r of pick.filter(r => r.remember && r.category !== r.origCat)) { const pat = r.description.replace(/[#*0-9]+/g, ' ').replace(/\b(pos|purchase|debit|card|recurring|payment|ach|web|pmt|online|mobile|www|com|inc|llc)\b/gi, ' ').trim().split(/\s+/).filter(w => w.length >= 2).slice(0, 2).join(' '); if (pat.length >= 3) rules.push({ pattern: pat, category: r.category }); }
@@ -85,7 +85,7 @@ function cats() {
   <div class="q"><div class="g2"><input id="rl_p" placeholder="Description contains (e.g. KROGER)"><input id="rl_c" list="catlist" placeholder="Category"></div><button onclick="addRule()">Add rule</button></div>
   ${c.aliases.length ? `<div class="note">Renamed/merged: ${c.aliases.map(a => `${esc(a.from_cat)} → ${esc(a.to_cat)}`).join(', ')}</div>` : ''}</div>`;
 }
-async function catRename(from, ess) { const to = (prompt(`New name for "${from}" (type an existing category to merge into it):${ess ? '\n\nNote: Payday uses Groceries and Gas to estimate essentials. After renaming, it will count as flexible spending instead.' : ''}`, from) || '').trim(); if (!to || to === from) return; const r = await api('/api/categories/rename', 'POST', { from, to }); if (!r.ok) return toast(esc(r.j.error)); S = r.j.state; CATS = null; BUD = null; TRD = null; toast(`Moved ${r.j.moved} transactions to ${esc(to)}`); render(); }
+async function catRename(from, ess) { const to = (await vPrompt(`New name for "${from}" (type an existing category to merge into it):${ess ? '\n\nNote: Payday uses Groceries and Gas to estimate essentials. After renaming, it will count as flexible spending instead.' : ''}`, from) || '').trim(); if (!to || to === from) return; const r = await api('/api/categories/rename', 'POST', { from, to }); if (!r.ok) return toast(esc(r.j.error)); S = r.j.state; CATS = null; BUD = null; TRD = null; toast(`Moved ${r.j.moved} transactions to ${esc(to)}`); render(); }
 async function addRule() { const r = await api('/api/rules', 'POST', { pattern: $('#rl_p').value, category: $('#rl_c').value }); if (!r.ok) return toast(esc(r.j.error)); S = r.j.state; CATS = null; BUD = null; TRD = null; toast(`Rule saved - updated ${r.j.applied} past transactions`); render(); }
 async function delRule(id) { await _api('/api/rules/' + id, 'DELETE'); CATS = null; render(); }
 // Spending list: category changes can be remembered, and you can create a category.
@@ -94,9 +94,9 @@ loadTx = async function () {
   el.innerHTML = r.j.slice(0, 80).map(t => `<div class="row"><div style="min-width:0"><div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px">${esc(t.description)}</div><div class="mut">${t.date}</div></div><div style="text-align:right"><b class="${t.amount < 0 ? '' : 'pos'}">${$$(t.amount)}</b><br><select style="width:140px;font-size:12px;padding:3px" onchange="recat(${t.id},this.value,this)">${[...new Set([...all, t.category])].map(x => `<option ${x === t.category ? 'selected' : ''}>${esc(x)}</option>`).join('')}<option value="__new">+ New category…</option></select></div></div>`).join('') || 'No transactions yet.';
 };
 recat = async function (id, c, sel) {
-  if (c === '__new') { c = (prompt('New category name:') || '').trim().slice(0, 40); if (!c) return loadTx(); }
+  if (c === '__new') { c = (await vPrompt('New category name:') || '').trim().slice(0, 40); if (!c) return loadTx(); }
   const row = sel && sel.closest('.row'); const desc = row ? row.querySelector('div div').textContent : 'this merchant';
-  const remember = confirm(`Always put "${desc.slice(0, 40)}" in ${c}?\n\nOK = remember for past and future transactions\nCancel = just this one`);
+  const remember = await vConfirm(`Always put "${desc.slice(0, 40)}" in ${c}? This applies to past and future transactions.`, { ok: 'Remember for all', cancel: 'Just this one' });
   const r = await api('/api/transactions/recategorize', 'POST', { id, category: c, remember }); S = r.j; BUD = null; TRD = null; CATS = null; if (remember) { toast('Rule remembered.'); loadTx(); }
 };
 

@@ -235,6 +235,6 @@ test('Phase 1 data round-trips through backup/restore (ids remapped) and is remo
   assert.equal(h2.length, 1); assert.equal(h2[0].account_id, acc2.id, 'hold points at the restored account');
   assert.equal((await call('/api/wishlist', 'GET', null, t2)).json.length, 1); const c2 = (await call('/api/conflicts', 'GET', null, t2)).json; assert.equal(c2.length, 1);
   const d2 = (await call('/api/debts', 'GET', null, t2)).json[0]; assert.equal(db.prepare('SELECT entity_id FROM conflicts WHERE id=?').get(c2[0].id).entity_id, d2.id, 'conflict points at the restored debt');
-  const uid2 = db.prepare("SELECT user_id FROM holds WHERE id=?").get(h2[0].id).user_id; assert.equal((await call('/api/account', 'DELETE', null, t2)).status, 200);
+  const uid2 = db.prepare("SELECT user_id FROM holds WHERE id=?").get(h2[0].id).user_id; assert.equal((await call('/api/account', 'DELETE', { password: 'phase-one-password' }, t2)).status, 200);
   for (const k of ['holds', 'wishlist', 'field_log', 'conflicts', 'plan_payments']) assert.equal(db.prepare(`SELECT count(*) n FROM ${k} WHERE user_id=?`).get(uid2).n, 0, k);
 });

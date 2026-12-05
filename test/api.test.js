@@ -50,7 +50,7 @@ test('wrong password rejected; lockout after 5 failures', async () => {
 });
 test('export then delete wipes everything', async () => {
   const ex = (await call('/api/export', 'GET', null, A)).json; assert.equal(ex.transactions.length, 310);
-  assert.equal((await call('/api/account', 'DELETE', null, A)).json.deleted, true);
+  assert.equal((await call('/api/account', 'DELETE', { password: 'correct-horse-battery' }, A)).json.deleted, true);
   for (const t of ['transactions', 'documents', 'debts', 'profile', 'users']) assert.equal(db.prepare(`SELECT count(*) c FROM ${t} WHERE ${t === 'users' ? 'email' : 'user_id'} ${t === 'users' ? "='a@x.com'" : '=1'}`).get().c, 0, t);
   assert.equal((await call('/api/state', 'GET', null, A)).status, 401);
 });

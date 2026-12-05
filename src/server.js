@@ -1011,7 +1011,23 @@ function createApp(db, opts = {}) {
       out.profile = out.profile_rows.filter(r => !/_secret$/.test(r.key)); delete out.profile_rows;
       D.audit(db, uid, 'export'); return json(res, 200, out);
     }
+    /* PD-03 change password; PD-07 deleting needs the password; PD-04 auto-lock setting (Off, 5, 10, 15 or 30 minutes; 10 unless chosen) */
+    if (p === '/api/password' && m === 'POST') {
+      const b = await body(req); const cur = String(b.current || ''), nxt = String(b.next || ''); const fk = 'pw:' + uid, f = fails.get(fk) || { n: 0, until: 0 };
+      if (f.until > Date.now()) return json(res, 429, { error: 'Too many attempts. Try again in a few minutes.' });
+      if (nxt.length < 10) return json(res, 400, { error: 'The new password needs 10 or more characters.', field: 'next' });
+      if (nxt === cur) return json(res, 400, { error: 'The new password must be different from the current one.', field: 'next' });
+      const u = db.prepare('SELECT * FROM users WHERE id=?').get(uid); let k = null; try { k = D.rewrapUserKeys(u, cur, nxt); } catch { k = null; }
+      if (!k) { f.n++; if (f.n >= 5) { f.until = Date.now() + 3e5; f.n = 0; } fails.set(fk, f); D.audit(db, uid, 'password_change_failed'); return json(res, 403, { error: 'The current password is not right. Nothing was changed.', field: 'current' }); }
+      fails.delete(fk); db.prepare('UPDATE users SET salt=?, pw_hash=?, dek_iv=?, dek_tag=?, dek_enc=? WHERE id=?').run(k.salt, k.pw_hash, k.dek_iv, k.dek_tag, k.dek_enc, uid); D.audit(db, uid, 'password_changed');
+      return json(res, 200, { ok: true });
+    }
+    if (p === '/api/security' && m === 'GET') return json(res, 200, { autolockMinutes: getJ(uid, 'autolock_minutes', 10), choices: [0, 5, 10, 15, 30] });
+    if (p === '/api/security' && m === 'PUT') { const b = await body(req); const v = Number(b.autolockMinutes); if (![0, 5, 10, 15, 30].includes(v)) return json(res, 400, { error: 'Choose Off, 5, 10, 15 or 30 minutes.' }); putJ(uid, 'autolock_minutes', v, 'security settings'); return json(res, 200, { autolockMinutes: v }); }
     if (p === '/api/account' && m === 'DELETE') {
+      { const b = await body(req); const fk = 'del:' + uid, f = fails.get(fk) || { n: 0, until: 0 }; if (f.until > Date.now()) return json(res, 429, { error: 'Too many attempts. Try again in a few minutes.' });
+        const u = db.prepare('SELECT * FROM users WHERE id=?').get(uid); let ok = false; try { ok = !!(u && b.password && D.unlock(u, String(b.password))); } catch { ok = false; }
+        if (!ok) { f.n++; if (f.n >= 5) { f.until = Date.now() + 3e5; f.n = 0; } fails.set(fk, f); return json(res, 403, { error: b.password ? 'Wrong password. Nothing was deleted.' : 'Enter your password to delete this Vault. Nothing was deleted.', field: 'password' }); } }
       for (const t of [...USER_TABLES, 'documents', 'snapshots']) db.prepare(`DELETE FROM ${t} WHERE user_id=?`).run(uid);
       db.prepare('DELETE FROM audit WHERE user_id=?').run(uid); db.prepare('DELETE FROM users WHERE id=?').run(uid);
       for (const [k, s] of sessions) if (s.uid === uid) sessions.delete(k); return json(res, 200, { deleted: true });

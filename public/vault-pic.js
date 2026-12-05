@@ -36,7 +36,7 @@ async function obConfirm() {
   OBOV = {}; PIC = null; IG = null; if (typeof PD !== 'undefined') PD = null; toast(`${confirm.length} added to your plan${dismiss.length ? `, ${dismiss.length} set aside` : ''}.`); render();
 }
 async function obAddMentioned(key) {
-  if (!confirm('Add this account as yours? Its transfers then count as moving your own money. Its balance stays unknown until you enter it.')) return;
+  if (!await vConfirm('Add this account as yours? Its transfers then count as moving your own money. Its balance stays unknown until you enter it.')) return;
   const r = await api('/api/reconcile/mentioned', 'POST', { key, confirm: true }); if (!r.ok) return toast(esc(r.j.error));
   PIC = null; if (typeof ACC !== 'undefined') ACC = null; toast('Added: ' + esc(r.j.name)); render();
 }
@@ -84,16 +84,10 @@ function calCard() {
 { const _remPIC = reminders; reminders = function () { const h = _remPIC(); if (!RMD) return h; return h.replace('Text, email and push: not available in this edition. ', 'The Vault does not send texts, emails or push messages. For alerts on your phone or by email, use your calendar (below). ') + calCard(); }; window.SCREENS3 = { ...(window.SCREENS3 || {}), reminders }; }
 
 /* ---------- Me: delete my account, at the bottom ---------- */
-async function delAcct() {
-  const nm = String((GM && GM.me && GM.me.name) || '').trim();
-  if (nm) { const typed = prompt(`This permanently deletes the Vault "${nm}" and everything in it from this browser. It cannot be undone.\n\nType ${nm} to confirm.`); if (typed == null) return; if (typed.trim().toLowerCase() !== nm.toLowerCase()) return toast('The name did not match. Nothing was deleted.'); }
-  else if (!confirm('Permanently delete this Vault and everything in it from this browser? This cannot be undone.')) return;
-  const r = await api('/api/account', 'DELETE'); if (!r.ok) return toast(esc((r.j && r.j.error) || 'Your account could not be deleted. Nothing was changed.'));
-  await logout(); toast('Your account and everything in it were deleted from this browser.');
-}
+/* delAcct() is in vault-sec.js (PD-07): one flow for both delete buttons, with the scope stated, the name and the password. */
 function delCard() {
   const nm = (GM && GM.me && GM.me.name) || 'this Vault';
-  return `<div class="card" id="delacct"><h3>Delete my account</h3><div class="mut">Deletes ${esc(nm)}'s Vault and everything in it from this browser: documents, accounts, bills, plans and history. Other people's Vaults on this device are not touched. If you might want it back, download a backup first.</div>`
+  return `<div class="card" id="delacct"><h3>Delete my account</h3><div class="mut">Permanently deletes ${esc(nm)}'s Vault${LOCAL ? ' from this browser' : ''}: documents, accounts, transactions, bills, debts, goals, plans, reports, history, avatar, level and keys. ${LOCAL ? "Other people's Vaults on this device and backup files" : 'Backup files'} you downloaded are not touched. You will be asked for your name and password. If you might want it back, download a backup first.</div>`
     + `<div class="g2" style="margin-top:8px"><button class="ghost" onclick="backup()">Download encrypted backup</button><button class="danger" onclick="delAcct()">Delete my account</button></div></div>`;
 }
 { const _mePIC = me; me = function () { const h = _mePIC(); if (!GM) return h; return h + calCard() + delCard(); }; }

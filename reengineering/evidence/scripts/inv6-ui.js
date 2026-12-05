@@ -3,12 +3,13 @@
 // request, and the figures it shows that the picture also holds (take-home, what is left each month, months covered) match
 // the picture or are held/absent - never a different number. Usage: node reengineering/evidence/scripts/inv6-ui.js <url-or-file> <shots dir> <out.json> <label>
 'use strict';
+const { autoDialogs } = require('./vdlg-auto');
 const { chromium } = require('playwright'); const path = require('path'); const fs = require('fs'); const R = require('../../../test/replica');
 const [TARGET, SHOTS, OUT, LABEL = 'hosted'] = process.argv.slice(2); const res = { build: LABEL, errors: [], external: [], screens: {} };
 (async () => {
   const b = await chromium.launch(); const origin = /^https?:/.test(TARGET) ? new URL(TARGET).origin : 'file://'; const S = R.household();
   const ctx = await b.newContext({ viewport: { width: 390, height: 860 }, deviceScaleFactor: 1 }); const p = await ctx.newPage();
-  p.on('pageerror', e => res.errors.push({ at: res.current, msg: e.message })); p.on('request', r => { const u = r.url(); if (!u.startsWith(origin) && !/^(data|blob|file):/.test(u)) res.external.push(u); }); p.on('dialog', d => d.accept());
+  p.on('pageerror', e => res.errors.push({ at: res.current, msg: e.message })); p.on('request', r => { const u = r.url(); if (!u.startsWith(origin) && !/^(data|blob|file):/.test(u)) res.external.push(u); }); p.on('dialog', d => d.accept()); await autoDialogs(p);
   await p.goto(TARGET); await p.waitForTimeout(2200); if (await p.locator('text=Create a new Vault').count()) await p.click('text=Create a new Vault');
   await p.fill('#cn', 'Screens ' + LABEL); await p.fill('#cp', 'inv6-ui-pass-1'); await p.fill('#cp2', 'inv6-ui-pass-1'); await p.click('text=Next: make your avatar'); await p.waitForTimeout(400); await p.locator('.pigtile').nth(5).click(); await p.click('text=Create my Vault'); await p.waitForTimeout(2600);
   await p.evaluate(() => { window.celebrate = () => false; try { closeOverlay(); } catch (e) {} });

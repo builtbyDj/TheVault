@@ -67,7 +67,7 @@ function recovery() {
     ${r.overdraft.filter(Boolean).map(o => `<div class="card"><h3>${esc(o.account)}</h3><div>${esc(o.text || 'Not overdrawn.')}</div></div>`).join('')}
     <div class="card"><h3>Start my budget again</h3><div class="mut">Set this month's category budgets from what the last 30 days really cost - no catching up on old months.</div><button class="ghost" style="margin-top:8px" onclick="restartBudget()">Restart my budget</button></div>${stamp(r)}`;
 }
-async function restartBudget() { if (!confirm('Replace your category budgets with the last 30 days of real spending?')) return; const r = await api('/api/recovery/restart-budget', 'POST', {}); if (!r.ok) return toast(esc(r.j.error)); toast(esc(r.j.note)); }
+async function restartBudget() { if (!await vConfirm('Replace your category budgets with the last 30 days of real spending?')) return; const r = await api('/api/recovery/restart-budget', 'POST', {}); if (!r.ok) return toast(esc(r.j.error)); toast(esc(r.j.note)); }
 
 /* ---------- Your data: confidence, documents, analyses, conflicts ---------- */
 function intake() {

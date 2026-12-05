@@ -4,6 +4,7 @@
 // balances, debts, income and picture are compared with figures worked out independently from the data used to draw the PDFs.
 // Usage: node reengineering/evidence/scripts/pdf-batch-ui.js <url-or-file> <shots dir> <out.json> <label>
 'use strict';
+const { autoDialogs } = require('./vdlg-auto');
 const { chromium } = require('playwright'); const path = require('path'); const fs = require('fs');
 const { corpus } = require('../../../test/pdfcorpus/corpus'); const { heldout } = require('../../../test/pdfcorpus/heldout');
 const [TARGET, SHOTS, OUT, LABEL = 'single-file'] = process.argv.slice(2); const res = { build: LABEL, errors: [], external: [], steps: {} };
@@ -13,7 +14,7 @@ const pdfOf = (dir, d) => ({ name: d.name, mimeType: 'application/pdf', buffer: 
   fs.mkdirSync(SHOTS, { recursive: true }); const A = corpus(), B = heldout();
   const b = await chromium.launch(); const origin = /^https?:/.test(TARGET) ? new URL(TARGET).origin : 'file://';
   const ctx = await b.newContext({ viewport: { width: 390, height: 860 }, deviceScaleFactor: 2 }); const p = await ctx.newPage();
-  p.on('pageerror', e => res.errors.push(e.message)); p.on('request', r => { const u = r.url(); if (!u.startsWith(origin) && !/^(data|blob|file):/.test(u)) res.external.push(u); }); p.on('dialog', d => d.accept());
+  p.on('pageerror', e => res.errors.push(e.message)); p.on('request', r => { const u = r.url(); if (!u.startsWith(origin) && !/^(data|blob|file):/.test(u)) res.external.push(u); }); p.on('dialog', d => d.accept()); await autoDialogs(p);
   const shot = async name => p.screenshot({ path: path.join(SHOTS, `pdfbatch-${LABEL}-${name}.png`), fullPage: true });
   const api = (u, m = 'GET', body) => p.evaluate(([u2, m2, b2]) => _api(u2, m2, b2).then(r => r.j), [u, m, body]);
   const go = async (t, extra = '') => { await p.evaluate(([t2, e]) => { try { closeOverlay(); } catch (x) {} if (e) eval(e); tab = t2; render(); }, [t, extra]); await p.waitForTimeout(1200); };

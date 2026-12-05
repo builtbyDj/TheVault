@@ -4,12 +4,13 @@
 // debts, no account changed type, errors and outside requests.
 // Usage: node reengineering/evidence/scripts/p1-ui.js <url-or-file> <shots dir> <out.json> <label>
 'use strict';
+const { autoDialogs } = require('./vdlg-auto');
 const { chromium } = require('playwright'); const path = require('path'); const fs = require('fs'); const R = require('../../../test/replica');
 const [TARGET, SHOTS, OUT, LABEL = 'hosted'] = process.argv.slice(2); const res = { build: LABEL, errors: [], external: [], checks: {} };
 const shot = async (p, name) => p.screenshot({ path: path.join(SHOTS, `p1-${LABEL}-${name}.png`), fullPage: true });
 (async () => { const b = await chromium.launch(); const origin = /^https?:/.test(TARGET) ? new URL(TARGET).origin : 'file://'; const S = R.caseSet();
   const ctx = await b.newContext({ viewport: { width: 390, height: 860 }, deviceScaleFactor: 2 }); const p = await ctx.newPage();
-  p.on('pageerror', e => res.errors.push(e.message)); p.on('request', r => { const u = r.url(); if (!u.startsWith(origin) && !/^(data|blob|file):/.test(u)) res.external.push(u); }); p.on('dialog', d => d.accept());
+  p.on('pageerror', e => res.errors.push(e.message)); p.on('request', r => { const u = r.url(); if (!u.startsWith(origin) && !/^(data|blob|file):/.test(u)) res.external.push(u); }); p.on('dialog', d => d.accept()); await autoDialogs(p);
   await p.goto(TARGET); await p.waitForTimeout(2200); if (await p.locator('text=Create a new Vault').count()) await p.click('text=Create a new Vault');
   await p.fill('#cn', 'Phase one ' + LABEL); await p.fill('#cp', 'phase1-ui-pass-1'); await p.fill('#cp2', 'phase1-ui-pass-1'); await p.click('text=Next: make your avatar'); await p.waitForTimeout(400); await p.locator('.pigtile').nth(7).click(); await p.click('text=Create my Vault'); await p.waitForTimeout(2600);
   await p.evaluate(() => { window.celebrate = () => false; try { closeOverlay(); } catch (e) {} });

@@ -66,6 +66,6 @@ test('P4-11 the calendar file honours the reminder settings: topics, lead days a
   let ics = await get(); assert.match(ics, /SUMMARY:Phone\r\n/); assert.doesNotMatch(ics, /\$60/); assert.match(ics, /TRIGGER:-P0DT15H/, '9am the day before');
   await P.c('/api/reminders/prefs', 'PUT', { topics: { bills: false } }); ics = await get(); assert.doesNotMatch(ics, /SUMMARY:Phone/, 'bills turned off');
   const Q = await person(); await Q.c('/api/bills', 'POST', { name: 'Rent', amount: 900, due_day: due });
-  assert.equal((await P.c('/api/account', 'DELETE')).status, 200); assert.equal((await P.c('/api/bills')).status, 401, 'the deleted Vault is gone');
+  assert.equal((await P.c('/api/account', 'DELETE', { password: 'docs-test-password' })).status, 200); assert.equal((await P.c('/api/bills')).status, 401, 'the deleted Vault is gone');
   const qb = (await Q.c('/api/bills')).j; assert.ok(JSON.stringify(qb).includes('Rent'), 'the other Vault is untouched');
 });

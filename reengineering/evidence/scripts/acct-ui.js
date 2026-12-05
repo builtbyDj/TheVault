@@ -1,7 +1,8 @@
 // Me: "Get reminders by email or phone" (a calendar file; nothing is sent) and "Delete my account" at the bottom.
-// Two Vaults on one browser: deleting one must leave the other. A wrong name deletes nothing.
+// Two Vaults on one browser: deleting one must leave the other. A wrong name deletes nothing. Both are answered in the Vault's own dialog (name and password, PD-07).
 // Usage: node reengineering/evidence/scripts/acct-ui.js <url-or-file> <shots dir> <out.json> <label>
 'use strict';
+const { autoDialogs, setAnswer } = require('./vdlg-auto');
 const { chromium } = require('playwright'); const path = require('path'); const fs = require('fs');
 const [TARGET, SHOTS, OUT, LABEL = 'hosted'] = process.argv.slice(2); const res = { build: LABEL, errors: [], external: [], checks: {} };
 const shot = async (p, name) => p.screenshot({ path: path.join(SHOTS, `acct-${LABEL}-${name}.png`), fullPage: true });
@@ -9,7 +10,7 @@ const shot = async (p, name) => p.screenshot({ path: path.join(SHOTS, `acct-${LA
   fs.mkdirSync(SHOTS, { recursive: true });
   const b = await chromium.launch(); const origin = /^https?:/.test(TARGET) ? new URL(TARGET).origin : 'file://';
   const ctx = await b.newContext({ viewport: { width: 390, height: 860 }, deviceScaleFactor: 2, acceptDownloads: true }); const p = await ctx.newPage();
-  p.on('pageerror', e => res.errors.push(e.message)); p.on('request', r => { const u = r.url(); if (!u.startsWith(origin) && !/^(data|blob|file):/.test(u)) res.external.push(u); });
+  p.on('pageerror', e => res.errors.push(e.message)); p.on('request', r => { const u = r.url(); if (!u.startsWith(origin) && !/^(data|blob|file):/.test(u)) res.external.push(u); }); await autoDialogs(p);
   const create = async (name) => {
     if (await p.locator('text=Create a new Vault').count()) await p.click('text=Create a new Vault'); else if (await p.locator('.pcard >> text=＋').count()) await p.click('.pcard >> text=＋');
     await p.fill('#cn', name); await p.fill('#cp', 'acct-ui-pass-1'); await p.fill('#cp2', 'acct-ui-pass-1'); await p.click('text=Next: make your avatar'); await p.waitForTimeout(400);
@@ -31,10 +32,10 @@ const shot = async (p, name) => p.screenshot({ path: path.join(SHOTS, `acct-${LA
   // 3. Reminders screen explains email/phone and shows the same card
   await go('reminders', 'RMD=null'); await p.waitForTimeout(1500); res.checks.reminders = await p.evaluate(() => ({ calCard: !!document.querySelector('#calrem'), note: (document.querySelector('.note') || {}).textContent || '' })); await shot(p, '02-reminders');
   // 4. delete: a wrong name deletes nothing
-  await go('me', 'GM=null'); await p.waitForTimeout(1200); p.once('dialog', d => d.accept('wrong name')); await p.click('#delacct button.danger'); await p.waitForTimeout(1500);
-  res.checks.wrongName = await p.evaluate(async () => ({ stillSignedIn: !!T, name: GM && GM.me && GM.me.name, toast: (document.querySelector('#toast') || {}).textContent || '' }));
+  await go('me', 'GM=null'); await p.waitForTimeout(1200); await setAnswer(p, { text: 'wrong name', password: 'acct-ui-pass-1' }); await p.click('#delacct button.danger'); await p.waitForTimeout(1500);
+  res.checks.wrongName = await p.evaluate(async () => ({ stillSignedIn: !!T, name: GM && GM.me && GM.me.name, message: (document.querySelector('#vdlg-e') || {}).textContent || '' })); await p.evaluate(() => document.getElementById('vdlg-no').click());
   // 5. the right name deletes this Vault only
-  p.once('dialog', d => d.accept('Delete test')); await p.click('#delacct button.danger'); await p.waitForTimeout(3000); await shot(p, '03-after-delete');
+  await setAnswer(p, { text: 'Delete test', password: 'acct-ui-pass-1' }); await p.click('#delacct button.danger'); await p.waitForTimeout(3000); await shot(p, '03-after-delete');
   res.checks.deleted = await p.evaluate(() => ({ signedOut: !T, profiles: (AU.profiles || []).map(x => x.name), screen: (document.querySelector('#app h2, #app h3') || {}).textContent || '' }));
   fs.mkdirSync(path.dirname(OUT), { recursive: true }); fs.writeFileSync(OUT, JSON.stringify(res, null, 2)); console.log(JSON.stringify(res, null, 2)); await b.close();
 })().catch(e => { console.error(e); process.exit(1); });

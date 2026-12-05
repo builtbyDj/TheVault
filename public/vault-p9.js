@@ -103,7 +103,7 @@ function rxGoals(G) { if (!G) return ''; if (G.withheld) return `<div class="mut
 
 async function rxGoal(id) { RXIN.goalId = id; await rxGo(); }
 async function rxFb(section, useful) { await _api('/api/ripple/feedback', 'POST', { section, useful: !!useful }); toast('Thanks - I will show what helps you first.'); }
-async function rxDecide(status, option) { let waitHours; if (status === 'postponed') { const v = prompt('Wait how many hours before deciding?', '24'); if (v == null) return; waitHours = Number(v) || 24; }
+async function rxDecide(status, option) { let waitHours; if (status === 'postponed') { const v = await vPrompt('Wait how many hours before deciding?', '24'); if (v == null) return; waitHours = Number(v) || 24; }
   const r = await api('/api/ripple/decisions', 'POST', { status, option, waitHours, input: rxBody() }); if (!r.ok) return toast(esc(r.j.error)); RXDID = r.j; render(); }
 
 /* ---------- screens ---------- */
@@ -117,8 +117,8 @@ function ragree() { if (!RXAG) { _api('/api/ripple/rules').then(r => { RXAG = r.
     ${a.history.length ? `<details class="card"><summary class="mut">Changes (${a.history.length})</summary>${a.history.map(h => `<div class="mut" style="font-size:12px">${esc(h.date)} · rule ${h.rule_id || '-'} v${h.version} · ${esc(h.reason)}</div>`).join('')}</details>` : ''}`; }
 async function rxRuleAdd() { const r = await api('/api/ripple/rules', 'POST', { kind: rxV('ra_k'), category: rxV('ra_c') || null, amount: rxV('ra_a'), text: rxV('ra_t') }); if (!r.ok) return toast(esc(r.j.error)); render(); }
 async function rxRule(id, status) { await api('/api/ripple/rules/' + id, 'PUT', { status }); render(); }
-async function rxRuleEdit(id) { const v = prompt('New amount (leave empty to keep it):'); if (v == null) return; const r = await api('/api/ripple/rules/' + id, 'PUT', { amount: v === '' ? undefined : v, reason: 'edited' }); if (!r.ok) return toast(esc(r.j.error)); render(); }
-async function rxRuleDel(id) { if (!confirm('Delete this rule? Its history is kept.')) return; await api('/api/ripple/rules/' + id, 'DELETE'); render(); }
+async function rxRuleEdit(id) { const v = await vPrompt('New amount (leave empty to keep it):'); if (v == null) return; const r = await api('/api/ripple/rules/' + id, 'PUT', { amount: v === '' ? undefined : v, reason: 'edited' }); if (!r.ok) return toast(esc(r.j.error)); render(); }
+async function rxRuleDel(id) { if (!await vConfirm('Delete this rule? Its history is kept.')) return; await api('/api/ripple/rules/' + id, 'DELETE'); render(); }
 /* ---------- comparable periods: what changed after a rule or decision (observed, never proof) ---------- */
 function rxCmp(c) { if (!c) return ''; if (c.status === 'too early') return `<div class="mut" style="margin-top:4px">${esc(c.text)}</div>`;
   const b = c.before, a = c.after; const tr = (l, x, y) => `<tr><td>${l}</td><td style="text-align:right">${x}</td><td style="text-align:right">${y}</td></tr>`;
@@ -135,13 +135,13 @@ async function rxDecSet(id, status) { await api('/api/ripple/decisions/' + id, '
 async function rxMatch(id, txId) { const r = await api('/api/ripple/decisions/' + id + '/match', 'POST', txId ? { txId } : {}); if (!r.ok) return toast(esc(r.j.error)); if (r.j.matched) { toast('Matched once to your record.'); return render(); }
   if (r.j.candidates && r.j.candidates.length) { overlay(`<h2>Which one?</h2>${r.j.candidates.map(t => `<div class="row"><span>${esc(t.date)} ${esc(t.description)}</span><button class="ghost" onclick="closeOverlay();rxMatch(${id},${t.id})">${rxM(-t.amount)}</button></div>`).join('')}<button onclick="closeOverlay()">Cancel</button>`); } else toast(esc(r.j.note)); }
 async function rxAddNow(id) { const d = RXDEC.decisions.find(x => x.id === id); if (!ACC) await loadACC(); const acct = (ACC.accounts || []).find(a => a.cash && a.active !== 0); if (!acct) return toast('Add an account first.');
-  if (!confirm(`Add ${d.item || 'this purchase'} (${rxM(d.amount)}) to ${acct.name} as spent today? When your statement arrives it is matched, not counted twice.`)) return;
+  if (!await vConfirm(`Add ${d.item || 'this purchase'} (${rxM(d.amount)}) to ${acct.name} as spent today? When your statement arrives it is matched, not counted twice.`)) return;
   const r = await api('/api/transactions/manual', 'POST', { accountId: acct.id, date: new Date().toISOString().slice(0, 10), amount: -Number(d.amount), description: d.item || 'Purchase', category: d.category || 'Other' }); if (!r.ok) return toast(esc(r.j.error)); await rxMatch(id); }
 async function rxFresh(id) { const r = await _api('/api/ripple/decisions/' + id + '/refresh', 'POST'); if (!r.ok) return; RX = r.j.fresh; RXIN = { ...JSON.parse(JSON.stringify(RXDEC.decisions.find(d => d.id === id).input)), alts: [] }; RXIN.extras && (RXIN.tax = RXIN.extras.tax, RXIN.shipping = RXIN.extras.shipping); tab = 'ripple'; render(); toast(r.j.changed ? 'Your numbers changed since you waited - this is the fresh picture.' : 'Fresh preview - nothing important changed.'); }
-async function rxFeel(id) { const v = prompt('Was it worth it? Type: worth it / regret / not sure'); if (v == null) return; await api('/api/ripple/decisions/' + id, 'PUT', { selfReport: { feeling: v.trim().toLowerCase(), note: '' } }); render(); }
-async function rxDecDel(id) { if (!confirm('Delete this decision record? Transactions are not touched.')) return; await api('/api/ripple/decisions/' + id, 'DELETE'); render(); }
+async function rxFeel(id) { const v = await vPrompt('Was it worth it? Type: worth it / regret / not sure'); if (v == null) return; await api('/api/ripple/decisions/' + id, 'PUT', { selfReport: { feeling: v.trim().toLowerCase(), note: '' } }); render(); }
+async function rxDecDel(id) { if (!await vConfirm('Delete this decision record? Transactions are not touched.')) return; await api('/api/ripple/decisions/' + id, 'DELETE'); render(); }
 async function rxPers() { const c = (await _api('/api/ripple/personalization')).j; await api('/api/ripple/personalization', 'POST', { personalize: !c.personalize }); toast(c.personalize ? 'Personal suggestions are off.' : 'Personal suggestions are on.'); }
-async function rxPersReset() { if (!confirm('Forget which sections you marked useful?')) return; await api('/api/ripple/personalization', 'POST', { reset: true }); toast('Reset.'); }
+async function rxPersReset() { if (!await vConfirm('Forget which sections you marked useful?')) return; await api('/api/ripple/personalization', 'POST', { reset: true }); toast('Reset.'); }
 /* ---------- recovery: options, and everything already calculated, carried into Payday ---------- */
 function rxCtx(c, compact) { if (!c) return ''; const row = (l, v) => `<div class="row"><span>${l}</span><b>${v}</b></div>`; let h = '';
   if (c.decision) h += row('From your decision', `${esc(c.decision.item || 'Purchase')} ${rxM(c.decision.actual != null ? c.decision.actual : c.decision.amount)} · ${esc(c.decision.date)}`);
@@ -172,7 +172,7 @@ async function rxRecGo() { const box = document.getElementById('rr_p'); if (box)
 async function rxRecPick(id) { RXRECIN = { ...(RXRECIN || {}), goalId: id }; if (tab === 'payday' && RXPD) { RXPD = { ...RXPD, goalId: id }; RXPDV = null; return render(); } await rxRecGo(); }
 function rxToPayday() { if (!RXREC || RXREC.error) return; RXPD = { ...RXRECIN, over: RXREC.over }; RXPDV = null; try { sessionStorage.setItem('rxpd', JSON.stringify(RXPD)); } catch (e) {} tab = 'payday'; render(); }
 async function rxApply(option) { const src = tab === 'payday' && RXPD ? { ...RXPD, over: RXPDV ? RXPDV.over : RXPD.over } : { ...RXRECIN, over: RXREC.over };
-  if (!confirm(option === 'rebuild' ? 'Approve this rebuilt paycheck plan? You can undo it.' : 'Approve this change to your plan? You can undo it.')) return;
+  if (!await vConfirm(option === 'rebuild' ? 'Approve this rebuilt paycheck plan? You can undo it.' : 'Approve this change to your plan? You can undo it.')) return;
   const r = await api('/api/ripple/recovery/apply', 'POST', { option, over: src.over, weeks: src.weeks, decisionId: src.decisionId, goalId: src.goalId, recorded: src.recorded }); if (!r.ok) return toast(esc(r.j.error));
   toast(option === 'rebuild' ? 'Your Payday plan is rebuilt. Undo any time.' : 'Applied. Undo any time.'); RXCH = null; PD = null; if (tab === 'payday') { RXPDV = { ...RXPDV, appliedId: r.j.id }; } render(); }
 /* the recovery card at the top of Payday: nothing to retype */

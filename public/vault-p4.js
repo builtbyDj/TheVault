@@ -38,7 +38,7 @@ function changes() {
 function chInputs() { const T = CHT[CHK]; const o = {}; for (const [k] of [...T.fields, ...T.optional]) { const v = p4v('ch_' + k); if (v !== '') o[k] = /^-?\d+(\.\d+)?$/.test(v) && !/date|Date|Pay$/.test(k) ? Number(v) : v; } return o; }
 async function chPreview() { CHIN = chInputs(); const r = await _api('/api/changes/preview', 'POST', { type: CHK, input: CHIN }); CHPV = r.j; render(); }
 async function chSave() { const r = await api('/api/changes', 'POST', { type: CHK, input: CHIN, idemKey: p4idem() }); if (!r.ok) return toast(esc(r.j.error)); const c = await api(`/api/changes/${r.j.id}/confirm`, 'POST', {}); if (!c.ok) return toast(esc(c.j.error)); toast(esc(c.j.text || 'Done.')); CHPV = null; CHIN = {}; render(); }
-async function chDo(id, act) { if (act === 'revert' && !confirm('Undo this change? The values it replaced come back.')) return; const r = await api(`/api/changes/${id}/${act}`, 'POST', {}); if (!r.ok) return toast(esc(r.j.error)); if (r.j.text) toast(esc(r.j.text)); render(); }
+async function chDo(id, act) { if (act === 'revert' && !await vConfirm('Undo this change? The values it replaced come back.')) return; const r = await api(`/api/changes/${id}/${act}`, 'POST', {}); if (!r.ok) return toast(esc(r.j.error)); if (r.j.text) toast(esc(r.j.text)); render(); }
 async function chDel(id) { await api('/api/changes/' + id, 'DELETE'); render(); }
 
 /* ---------- Financial Life Calendar ---------- */

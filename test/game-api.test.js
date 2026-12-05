@@ -79,7 +79,7 @@ test('export -> import round trip into a fresh account keeps money data and game
 });
 test('isolation: the other person sees none of it, and delete wipes game tables', async () => {
   const g = (await call('/api/game', 'GET', null, T2)).json; assert.equal(g.bosses.length, 0); assert.equal(g.capsules.length, 0); assert.ok(g.level.xp < 100);
-  await call('/api/account', 'DELETE'); for (const t of ['xp_events', 'game', 'debt_peaks', 'capsules', 'budgets']) assert.equal(db.prepare(`SELECT count(*) c FROM ${t} WHERE user_id=?`).get(ME).c, 0, t);
+  await call('/api/account', 'DELETE', { password: 'jordan-long-pass' }); for (const t of ['xp_events', 'game', 'debt_peaks', 'capsules', 'budgets']) assert.equal(db.prepare(`SELECT count(*) c FROM ${t} WHERE user_id=?`).get(ME).c, 0, t);
 });
 test('sample data loads into an empty profile, refuses a full one, and clears', async () => {
   const t = (await call('/api/signup', 'POST', { name: 'Demo', password: 'demo-long-password' }, null)).json.token;

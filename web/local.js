@@ -59,8 +59,11 @@ function call(app, method, path, body, token) {
 
 // ---------- profiles ----------
 function newDb() { return Dmod.schema(wrap(new SQL.Database())); }
-async function persist() {
-  if (!active) return; clearTimeout(saveTimer); saveTimer = null; const a = active;
+/* Every write of a profile goes through one queue, so a save that started with the old key can never land after a password
+   change has written the profile with the new one (PD-03). */
+let chain = Promise.resolve(); const serial = fn => { const r = chain.then(fn, fn); chain = r.catch(() => {}); return r; };
+function persist() { const a = active; if (!a) return Promise.resolve(); clearTimeout(saveTimer); saveTimer = null; return serial(() => persistNow(a)); }
+async function persistNow(a) {
   const { iv, data } = await seal(a.key, a.db.sdb.export()); const p = await getProfile(a.pid); if (!p) return;
   // Rollback safety: current data goes in its own slot (iv4/data4). The original slot (iv/data) is never rewritten, so an
   // older build (which only reads iv/data) sees the untouched pre-upgrade copy instead of misreading upgraded data.
@@ -91,6 +94,16 @@ async function local(method, path, bodyText, token) {
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     return r;
   }
+  /* PD-02: a forgotten password cannot be recovered; the profile can only be removed from this device. The exact name must be
+     typed and the loss acknowledged, so nobody removes another person's profile by a slip. */
+  if (path === '/api/profiles/remove' && method === 'POST') {
+    const ps = await allProfiles(); const p = body.id != null ? ps.find(x => x.id === Number(body.id)) : ps.find(x => nameKey(x.name) === nameKey(body.name));
+    if (!p) return json(404, { error: 'No such profile on this device.' });
+    if (active && active.pid === p.id) return json(409, { error: 'This Vault is open. Delete it from Me instead.' });
+    if (!body.confirmName || nameKey(body.confirmName) !== nameKey(p.name)) return json(400, { error: `Type the profile's name exactly (${p.hidden && body.id == null ? 'as you typed it to find it' : p.name}) to remove it. Nothing was removed.`, field: 'confirmName' });
+    if (body.acknowledge !== true) return json(400, { error: 'Confirm that you understand the data cannot be recovered. Nothing was removed.', field: 'acknowledge' });
+    await delProfile(p.id); return json(200, { removed: true, name: p.name });
+  }
   if (path === '/api/login' && method === 'POST') {
     const ps = await allProfiles(); const p = body.id != null ? ps.find(x => x.id === Number(body.id)) : body.name != null ? ps.find(x => nameKey(x.name) === nameKey(body.name)) : ps.find(x => x.email && x.email === String(body.email || '').toLowerCase().trim());
     if (!p) return json(401, { error: body.name != null ? 'No Vault with that name in this browser. Check the spelling, or create one.' : 'No such profile on this device.' });
@@ -105,8 +118,12 @@ async function local(method, path, bodyText, token) {
   if (!active || token !== active.token) return json(401, { error: 'Sign in required.' });
   if (path === '/api/me' && method === 'PUT' && body.name != null && await nameTaken(body.name, active.pid)) return json(409, { error: takenMsg(String(body.name).trim()) });
   if (path === '/api/logout') { await persist(); lock(); return json(200, { ok: true }); }
+  if (path === '/api/password' && method === 'POST') return serial(() => changePassword(body));
+  /* F-83: a restored backup brings its owner's name; each profile here is its own database, so the server cannot see that
+     another profile on this device already has that name. Keep this profile's own name then, so two profiles never share one. */
+  if (path === '/api/import' && method === 'POST' && body.data && body.data.me && body.data.me.name != null && await nameTaken(body.data.me.name, active.pid)) { body.data.me = { ...body.data.me }; delete body.data.me.name; bodyText = JSON.stringify(body); }
   const r = await call(active.app, method, path, bodyText || null, token);
-  if (path === '/api/account' && method === 'DELETE' && r.status === 200) { await delProfile(active.pid); active = null; clearTimeout(saveTimer); return r; }
+  if (path === '/api/account' && method === 'DELETE' && r.status === 200) { const pid = active.pid; active = null; clearTimeout(saveTimer); saveTimer = null; await serial(() => delProfile(pid)); return r; }
   // uploads and document reads are saved before the answer returns, whatever the answer: a document stored and waiting for
   // your confirmation (409) must survive a refresh or a closed tab (A1)
   if (/^\/api\/(?:upload|documents)\b/.test(path) && method !== 'GET') await persist();
@@ -115,6 +132,36 @@ async function local(method, path, bodyText, token) {
     if ((path === '/api/game' && method === 'GET') || path === '/api/me') { try { const j = JSON.parse(r.body); const p = await getProfile(active.pid); if (p) { if (j.me) { p.name = j.me.name; p.avatar = j.me.avatar; } if (j.level) p.level = j.level.level; if (j.name) p.name = j.name; if (j.avatar) p.avatar = j.avatar; if (typeof j.hidden === 'boolean') p.hidden = j.hidden; await putProfile(p); } } catch {} }
   }
   return r;
+}
+
+/* PD-03 change password, atomically. Both encryption layers move to the new password together:
+   - inside the database, the in-page server wraps the same data key with the new password (documents stay readable)
+   - outside, the database is sealed again under a key derived from the new password and a new salt; the pre-upgrade copy
+     kept for rollback is sealed again too, so an older build still opens with the new password
+   Nothing is written until both copies are sealed and opened again with the new password. The profile is then saved in one
+   IndexedDB write: an interruption before it leaves the old password working and every record intact; after it, the new one. */
+async function changePassword(body) {
+  const a = active; const cur = String(body.current || ''), nxt = String(body.next || '');
+  if (nxt.length < 10) return json(400, { error: 'The new password needs 10 or more characters.', field: 'next' });
+  if (nxt === cur) return json(400, { error: 'The new password must be different from the current one.', field: 'next' });
+  const p = await getProfile(a.pid); if (!p) return json(404, { error: 'This profile is no longer on this device.' });
+  if (p.lockUntil > Date.now()) return json(429, { error: 'Too many attempts. Try again in a few minutes.' });
+  let oldKey; try { oldKey = await deriveKey(cur, p.salt); await open(oldKey, p.data4 ? p.iv4 : p.iv, p.data4 || p.data); }
+  catch { p.fails = (p.fails || 0) + 1; if (p.fails >= 5) { p.fails = 0; p.lockUntil = Date.now() + 3e5; } await putProfile(p); return json(403, { error: 'The current password is not right. Nothing was changed.', field: 'current' }); }
+  const uid = a.db.prepare('SELECT id FROM users LIMIT 1').get().id; const cols = Dmod.rewrapUserKeys(a.db.prepare('SELECT * FROM users WHERE id=?').get(uid), cur, nxt);
+  if (!cols) return json(403, { error: 'The current password is not right. Nothing was changed.', field: 'current' });
+  const setCols = d => d.prepare('UPDATE users SET salt=?, pw_hash=?, dek_iv=?, dek_tag=?, dek_enc=? WHERE id=?').run(cols.salt, cols.pw_hash, cols.dek_iv, cols.dek_tag, cols.dek_enc, uid);
+  const rekey = bytes => { const d = new SQL.Database(bytes); try { setCols(wrap(d)); return d.export(); } finally { d.close(); } };
+  clearTimeout(saveTimer); saveTimer = null;
+  const now = rekey(a.db.sdb.export()); const orig = p.data ? rekey(await open(oldKey, p.iv, p.data)) : null;
+  const salt = crypto.getRandomValues(new Uint8Array(16)), key = await deriveKey(nxt, salt); const s4 = await seal(key, now), s0 = orig ? await seal(key, orig) : null;
+  /* check before writing: both sealed copies open with the new password, and the data key unwraps with it */
+  const check = await open(key, s4.iv, s4.data); const cd = new SQL.Database(check); try { if (!Dmod.unlock(wrap(cd).prepare('SELECT * FROM users WHERE id=?').get(uid), nxt)) throw new Error('check failed'); } finally { cd.close(); }
+  if (s0) await open(key, s0.iv, s0.data);
+  const np = { ...p, salt, iv4: s4.iv, data4: s4.data, schema: Dmod.SCHEMA_VERSION, fails: 0, lockUntil: 0, updated: new Date().toISOString(), passwordChanged: new Date().toISOString() };
+  if (s0) { np.iv = s0.iv; np.data = s0.data; }
+  await putProfile(np);
+  setCols(a.db); a.key = key; persistSoon(); return json(200, { ok: true });
 }
 
 // ---------- route /api/* calls to the in-page server ----------

@@ -21,5 +21,5 @@ test('descriptions are redacted, scenarios and letters work, new data is isolate
   assert.ok((await call('/api/intel/scenario', 'POST', { type: 'raise', annual: 5000, netMonthly: 300 })).json.after); /* changed in Phase 2 (P2-14): take-home given, no assumed tax */ assert.equal((await call('/api/intel/scenario', 'POST', { type: 'bad' })).status, 400);
   assert.ok((await call('/api/intel/letter', 'POST', { type: 'goodwill', fields: { creditor: 'Bank' } })).json.text.includes('Bank'));
   const T2 = (await call('/api/signup', 'POST', { email: 'j@x.com', password: 'another-long-pass-2' }, null)).json.token; assert.equal((await call('/api/income_entries', 'GET', null, T2)).json.length, 0);
-  await call('/api/account', 'DELETE'); for (const t of ['income_entries', 'deadlines', 'negotiations']) assert.equal(db.prepare(`SELECT count(*) c FROM ${t} WHERE user_id=1`).get().c, 0);
+  await call('/api/account', 'DELETE', { password: 'a-long-password-1' }); for (const t of ['income_entries', 'deadlines', 'negotiations']) assert.equal(db.prepare(`SELECT count(*) c FROM ${t} WHERE user_id=1`).get().c, 0);
 });

@@ -46,9 +46,9 @@ function sim() {
 }
 function simInputs() { const T = SIMTYPES[SIMT]; const o = {}; for (const [k] of [...T.fields, ...T.optional, ['customStart']]) { const v = p3v('sm_' + k); if (v !== '') o[k] = Number(v); } return o; }
 async function simRun() { SIMIN = simInputs(); const r = await _api('/api/sim/preview', 'POST', { type: SIMT, inputs: SIMIN }); SIMR = r.j; render(); }
-async function simSave() { const name = prompt('Name this scenario', SIMTYPES[SIMT].label); if (name == null) return; const r = await api('/api/scenarios', 'POST', { type: SIMT, name, inputs: SIMIN }); if (!r.ok) return toast(esc(r.j.error)); toast('Saved. It never changes your real numbers.'); render(); }
+async function simSave() { const name = await vPrompt('Name this scenario', SIMTYPES[SIMT].label); if (name == null) return; const r = await api('/api/scenarios', 'POST', { type: SIMT, name, inputs: SIMIN }); if (!r.ok) return toast(esc(r.j.error)); toast('Saved. It never changes your real numbers.'); render(); }
 async function scnDo(id, act) { const r = await api(`/api/scenarios/${id}/${act}`, 'POST', {}); if (r.status === 409) { toast('Your numbers changed - review the new result first.'); SCNS = null; return render(); } if (!r.ok) return toast(esc(r.j.error)); if (r.j.text) toast(esc(r.j.text)); render(); }
-async function scnDel(id) { if (!confirm('Delete this scenario?')) return; await api('/api/scenarios/' + id, 'DELETE'); render(); }
+async function scnDel(id) { if (!await vConfirm('Delete this scenario?')) return; await api('/api/scenarios/' + id, 'DELETE'); render(); }
 function scnOpen(id) { const s = SCNS.scenarios.find(x => x.id === id); if (!s) return; SIMT = s.type; SIMIN = s.inputs; SIMR = s.result; render(); }
 
 /* ---------- Goal Architect ---------- */
@@ -56,7 +56,7 @@ function architect() {
   if (!ARCH) { _api(`/api/architect?months=${ARCHM}${ARCHS ? '&straight=1' : ''}`).then(r => { ARCH = r.j; render(); }); return '<p class="mut">Planning…</p>'; }
   const a = ARCH; const tbl = p => `<table class="t" style="margin-top:8px"><tr><th>Goal</th><th>Needs / mo</th><th>Gets / mo</th><th>Per paycheck</th></tr>${p.goals.map(g => `<tr><td>${esc(g.name)}<div class="mut" style="font-size:12px">${esc(g.status)}${g.kind === 'debt' ? ' · paid through your debt plan' : ''}</div></td><td>${g.neededMonthly == null ? '-' : $$(g.neededMonthly)}</td><td>${$$(g.funded)}</td><td>${$$(g.perPaycheck)}</td></tr>`).join('')}<tr><td><b>Total</b></td><td><b>${$$(p.totalNeededMonthly)}</b></td><td><b>${$$(p.allocated)}</b></td><td></td></tr></table>`;
   return `<div class="card"><h2 style="font-size:22px">Goal Architect</h2><div class="mut">One plan for all of your goals: each dollar is given one job, after bills, minimums and your cushion.</div>
-      <div class="lifechips" style="margin:10px 0">${[6, 12, 24, 36].map(m => `<a class="${m === ARCHM ? 'on' : ''}" onclick="ARCHM=${m};ARCH=null;render()">${m} months</a>`).join('')}<a onclick="const m=prompt('How many months?', ARCHM);if(m&&Number(m)>0){ARCHM=Number(m);ARCH=null;render()}">Custom</a></div>
+      <div class="lifechips" style="margin:10px 0">${[6, 12, 24, 36].map(m => `<a class="${m === ARCHM ? 'on' : ''}" onclick="ARCHM=${m};ARCH=null;render()">${m} months</a>`).join('')}<a onclick="(async()=>{const m=await vPrompt('How many months?', ARCHM);if(m&&Number(m)>0){ARCHM=Number(m);ARCH=null;render()}})()">Custom</a></div>
       <label class="mut"><input type="checkbox" ${ARCHS ? 'checked' : ''} onchange="ARCHS=this.checked;ARCH=null;render()" style="width:auto"> Straight-line view (no interest)</label>
       ${a.needs ? `<div class="q" style="margin-top:8px">${esc(a.text)}</div>` : `${a.goals.length ? tbl(a) : '<div class="mut" style="margin-top:8px">No goals yet - add them on Plan, or try the what-if below.</div>'}<div class="q" style="margin-top:8px">${esc(a.text)}</div>${a.warnings.map(w => `<div class="mut">· ${esc(w)}</div>`).join('')}<div class="note">${esc(a.note)} Free money: ${$$(a.surplusMonthly)} a month (${esc(a.freeMoneyFrom)}).</div>`}</div>
     <div class="card"><h3>What if I wanted…</h3><div class="mut">List goals and amounts to see what they need together. Nothing is saved unless you add them.</div>
@@ -99,7 +99,7 @@ async function inbAdd() { const text = p3v('ib_t'); if (!text.trim()) return toa
 async function inbFile(el) { const f = el.files && el.files[0]; if (!f) return; let t = null; try { t = await fileText(f); } catch (e) { t = null; }
   if (!t || !t.trim()) return toast('I could not read that file here. Type the key numbers (price, rent, terms) into the box instead.'); $('#ib_t').value = t.slice(0, 50000); toast('Read it - check the text, then press Read it.'); }
 async function inbDrop(id) { await api('/api/inbox/' + id, 'PUT', { keepOriginal: false }); render(); }
-async function inbDel(id) { if (!confirm('Delete this item?')) return; await api('/api/inbox/' + id, 'DELETE'); render(); }
+async function inbDel(id) { if (!await vConfirm('Delete this item?')) return; await api('/api/inbox/' + id, 'DELETE'); render(); }
 
 /* ---------- money tools ---------- */
 const TOOLS = [['lifestyle', 'Cost of my lifestyle'], ['salary', 'Salary target'], ['domino', 'Domino effect'], ['opportunity', 'Opportunity cost'], ['stress', 'Stress test'], ['waiting', 'Cost of waiting'], ['negotiate', 'Negotiation coach']];

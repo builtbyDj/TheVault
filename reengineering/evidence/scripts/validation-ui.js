@@ -9,6 +9,7 @@
    7. deleting the profile (both delete buttons, typed name) removes it from the browser; a new profile starts empty
    Usage: node reengineering/evidence/scripts/validation-ui.js <url-or-file> <shots dir> <out.json> <label> */
 'use strict';
+const { autoDialogs, setAnswer } = require('./vdlg-auto');
 const { chromium } = require('playwright'); const path = require('path'); const fs = require('fs');
 const HH = require('../../../test/pdfcorpus/household');
 const [TARGET, SHOTS, OUT, LABEL = 'single-file'] = process.argv.slice(2); const res = { build: LABEL, errors: [], external: [], steps: {}, checks: [] };
@@ -24,7 +25,8 @@ const check = (what, got, want, ok = typeof want === 'number' ? near(got, want) 
   const extra = [{ name: 'scanned-checking-2026-12.pdf', buffer: scanned }, { name: 'cu-two-accounts.pdf', buffer: fs.readFileSync(path.join(EV, 'pdfcorpus-heldout', 'cu-two-accounts.pdf')) }, { name: 'steadfast-brokerage.pdf', buffer: fs.readFileSync(path.join(EV, 'pdfcorpus-heldout2', 'steadfast-brokerage.pdf')) }];
   const ctx = await b.newContext({ viewport: { width: 390, height: 860 }, deviceScaleFactor: 2, acceptDownloads: true }); const p = await ctx.newPage();
   let promptAnswer = null; p.on('pageerror', e => res.errors.push(e.message)); p.on('request', r => { const u = r.url(); if (!u.startsWith(origin) && !/^(data|blob|file):/.test(u)) res.external.push(u); });
-  p.on('dialog', d => (d.type() === 'prompt' ? d.accept(promptAnswer || '') : d.accept()));
+  p.on('dialog', d => (d.type() === 'prompt' ? d.accept(promptAnswer || '') : d.accept())); await autoDialogs(p);
+  const answer = a => setAnswer(p, a);
   const shot = async name => p.screenshot({ path: path.join(SHOTS, `validation-${LABEL}-${name}.png`), fullPage: true });
   const api = (u, m = 'GET', body) => p.evaluate(([u2, m2, b2]) => _api(u2, m2, b2).then(r => r.j), [u, m, body]);
   const go = async (t, extraJs = '') => { await p.evaluate(([t2, e]) => { try { closeOverlay(); } catch (x) {} if (e) eval(e); tab = t2; render(); }, [t, extraJs]); await p.waitForTimeout(1500); };
@@ -76,16 +78,18 @@ const check = (what, got, want, ok = typeof want === 'number' ? near(got, want) 
   check('no request left the page\'s origin', res.external.length, 0);
 
   /* 7. delete this profile on Me (typed name), then a fresh profile has nothing in it */
-  const name1 = await p.evaluate(() => GM && GM.me && GM.me.name); promptAnswer = name1; await go('me'); await p.locator('button:has-text("Delete my account")').first().click(); await p.waitForTimeout(3000);
+  const name1 = await p.evaluate(() => GM && GM.me && GM.me.name); promptAnswer = name1; await answer({ text: name1, password: PW }); await go('me'); await p.locator('button:has-text("Delete my account")').first().click(); await p.waitForTimeout(3000);
   const left = await p.evaluate(() => new Promise(ok => { const r = indexedDB.open('vault-local', 1); r.onsuccess = () => { const t = r.result.transaction('profiles', 'readonly').objectStore('profiles').getAll(); t.onsuccess = () => ok(t.result.map(x => x.name)); }; }));
   check('deleted profile is gone from this browser', left.includes(name1), false); await shot('06-after-delete');
   await p.goto(TARGET); await p.waitForTimeout(2200); await create('Fresh start ' + LABEL);
   const f = { docs: (await api('/api/documents/status')).total, accounts: ((await api('/api/accounts')).accounts || []).map(a => [a.name, a.txCount]), debts: (await api('/api/state')).debts.length, evidence: (await api('/api/evidence')).documents.length, income: (await api('/api/picture')).income.monthly ?? null };
   res.steps.fresh = f; check('fresh profile: no documents', f.docs, 0); check('fresh profile: only the empty starting account', f.accounts, [['Main account', 0]]); check('fresh profile: no debts', f.debts, 0); check('fresh profile: empty report', f.evidence, 0); check('fresh profile: no income', f.income, null);
-  /* the other delete button ("Delete everything" on Privacy, backup & account) uses the same typed-name flow */
-  promptAnswer = 'wrong name'; await go('priv'); await p.locator('button:has-text("Delete everything")').first().click(); await p.waitForTimeout(1500);
-  check('Delete everything: a wrong name deletes nothing', (await api('/api/documents/status')) != null, true);
-  promptAnswer = 'Fresh start ' + LABEL; await go('priv'); await p.locator('button:has-text("Delete everything")').first().click(); await p.waitForTimeout(3000);
+  /* the other delete button ("Delete my Vault" on Privacy, backup & account) uses the same flow: typed name and password (PD-07) */
+  await answer({ text: 'wrong name', password: PW }); await go('priv'); await p.locator('button:has-text("Delete my Vault")').first().click(); await p.waitForTimeout(1500);
+  check('Delete my Vault: a wrong name deletes nothing', ((await api('/api/documents/status')) || {}).total, 0); await p.evaluate(() => { const n = document.getElementById('vdlg-no'); if (n) n.click(); });
+  await answer({ text: 'Fresh start ' + LABEL, password: 'not-the-password' }); await go('priv'); await p.locator('button:has-text("Delete my Vault")').first().click(); await p.waitForTimeout(2500);
+  check('Delete my Vault: a wrong password deletes nothing', ((await api('/api/documents/status')) || {}).total, 0); await p.evaluate(() => { const n = document.getElementById('vdlg-no'); if (n) n.click(); });
+  await answer({ text: 'Fresh start ' + LABEL, password: PW }); await go('priv'); await p.locator('button:has-text("Delete my Vault")').first().click(); await p.waitForTimeout(3000);
   const left2 = await p.evaluate(() => new Promise(ok => { const r = indexedDB.open('vault-local', 1); r.onsuccess = () => { const t = r.result.transaction('profiles', 'readonly').objectStore('profiles').getAll(); t.onsuccess = () => ok(t.result.map(x => x.name)); }; }));
   check('Delete everything: the profile is gone', left2.includes('Fresh start ' + LABEL), false); check('no profiles left in this browser', left2.length, 0);
   check('no page errors', res.errors.length, 0); check('no request left the page\'s origin (whole run)', res.external.length, 0);

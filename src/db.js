@@ -147,7 +147,15 @@ function unlock(user, password) {
   const d = crypto.createDecipheriv('aes-256-gcm', kek, Buffer.from(user.dek_iv)); d.setAuthTag(Buffer.from(user.dek_tag));
   return Buffer.concat([d.update(Buffer.from(user.dek_enc)), d.final()]);
 }
+/* Change a password without touching the data: the same data key is unwrapped with the old password and wrapped again
+   with the new one (PD-03). Returns null when the old password is wrong. */
+function rewrapUserKeys(user, oldPassword, newPassword) {
+  const dek = unlock(user, oldPassword); if (!dek) return null;
+  const salt = crypto.randomBytes(16), dk = scrypt(newPassword, salt), auth = dk.subarray(0, 32), kek = dk.subarray(32), iv = crypto.randomBytes(12);
+  const c = crypto.createCipheriv('aes-256-gcm', kek, iv), enc = Buffer.concat([c.update(dek), c.final()]);
+  return { salt, pw_hash: crypto.createHash('sha256').update(auth).digest(), dek_iv: iv, dek_tag: c.getAuthTag(), dek_enc: enc };
+}
 function encrypt(dek, buf) { const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', dek, iv); const data = Buffer.concat([c.update(buf), c.final()]); return { iv, tag: c.getAuthTag(), data }; }
 function decrypt(dek, row) { const d = crypto.createDecipheriv('aes-256-gcm', dek, Buffer.from(row.iv)); d.setAuthTag(Buffer.from(row.tag)); return Buffer.concat([d.update(Buffer.from(row.data)), d.final()]); }
 const audit = (db, uid, action, detail = '') => db.prepare('INSERT INTO audit(user_id,ts,action,detail) VALUES(?,?,?,?)').run(uid, new Date().toISOString(), action, String(detail).slice(0, 500));
-module.exports = { SCHEMA_VERSION, NewerSchemaError, schemaVersionOf, open, schema, ensureDefaultAccount, TXCOLS, newUserKeys, unlock, encrypt, decrypt, audit };
+module.exports = { SCHEMA_VERSION, NewerSchemaError, schemaVersionOf, open, schema, ensureDefaultAccount, TXCOLS, newUserKeys, unlock, rewrapUserKeys, encrypt, decrypt, audit };

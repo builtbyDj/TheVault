@@ -97,3 +97,16 @@ nav a .ic { height: 24px; display: flex !important; justify-content: center; ali
 .legend i { border: 1px solid var(--line2); }
 .wx .sky { color: var(--ink); }
 .ico { color: inherit; }
+
+/* Product DNA PD-06: a visible ring for keyboard focus only (never on tap or click); inputs keep their white border */
+:focus-visible { outline: 2px solid var(--ink) !important; outline-offset: 3px; }
+:focus:not(:focus-visible) { outline: none; }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none !important; }
+input[type=checkbox]:focus-visible { outline: 2px solid var(--ink) !important; outline-offset: 3px; }
+/* password field with Show / Hide */
+.pwrow { display: flex; gap: 8px; align-items: center; }
+.pwrow input { flex: 1; min-width: 0; }
+.pwrow .pwt { flex: none; padding: 10px 14px; font-size: 13px; }
+#alwarn { bottom: 140px; }
+/* the Vault's own dialog never grows past the screen: a long one (the privacy statement) scrolls inside the box */
+#vdlg .box { max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; }

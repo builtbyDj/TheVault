@@ -46,9 +46,9 @@ function memory() {
     <div class="card"><h3>Conversation</h3><div class="mut">The coach keeps your last 50 questions so follow-ups like "that card" work. Clear them any time.</div><button class="ghost" style="margin-top:8px" onclick="memClearChat()">Clear conversation history</button></div>`;
 }
 async function memAdd() { const r = await api('/api/memory', 'POST', { text: $('#mm_t').value, layer: $('#mm_l').value }); if (!r.ok) return toast(esc(r.j.error)); render(); }
-async function memEdit(id) { const it = MEMV.items.find(i => i.id === id); const t = prompt('Edit', it ? it.text : ''); if (t == null) return; await api('/api/memory/' + id, 'PUT', { text: t }); render(); }
-async function memDel(id) { if (!confirm('Delete this from your memory?')) return; await api('/api/memory/' + id, 'DELETE'); render(); }
-async function memClearChat() { if (!confirm('Clear the conversation history?')) return; await api('/api/coach/history', 'DELETE'); CH = []; toast('Cleared.'); }
+async function memEdit(id) { const it = MEMV.items.find(i => i.id === id); const t = await vPrompt('Edit', it ? it.text : ''); if (t == null) return; await api('/api/memory/' + id, 'PUT', { text: t }); render(); }
+async function memDel(id) { if (!await vConfirm('Delete this from your memory?')) return; await api('/api/memory/' + id, 'DELETE'); render(); }
+async function memClearChat() { if (!await vConfirm('Clear the conversation history?')) return; await api('/api/coach/history', 'DELETE'); CH = []; toast('Cleared.'); }
 
 /* ---------- AI and data consent ---------- */
 function consent() {
