@@ -17,7 +17,7 @@ const res = { errors: [], external: [], stages: {}, checks: [] }; const check = 
 const touch = d => { const t = new Date(); for (const f of fs.readdirSync(d, { withFileTypes: true })) { const q = path.join(d, f.name); if (f.isDirectory()) touch(q); else fs.utimesSync(q, t, t); } };
 const serve = dir => { touch(dir); try { fs.unlinkSync(LINK); } catch (e) {} fs.symlinkSync(dir, LINK); };
 (async () => {
-  serve(NEW); const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 390, height: 860 } }); const p = await ctx.newPage();
+  serve(NEW); const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 390, height: 860 } }); const p = await ctx.newPage(); const UW = require('./upload-wait')(p, res);
   p.on('pageerror', e => res.errors.push(e.message)); p.on('request', r => { const u = r.url(); if (!u.startsWith(new URL(URL0).origin) && !/^(data|blob):/.test(u)) res.external.push(u); }); p.on('dialog', d => d.accept()); await autoDialogs(p);
   const api = (u, m = 'GET', body) => p.evaluate(([u2, m2, b2]) => _api(u2, m2, b2).then(r => r.j), [u, m, body]);
   const snap = async () => { const st = await api('/api/state'); const ac = await api('/api/accounts'); const ds = await api('/api/documents/status'); const ver = await p.evaluate(() => fetch('version.json', { cache: 'no-store' }).then(r => r.json())); return { build: ver.commit, accounts: (ac.accounts || ac).map(a => [a.name, a.type, a.balance, a.txCount]).sort(), debts: (st.debts || []).map(d => [d.name, d.balance, d.apr, d.min_payment]).sort(), documents: ds.total, transactions: (ac.accounts || ac).reduce((n, a) => n + (a.txCount || 0), 0) }; };
@@ -28,8 +28,8 @@ const serve = dir => { touch(dir); try { fs.unlinkSync(LINK); } catch (e) {} fs.
   await p.evaluate(() => { window.celebrate = () => false; try { closeOverlay(); } catch (e) {} tab = 'docs'; render(); }); await p.waitForTimeout(1500);
   const files = ['checking-2026-10.pdf', 'checking-2026-11.pdf', 'juniper-2026-11.pdf', 'paystub-2026-11-20.pdf'];
   await p.setInputFiles('#file', files.map(n => ({ name: n, mimeType: 'application/pdf', buffer: fs.readFileSync(path.join(EV, 'pdfcorpus-household', n)) })));
-  await p.click('button:has-text("Upload")'); await p.waitForSelector('#upreport', { timeout: 120000 }); await p.waitForTimeout(1500);
-  for (let i = 0; i < 3 && await p.locator('button:has-text("File these")').count(); i++) { await p.click('button:has-text("File these")'); await p.waitForTimeout(4000); }
+  await UW.uploadAndWait('upload', null);
+  await UW.fileThese('file these');
   for (let i = 0; i < 6; i++) { if (!await p.evaluate(() => !!EX)) break; await p.click('button:has-text("Confirm and save")'); await p.waitForTimeout(1500); }
   const A = await snap(); res.stages.newBuild = A;
   const pc = await p.evaluate(pw => _api('/api/password', 'POST', { current: pw, next: 'rollback-pass-changed-2' }).then(r => r.status), PW); res.passwordChanged = pc === 200; if (pc === 200) { PW = 'rollback-pass-changed-2'; await p.evaluate(async () => { await logout(); }); }

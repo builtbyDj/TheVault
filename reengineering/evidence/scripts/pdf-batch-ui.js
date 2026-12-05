@@ -13,12 +13,12 @@ const pdfOf = (dir, d) => ({ name: d.name, mimeType: 'application/pdf', buffer: 
 (async () => {
   fs.mkdirSync(SHOTS, { recursive: true }); const A = corpus(), B = heldout();
   const b = await chromium.launch(); const origin = /^https?:/.test(TARGET) ? new URL(TARGET).origin : 'file://';
-  const ctx = await b.newContext({ viewport: { width: 390, height: 860 }, deviceScaleFactor: 2 }); const p = await ctx.newPage();
+  const ctx = await b.newContext({ viewport: { width: 390, height: 860 }, deviceScaleFactor: 2 }); const p = await ctx.newPage(); const UW = require('./upload-wait')(p, res);
   p.on('pageerror', e => res.errors.push(e.message)); p.on('request', r => { const u = r.url(); if (!u.startsWith(origin) && !/^(data|blob|file):/.test(u)) res.external.push(u); }); p.on('dialog', d => d.accept()); await autoDialogs(p);
   const shot = async name => p.screenshot({ path: path.join(SHOTS, `pdfbatch-${LABEL}-${name}.png`), fullPage: true });
   const api = (u, m = 'GET', body) => p.evaluate(([u2, m2, b2]) => _api(u2, m2, b2).then(r => r.j), [u, m, body]);
   const go = async (t, extra = '') => { await p.evaluate(([t2, e]) => { try { closeOverlay(); } catch (x) {} if (e) eval(e); tab = t2; render(); }, [t, extra]); await p.waitForTimeout(1200); };
-  const fileAll = async () => { for (let i = 0; i < 3 && await p.locator('button:has-text("File these")').count(); i++) { await p.click('button:has-text("File these")'); await p.waitForTimeout(4000); } };
+  const fileAll = label => UW.fileThese(label);
   await p.goto(TARGET); await p.waitForTimeout(2200); if (await p.locator('text=Create a new Vault').count()) await p.click('text=Create a new Vault');
   await p.fill('#cn', 'PDF batch ' + LABEL); await p.fill('#cp', PW); await p.fill('#cp2', PW); await p.click('text=Next: make your avatar'); await p.waitForTimeout(400); await p.locator('button:has-text("Create my Vault")').click(); await p.waitForTimeout(2500);
   await p.evaluate(() => { window.celebrate = () => false; try { closeOverlay(); } catch (e) {} });
@@ -33,17 +33,17 @@ const pdfOf = (dir, d) => ({ name: d.name, mimeType: 'application/pdf', buffer: 
   const st1 = await api('/api/documents/status'); res.steps.afterReload = { storedWhenReloaded: stored, total: st1.total, missing: st1.missing.map(m => [m.name, m.state]), docs: st1.docs.map(d => [d.name, d.status, d.reached, d.failure && d.failure.stage]) };
   await shot('01-after-reload');
   // 2. the same ten files chosen again: stored ones are not stored twice, the missing ones arrive; one confirmation pass
-  await p.setInputFiles('#file', A.map(d => pdfOf('pdfcorpus', d))); await p.click('button:has-text("Upload")'); await p.waitForSelector('#upreport', { timeout: 120000 }); await p.waitForTimeout(1500);
+  await p.setInputFiles('#file', A.map(d => pdfOf('pdfcorpus', d))); await UW.uploadAndWait('household again', A.map(d => d.name));
   res.steps.secondReport = await p.evaluate(() => ({ lines: UPR.lines.map(l => [l.name, l.status, l.what]), groups: UPR.plan ? UPR.plan.groups.map(g => [g.suggestedName, g.type, g.institution, g.last4, (g.files || []).length]) : [] })); await shot('02-report');
-  await fileAll(); await p.waitForTimeout(1500);
+  res.steps.fileHousehold = await fileAll('household');
   // values to review (card statements, paystub): accepted as read
   res.steps.reviewQueue = await p.evaluate(() => (EXQ || []).map(x => [x._file, x.type, Object.keys(x.fields || {}).join(',')]));
   // 3. the held-out batch: seven more documents, never used to tune the readers' first version
-  await go('docs'); await p.setInputFiles('#file', B.map(d => pdfOf('pdfcorpus-heldout', d))); await p.click('button:has-text("Upload")'); await p.waitForSelector('#upreport', { timeout: 120000 }); await p.waitForTimeout(1500);
+  await go('docs'); await p.setInputFiles('#file', B.map(d => pdfOf('pdfcorpus-heldout', d))); await UW.uploadAndWait('held-out', B.map(d => d.name));
   res.steps.heldoutReport = await p.evaluate(() => ({ lines: UPR.lines.map(l => [l.name, l.status, l.what, l.note]), groups: UPR.plan ? UPR.plan.groups.map(g => [g.suggestedName, g.type, g.institution, g.last4, (g.files || []).length]) : [] })); await shot('03-heldout-report');
-  await fileAll(); await p.waitForTimeout(1500);
+  res.steps.fileHeldout = await fileAll('held-out');
   // 4. a duplicate: the same file again is reported, never stored or filed twice
-  const before = await api('/api/transactions'); await go('docs'); await p.setInputFiles('#file', [pdfOf('pdfcorpus', A[0])]); await p.click('button:has-text("Upload")'); await p.waitForSelector('#upreport', { timeout: 60000 }); await p.waitForTimeout(1000);
+  const before = await api('/api/transactions'); await go('docs'); await p.setInputFiles('#file', [pdfOf('pdfcorpus', A[0])]); await UW.uploadAndWait('duplicate', [A[0].name]);
   const after = await api('/api/transactions'); res.steps.duplicate = { line: await p.evaluate(() => UPR.lines.map(l => [l.name, l.status, l.note])), rowsBefore: (before.transactions || before).length, rowsAfter: (after.transactions || after).length };
   // 5. the portfolio
   await go('docs', 'DST=null'); await p.waitForTimeout(1500); const st = await api('/api/documents/status');

@@ -23,7 +23,7 @@ const check = (what, got, want, ok = typeof want === 'number' ? near(got, want) 
   const sp = await b.newPage(); await sp.setContent('<canvas id="c" width="1100" height="1400"></canvas><script>const x=document.getElementById("c").getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,1100,1400);x.fillStyle="#000";x.font="34px serif";["BRIGHTWATER FEDERAL BANK","Everyday Checking - scanned copy","Statement Period 12/01/2026 through 12/31/2026","12/04 GREENLEAF MARKET #114   52.30","12/11 PRONTO FUEL 2290   41.20"].forEach((t,i)=>x.fillText(t,60,90+i*60));document.body.innerHTML="<img src=\'"+document.getElementById("c").toDataURL()+"\' style=\'width:100%\'>";</script>');
   const scanned = await sp.pdf({ format: 'Letter' }); await sp.close();
   const extra = [{ name: 'scanned-checking-2026-12.pdf', buffer: scanned }, { name: 'cu-two-accounts.pdf', buffer: fs.readFileSync(path.join(EV, 'pdfcorpus-heldout', 'cu-two-accounts.pdf')) }, { name: 'steadfast-brokerage.pdf', buffer: fs.readFileSync(path.join(EV, 'pdfcorpus-heldout2', 'steadfast-brokerage.pdf')) }];
-  const ctx = await b.newContext({ viewport: { width: 390, height: 860 }, deviceScaleFactor: 2, acceptDownloads: true }); const p = await ctx.newPage();
+  const ctx = await b.newContext({ viewport: { width: 390, height: 860 }, deviceScaleFactor: 2, acceptDownloads: true }); const p = await ctx.newPage(); const UW = require('./upload-wait')(p, res);
   let promptAnswer = null; p.on('pageerror', e => res.errors.push(e.message)); p.on('request', r => { const u = r.url(); if (!u.startsWith(origin) && !/^(data|blob|file):/.test(u)) res.external.push(u); });
   p.on('dialog', d => (d.type() === 'prompt' ? d.accept(promptAnswer || '') : d.accept())); await autoDialogs(p);
   const answer = a => setAnswer(p, a);
@@ -36,8 +36,8 @@ const check = (what, got, want, ok = typeof want === 'number' ? near(got, want) 
 
   /* 1. all 22 files at once */
   await go('docs'); await p.setInputFiles('#file', [...docs.map(d => ({ name: d.name, mimeType: 'application/pdf', buffer: fs.readFileSync(path.join(EV, 'pdfcorpus-household', d.name)) })), ...extra.map(e => ({ name: e.name, mimeType: 'application/pdf', buffer: e.buffer }))]);
-  await p.click('button:has-text("Upload")'); await p.waitForSelector('#upreport', { timeout: 240000 }); await p.waitForTimeout(1500); await shot('01-report');
-  for (let i = 0; i < 3 && await p.locator('button:has-text("File these")').count(); i++) { await p.click('button:has-text("File these")'); await p.waitForTimeout(5000); }
+  await UW.uploadAndWait('portfolio', null); await shot('01-report');
+  res.steps.filing = await UW.fileThese('portfolio');
   for (let i = 0; i < 10; i++) { const has = await p.evaluate(() => !!EX); if (!has) break; await p.click('button:has-text("Confirm and save")'); await p.waitForTimeout(1500); }
   await go('obligations', 'PIC=null'); await p.waitForTimeout(2000); if (await p.locator('button:has-text("Confirm these")').count()) { await p.click('button:has-text("Confirm these")'); await p.waitForTimeout(2500); }
 
@@ -51,7 +51,7 @@ const check = (what, got, want, ok = typeof want === 'number' ? near(got, want) 
   check('scanned PDF says nothing was read or assumed', /nothing was assumed|No text could be read/.test(shown), true);
 
   /* 3. the same PDF again */
-  await p.setInputFiles('#file', [{ name: 'checking-2026-10.pdf', mimeType: 'application/pdf', buffer: fs.readFileSync(path.join(EV, 'pdfcorpus-household', 'checking-2026-10.pdf')) }]); await p.click('button:has-text("Upload")'); await p.waitForTimeout(6000);
+  await p.setInputFiles('#file', [{ name: 'checking-2026-10.pdf', mimeType: 'application/pdf', buffer: fs.readFileSync(path.join(EV, 'pdfcorpus-household', 'checking-2026-10.pdf')) }]); await UW.uploadAndWait('duplicate', ['checking-2026-10.pdf']);
   const rep = await p.evaluate(() => (document.querySelector('#upreport') || {}).innerText || ''); res.steps.duplicateReport = rep.slice(0, 400); check('same PDF again: reported as already in the Vault', /already in your Vault/i.test(rep), true);
   check('same PDF again: still 22 documents', (await api('/api/documents/status')).total, 22);
   let acc = await api('/api/accounts'); let chk = (acc.accounts || acc).find(a => a.type === 'checking'); check('checking balance unchanged', chk.balance, X.accounts.find(a => a.type === 'checking').balance); check('checking rows unchanged', chk.txCount, X.accounts.find(a => a.type === 'checking').rows);
@@ -70,8 +70,8 @@ const check = (what, got, want, ok = typeof want === 'number' ? near(got, want) 
   await p.locator(`#evdoc_${jid} button:has-text("Remove it")`).click(); await p.waitForTimeout(3000);
   let sta = await api('/api/state'); let ju = sta.debts.find(d => d.name.startsWith('Juniper')); check('removed: Juniper back to the October statement', [ju.balance, ju.min_payment], [1914.77, 56]);
   check('removed: no longer listed', (await api('/api/documents/status')).docs.some(d => d.name === 'juniper-2026-11.pdf'), false);
-  await go('docs'); await p.setInputFiles('#file', [{ name: 'juniper-2026-11.pdf', mimeType: 'application/pdf', buffer: fs.readFileSync(path.join(EV, 'pdfcorpus-household', 'juniper-2026-11.pdf')) }]); await p.click('button:has-text("Upload")'); await p.waitForTimeout(6000);
-  for (let i = 0; i < 2 && await p.locator('button:has-text("File these")').count(); i++) { await p.click('button:has-text("File these")'); await p.waitForTimeout(4000); }
+  await go('docs'); await p.setInputFiles('#file', [{ name: 'juniper-2026-11.pdf', mimeType: 'application/pdf', buffer: fs.readFileSync(path.join(EV, 'pdfcorpus-household', 'juniper-2026-11.pdf')) }]); await UW.uploadAndWait('card statement', ['juniper-2026-11.pdf']);
+  await UW.fileThese('card statement');
   sta = await api('/api/state'); ju = sta.debts.find(d => d.name.startsWith('Juniper')); check('uploaded again: Juniper as before', [ju.balance, ju.min_payment, ju.apr], [1954.46, 57, 22.99]);
 
   /* 6. privacy */

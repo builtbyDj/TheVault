@@ -12,16 +12,15 @@ const [TARGET, SHOTS, OUT, LABEL = 'hosted'] = process.argv.slice(2); const res 
 const shot = async (p, name) => p.screenshot({ path: path.join(SHOTS, `p2-${LABEL}-${name}.png`), fullPage: true });
 (async () => {
   const b = await chromium.launch(); const origin = /^https?:/.test(TARGET) ? new URL(TARGET).origin : 'file://'; const S = R.household();
-  const ctx = await b.newContext({ viewport: { width: 390, height: 860 }, deviceScaleFactor: 2 }); const p = await ctx.newPage();
+  const ctx = await b.newContext({ viewport: { width: 390, height: 860 }, deviceScaleFactor: 2 }); const p = await ctx.newPage(); const UW = require('./upload-wait')(p, res);
   p.on('pageerror', e => res.errors.push(e.message)); p.on('request', r => { const u = r.url(); if (!u.startsWith(origin) && !/^(data|blob|file):/.test(u)) res.external.push(u); }); p.on('dialog', d => d.accept()); await autoDialogs(p);
   await p.goto(TARGET); await p.waitForTimeout(2200); if (await p.locator('text=Create a new Vault').count()) await p.click('text=Create a new Vault');
   await p.fill('#cn', 'Phase two ' + LABEL); await p.fill('#cp', 'phase2-ui-pass-1'); await p.fill('#cp2', 'phase2-ui-pass-1'); await p.click('text=Next: make your avatar'); await p.waitForTimeout(400); await p.locator('.pigtile').nth(11).click(); await p.click('text=Create my Vault'); await p.waitForTimeout(2600);
   await p.evaluate(() => { window.celebrate = () => false; try { closeOverlay(); } catch (e) {} });
   const go = async (t, extra = '') => { await p.evaluate(([t2, e]) => { try { closeOverlay(); } catch (x) {} if (e) eval(e); tab = t2; render(); }, [t, extra]); await p.waitForTimeout(1500); };
   const files = [...S.checking.map((t, i) => ['checking-' + i + '.txt', t]), ...S.wallet.map((t, i) => ['wallet-' + i + '.txt', t]), ...S.cardA.map((t, i) => ['card-a-' + i + '.txt', t]), ...S.cardB.map((t, i) => ['card-b-' + i + '.txt', t])];
-  await go('docs'); await p.setInputFiles('#file', files.map(([name, t]) => ({ name, mimeType: 'text/plain', buffer: Buffer.from(t) }))); await p.click('button:has-text("Upload")');
-  await p.waitForSelector('#upreport', { timeout: 60000 }); await p.waitForTimeout(1200);
-  if (await p.locator('button:has-text("File these")').count()) { await p.click('button:has-text("File these")'); await p.waitForTimeout(3000); }
+  await go('docs'); await p.setInputFiles('#file', files.map(([name, t]) => ({ name, mimeType: 'text/plain', buffer: Buffer.from(t) }))); await UW.uploadAndWait('upload', files.map(([n]) => n));
+  res.filing0 = await UW.fileThese('file these');
   res.checks.filed = await p.evaluate(() => UPR.results ? UPR.results.map(r => [r.status, r.reconciles]) : UPR.lines.map(l => [l.status]));
   // the money picture before confirming: held, with the proposals and the mentioned savings account
   await p.click('#topicture'); await p.waitForSelector('#picture', { timeout: 20000 }); await p.waitForTimeout(800); await shot(p, '01-picture-held');

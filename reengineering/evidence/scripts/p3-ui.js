@@ -10,7 +10,7 @@ const [TARGET, SHOTS, OUT, LABEL = 'hosted'] = process.argv.slice(2); const res 
 const shot = async (p, name) => p.screenshot({ path: path.join(SHOTS, `p3-${LABEL}-${name}.png`), fullPage: true });
 (async () => {
   const b = await chromium.launch(); const origin = /^https?:/.test(TARGET) ? new URL(TARGET).origin : 'file://'; const S = R.household();
-  const ctx = await b.newContext({ viewport: { width: 390, height: 860 }, deviceScaleFactor: 2 }); const p = await ctx.newPage();
+  const ctx = await b.newContext({ viewport: { width: 390, height: 860 }, deviceScaleFactor: 2 }); const p = await ctx.newPage(); const UW = require('./upload-wait')(p, res);
   p.on('pageerror', e => res.errors.push(e.message)); p.on('request', r => { const u = r.url(); if (!u.startsWith(origin) && !/^(data|blob|file):/.test(u)) res.external.push(u); }); p.on('dialog', d => d.accept()); await autoDialogs(p);
   await p.goto(TARGET); await p.waitForTimeout(2200); if (await p.locator('text=Create a new Vault').count()) await p.click('text=Create a new Vault');
   await p.fill('#cn', 'Phase three ' + LABEL); await p.fill('#cp', 'phase3-ui-pass-1'); await p.fill('#cp2', 'phase3-ui-pass-1'); await p.click('text=Next: make your avatar'); await p.waitForTimeout(400); await p.locator('.pigtile').nth(3).click(); await p.click('text=Create my Vault'); await p.waitForTimeout(2600);
@@ -23,10 +23,9 @@ const shot = async (p, name) => p.screenshot({ path: path.join(SHOTS, `p3-${LABE
   // 2. all documents at once, including two paystubs
   const stub = (pd, net) => `Earnings Statement\nExample Services Co\nPay Period: 11/01/2026 - 11/14/2026\nPay Date: ${pd}\nGross Pay $2,100.00\nNet Pay $${net}\nYTD Gross $42,000.00\n`;
   const files = [...S.checking.map((t, i) => ['checking-' + i + '.txt', t]), ...S.wallet.map((t, i) => ['wallet-' + i + '.txt', t]), ...S.cardA.map((t, i) => ['card-a-' + i + '.txt', t]), ...S.cardB.map((t, i) => ['card-b-' + i + '.txt', t]), ['paystub-1113.txt', stub('11/13/2026', '1,750.50')], ['paystub-1127.txt', stub('11/27/2026', '1,750.50')]];
-  await p.evaluate(() => { JNY = null; }); await go('docs'); await p.setInputFiles('#file', files.map(([name, t]) => ({ name, mimeType: 'text/plain', buffer: Buffer.from(t) }))); await p.click('button:has-text("Upload")');
-  await p.waitForSelector('#upreport', { timeout: 60000 }); await p.waitForTimeout(1200);
+  await p.evaluate(() => { JNY = null; }); await go('docs'); await p.setInputFiles('#file', files.map(([name, t]) => ({ name, mimeType: 'text/plain', buffer: Buffer.from(t) }))); await UW.uploadAndWait('upload', files.map(([n]) => n));
   res.checks.report = await p.evaluate(() => UPR.lines.map(l => [l.name, l.status])); res.checks.queue = await p.evaluate(() => EXQ.map(e => e._file));
-  if (await p.locator('button:has-text("File these")').count()) { await p.click('button:has-text("File these")'); await p.waitForTimeout(3000); }
+  res.filing0 = await UW.fileThese('file these');
   await go('docs'); await p.waitForTimeout(800); res.checks.queueShown = await p.locator('#exqueue').count() ? await p.locator('#exqueue').textContent() : null; await shot(p, '03-review-queue');
   if (res.checks.queueShown) { await p.click('button:has-text("Confirm and save")'); await p.waitForTimeout(1500); await go('docs'); await p.waitForTimeout(600); res.checks.queueSecond = await p.locator('#exqueue').count() ? await p.locator('#exqueue').textContent() : null; await p.evaluate(() => exNext()); await p.waitForTimeout(500); }
   // 3. the first look after filing: confirm what the statements show in one pass
