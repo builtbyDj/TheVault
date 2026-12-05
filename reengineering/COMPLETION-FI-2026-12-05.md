@@ -159,7 +159,7 @@ Safe-to-spend (3,354.51) did not change in either case. It comes from balances a
 
 ### The full regression on the committed build
 
-**Results pending.** The full regression (both builds, every browser script, PDF sets, rollback both ways, backup compatibility) runs on `c8ddb81`. Its results go into §6, filled in when it finishes.
+Finished, with no failures: see §6.
 
 ## 3. Outstanding
 
@@ -198,7 +198,7 @@ Safe-to-spend (3,354.51) did not change in either case. It comes from balances a
 - `bill-match-probe*.json`
 - `f85-downstream-compare.json`
 - `f85-flexavg-rows.json`
-- the regression outputs listed in §6
+- `regression-c8ddb81-summary.txt` (one line per suite, §6)
 
 **Tests:** `test/billmatch.test.js`
 
@@ -206,4 +206,51 @@ Safe-to-spend (3,354.51) did not change in either case. It comes from balances a
 
 ## 6. Regression on the committed build
 
-(filled in below when the run finishes)
+Run on `c8ddb81`, the branch head that holds both workstreams. Both builds were made from it: the single file, and the website served locally. Synthetic data only. Every suite ended with exit code 0.
+
+### Financial results
+
+| Suite | Single file | Website |
+|---|---|---|
+| Household portfolio against independent values (`portfolio-ui.js`) | 74 of 74 | 74 of 74 |
+| Bill matching in the app (`bill-match-ui.js`) | 14 of 14 | 14 of 14 |
+| Validation (`validation-ui.js`, corrected waits) | 50 of 50 | 50 of 50 |
+| One money picture on every screen (`inv6-ui.js`) | pass | pass |
+
+`inv6-ui.js`: income 3,792.80 and 1,303.64 left over for September to November, the same on every screen.
+
+The remaining browser scripts all completed on both builds with 0 page errors and 0 outside requests:
+- `acct-ui.js`
+- `p0-ui.js` to `p3-ui.js`
+- `docs-ui.js`
+- `pdf-batch-ui.js`
+
+These five print their results instead of a pass count. Their results match the earlier run, except for the new timing records, and one difference that is evidence for F-86:
+- **Earlier run (old wait), `pdf-batch-ui.js` on the single file:** the "held-out batch" report it recorded was still the **previous** batch's report.
+- **Now:** it records the held-out files themselves, and each filing call returned (household 6 filed, held-out 4 filed, 0 failed).
+
+| Other suite | Result |
+|---|---|
+| Node tests (`npm test`) | 493 of 493 |
+| PDF sets through the production reader: main set | 65 of 65 checks, 10 of 10 documents |
+| PDF sets: held-out | 45 of 45, 7 of 7 |
+| PDF sets: held-out 2 | 62 of 62, 9 of 9 |
+| PDF sets: household | 152 of 152, 19 of 19 |
+| PDF sets: scenarios | 21 of 21, 3 of 3 |
+| Multi-account end to end (`e2e-accounts.js`) | pass, no console or page errors |
+| Backup compatibility with live 1743ce6 | old backup restores equal; new backup round trip equal; old database opens with data equal; both schema 15 |
+| Rollback, this build to 1743ce6 | 16 of 16 |
+| Upgrade, 1743ce6 to this build | 15 of 15 |
+| Bill-matching probe | identical to `bill-match-probe-after-f85.json` (§2) |
+
+### Downstream values on the committed build
+
+`f85-downstream.js` was rerun on `c8ddb81` and compared with the values reported in §2:
+- In all 15 scenarios, the only differences are three time stamps: the upload time inside `doc_outcomes`, the upload time inside `upload_batches`, and the Evidence Center's `generated`.
+- Every money figure is identical to the figures in §2.
+- Compared against the old code (`c9f670d`), the difference counts match `f85-downstream-compare.json` scenario by scenario.
+
+### Not run
+
+- Safari and iPhone: no WebKit here.
+- The owner's own documents: by design, they never enter this environment.

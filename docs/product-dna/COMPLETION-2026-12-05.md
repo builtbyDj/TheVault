@@ -132,7 +132,60 @@ This is checked in `bill-match-ui.js`: the "No, it is not" chip is focused and p
 
 ## 5. Security suite and regression on the committed build
 
-(filled in below when the run finishes)
+Run on `c8ddb81`. Both builds were made from it. Every suite ended with exit code 0.
+
+### Security, celebration and screenshot reading
+
+| Suite | Single file | Website |
+|---|---|---|
+| Security, recovery and accessibility (`security-ui.js`) | **83 of 83** | **84 of 84** |
+| Page errors, outside requests, browser pop-ups | 0, 0, 0 | 0, 0, 0 |
+| Celebration under normal, 4x and 8x CPU slowdown (`celebrate-repeat-probe.js`) | opened 1 time, reopened 0, closed at the end, at all three speeds | the same |
+
+- **Security.** The website has one more check than the single file: the 404 page, which a file opened from disk does not have.
+- **Single-file security.** This is the run that crashed before. It completed in 153 s with no crash.
+- **Celebration.** The app still asks for the game state 64 times while it loads. Those requests now share one answer, and the window opens once.
+
+**Screenshot reading with no outside requests** (`ocr-offline.js`):
+
+| Edition | Outside requests | Rows read | Time |
+|---|---|---|---|
+| Single file, browser fully offline | 0 | 3 of 3 | 2.7 s |
+| Website | 0 | 3 of 3 | 1.5 s |
+| Server edition | 0 | 3 of 3 | 1.5 s |
+
+### Unchanged behaviour (both builds)
+
+| Suite | Single file | Website |
+|---|---|---|
+| Portfolio | 74 of 74 | 74 of 74 |
+| Validation | 50 of 50 | 50 of 50 |
+| Bill-question card, including Enter on the "No, it is not" chip (F-89) | 14 of 14 | 14 of 14 |
+
+These scripts completed on both builds with 0 page errors and 0 outside requests:
+- account management, reminders and delete (`acct-ui.js`)
+- `p0-ui.js` to `p3-ui.js`
+- `docs-ui.js`
+- `inv6-ui.js`
+- `pdf-batch-ui.js`
+
+`acct-ui.js` results:
+- The reminders file has 3 events and 3 alerts, with amounts hidden.
+- A wrong name deletes nothing, and you stay signed in.
+- The right name deletes and signs out.
+
+| Other suite | Result |
+|---|---|
+| Node tests | 493 of 493 |
+| PDF sets | all 5 passed (345 checks, 48 documents) |
+| Multi-account end to end | pass |
+| Backup compatibility with live 1743ce6 | pass, both on schema 15 |
+| Rollback, this build to 1743ce6 | 16 of 16 |
+| Upgrade, 1743ce6 to this build | 15 of 15 |
+
+### Design check
+
+No stylesheet changed after `e9fe56f` (`git diff e9fe56f..c8ddb81 -- public/*.css` is empty), so colours, type and layout are as approved. The regression screenshots are in the session's working folder and are not committed: they hold only synthetic data, but they are large.
 
 ## 6. Outstanding
 
@@ -159,6 +212,6 @@ This is checked in `bill-match-ui.js`: the "No, it is not" chip is focused and p
 **Results** (`reengineering/evidence/out/`):
 - `celebrate-repeat-*.json`
 - `ocr-offline.json`
-- the regression outputs listed in §5
+- `regression-c8ddb81-summary.txt` (one line per suite, §5)
 
 **Register:** `reengineering/FINDINGS-REGISTER.md` (F-87, F-88, F-89)
