@@ -1,7 +1,7 @@
 'use strict';
 // The unified financial brain: reads the user's verified profile + data, runs the deterministic engine,
 // and returns one state object. Every number carries provenance; nothing is invented.
-const E = require('./engine'); const AC = require('./accounts'); const PIC = require('./picture');
+const E = require('./engine'); const AC = require('./accounts'); const PIC = require('./picture'); const BMATCH = require('./billmatch');
 const REQUIRED = ['monthly_income', 'emergency_saved', 'pay_schedule'];
 // Same merchant key the recurring detector uses (letters only, first 14) so decisions follow the merchant across months.
 const subKey = d => String(d || '').toLowerCase().replace(/[^a-z]/g, '').slice(0, 14);
@@ -33,7 +33,7 @@ function subscriptions(db, uid, txs, bills, months) {
 function compute(db, uid, asOf = new Date().toISOString().slice(0, 10)) {
   const prof = {}; for (const r of db.prepare('SELECT * FROM profile WHERE user_id=?').all(uid)) if (!/_secret$/.test(r.key)) prof[r.key] = { value: r.value, provenance: r.provenance, source: r.source };
   const num = k => prof[k] && prof[k].value != null && prof[k].value !== '' ? Number(prof[k].value) : null;
-  const txs = db.prepare("SELECT t.date,t.description,t.type,t.amount,t.category,t.debt_id,coalesce(a.type,'checking') AS acct_type FROM transactions t LEFT JOIN accounts a ON a.id=t.account_id WHERE t.user_id=? AND coalesce(t.xfer,'') NOT IN ('auto','yes','mark','maybe') ORDER BY t.date").all(uid);
+  const txs = db.prepare("SELECT t.id,t.date,t.description,t.type,t.amount,t.category,t.debt_id,coalesce(a.type,'checking') AS acct_type FROM transactions t LEFT JOIN accounts a ON a.id=t.account_id WHERE t.user_id=? AND coalesce(t.xfer,'') NOT IN ('auto','yes','mark','maybe') ORDER BY t.date").all(uid);
   const isCashTx = t => AC.CASH_TYPES.includes(t.acct_type); // a card purchase is spending, but no cash leaves until the card is paid
   // waiting for your answer ("is this you moving your own money?"): shown separately, never counted as spending or income
   const unresolvedRows = db.prepare("SELECT amount FROM transactions WHERE user_id=? AND xfer='maybe'").all(uid);
@@ -65,8 +65,8 @@ function compute(db, uid, asOf = new Date().toISOString().slice(0, 10)) {
   const billTotal = E.r2(billsActive.reduce((s, b) => s + monthlyOf(b), 0));
   // A bill you entered is already counted once as a fixed cost. Payments that match it (same name word, or the same
   // amount within 2%) are left out of "flexible" spending so rent paid from checking is not counted twice.
-  const billWords = bills.map(b => ({ amt: b.amount, words: String(b.name || '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length >= 4 && !['bill', 'payment', 'monthly'].includes(w)) }));
-  const isBillPayment = t => t.amount < 0 && billWords.some(b => b.words.some(w => t.description.toLowerCase().includes(w)) || (b.amt > 20 && Math.abs(-t.amount - b.amt) <= b.amt * 0.02));
+  /* F-85: the same rule the picture uses (src/billmatch.js), applied to every account's rows */
+  const billIds = BMATCH.billRows({ bills, rows: txs, links: BMATCH.readLinks((prof.bill_links || {}).value) }).ids; const isBillPayment = t => t.amount < 0 && billIds.has(t.id);
   // Flexible = every outflow category except fixed obligations (so categories you create count too).
   const fixedCats = ['Housing', 'Utilities', 'Phone/Internet', 'Insurance', 'Debt payment', 'Car loan', 'Savings transfer', 'Refund', 'Income', 'Other deposit', 'Loan proceeds', 'Investment transfer', 'Reimbursement'];
   const flexTx = txs.filter(t => t.amount < 0 && !t.debt_id && !fixedCats.includes(t.category) && months.includes(t.date.slice(0, 7)) && !isBillPayment(t) && !cancelled.has(subKey(t.description)));

@@ -26,7 +26,7 @@ function obligations() {
     : `<div class="card"><h3>Regular payments</h3><div class="mut">${O.state === 'on file' ? 'Your bills are on file. Nothing new in your statements.' : O.state === 'you confirmed none' ? 'You confirmed you have no recurring bills.' : 'No bills on file yet, and none found in your statements.'}</div></div>`;
   const ment = P.transfers.mentioned.length ? `<div class="card" id="mentioned"><h3>Accounts that appear only in your transfers</h3>${P.transfers.mentioned.map(m => `<div class="q" style="margin-top:6px">${esc(m.note)}<div><a class="chip" onclick="obAddMentioned('${esc(m.key)}')">This is mine - add it</a></div></div>`).join('')}</div>` : '';
   const qs = P.questions.filter(q => !/^obl:|^mentioned:/.test(q.id));
-  const qcard = qs.length ? `<div class="card"><h3>Still to answer</h3>${qs.map(q => `<div class="q" style="margin-top:6px">${esc(q.text)}</div>`).join('')}</div>` : '';
+  const qcard = qs.length ? `<div class="card" id="stillq"><h3>Still to answer</h3>${qs.map(q => `<div class="q" style="margin-top:6px">${esc(q.text)}${/^billmatch:/.test(q.id) ? `<div><a class="chip" role="button" tabindex="0" onclick="obBillMatch(${Number(q.billId)},'${esc(q.payee)}','yes')">Yes, it is that bill</a> <a class="chip" role="button" tabindex="0" onclick="obBillMatch(${Number(q.billId)},'${esc(q.payee)}','no')">No, it is not</a></div>` : ''}</div>`).join('')}</div>` : '';
   return pos + props + ment + qcard;
 }
 async function obConfirm() {
@@ -34,6 +34,11 @@ async function obConfirm() {
   for (const p of PIC.obligations.proposals) { const o = OBOV[p.key] || {}; if (o.on === false) dismiss.push(p.key); else confirm.push({ key: p.key, amount: o.amount != null ? Number(o.amount) : undefined, dueDay: o.dueDay != null ? Number(o.dueDay) : undefined, frequency: o.frequency || undefined, dueMonth: o.dueMonth != null ? Number(o.dueMonth) : undefined }); }
   const r = await api('/api/obligations/confirm', 'POST', { confirm, dismiss }); if (!r.ok) return toast(esc(r.j.error));
   OBOV = {}; PIC = null; IG = null; if (typeof PD !== 'undefined') PD = null; toast(`${confirm.length} added to your plan${dismiss.length ? `, ${dismiss.length} set aside` : ''}.`); render();
+}
+/* F-85: your answer to "Is this payee your bill?" */
+async function obBillMatch(billId, payee, answer) {
+  const r = await api('/api/bills/match', 'POST', { billId, payee, answer }); if (!r.ok) return toast(esc(r.j.error));
+  PIC = null; IG = null; if (typeof PD !== 'undefined') PD = null; toast(answer === 'yes' ? 'Counted as that bill from now on.' : 'Kept as spending. It will not be matched to that bill again.'); render();
 }
 async function obAddMentioned(key) {
   if (!await vConfirm('Add this account as yours? Its transfers then count as moving your own money. Its balance stays unknown until you enter it.')) return;

@@ -4,7 +4,7 @@ const http = require('node:http'), fs = require('node:fs'), path = require('node
 const SAFETY = require('./safety'); const TR = require('./transform'), L = require('./learn'), X = require('./extract'), I = require('./intel'), DB = require('./debt'), PD = require('./payday'), E = require('./engine');
 const D = require('./db'), { compute, subKey } = require('./brain'), { parseStatement, categorize } = require('./parse');
 const G = require('./game'), CSV = require('./csv'), SAMPLE = require('./sample'), ST = require('./statement');
-const IN = require('./intake'), RDR = require('./readers'); const AC = require('./accounts'), RC = require('./reconcile'), PIC = require('./picture'), MRI = require('./mri'), JN = require('./journey'), XF = require('./transfers'), QN = require('./questions'), AP = require('./accountplan');
+const IN = require('./intake'), RDR = require('./readers'); const AC = require('./accounts'), RC = require('./reconcile'), PIC = require('./picture'), BMATCH = require('./billmatch'), MRI = require('./mri'), JN = require('./journey'), XF = require('./transfers'), QN = require('./questions'), AP = require('./accountplan');
 const MODEL = (typeof process !== 'undefined' && process.env && process.env.VAULT_MODEL) || 'claude-opus-5-5';
 // AI features are switched off until every model answer is checked against the app's own numbers (owner decision, Nov 2026).
 const AI_ENABLED = false;
@@ -31,6 +31,9 @@ function createApp(db, opts = {}) {
   const body = req => new Promise((ok, no) => { let b = '', n = 0, over = false; req.on('data', c => { n += c.length; if (n > 25e6) { if (!over) { over = true; b = ''; const e = new Error('too large'); e.status = 413; no(e); } } else b += c; }); req.on('end', () => { if (over) return; try { ok(b ? JSON.parse(b) : {}); } catch (e) { e.status = 400; no(e); } }); });
   const authOf = req => { const t = (req.headers.authorization || '').replace('Bearer ', ''); const s = sessions.get(t); if (!s || s.exp < Date.now()) return null; return { ...s, token: t }; };
   const setProfile = (uid, key, value, provenance, source) => db.prepare('INSERT INTO profile(user_id,key,value,provenance,source,updated) VALUES(?,?,?,?,?,?) ON CONFLICT(user_id,key) DO UPDATE SET value=excluded.value,provenance=excluded.provenance,source=excluded.source,updated=excluded.updated').run(uid, key, value == null ? null : String(value), provenance, source || 'user', new Date().toISOString());
+  /* F-85: stored answers about which payee is which bill (profile key bill_links; older builds ignore it) */
+  const billLink = (uid, billId, payee, answer) => { const r = db.prepare("SELECT value FROM profile WHERE user_id=? AND key='bill_links'").get(uid); const L = BMATCH.readLinks(r && r.value); const e = L[String(billId)] || { yes: [], no: [] };
+    e.yes = (e.yes || []).filter(x => x !== payee); e.no = (e.no || []).filter(x => x !== payee); (answer === 'yes' ? e.yes : e.no).push(payee); L[String(billId)] = e; setProfile(uid, 'bill_links', JSON.stringify(L), 'verified', 'you said which payee is which bill'); };
   const snapshot = uid => { const st = compute(db, uid); db.prepare('INSERT INTO snapshots(user_id,ts,json) VALUES(?,?,?)').run(uid, new Date().toISOString(), JSON.stringify(st)); return st; };
   const fails = new Map();
 
@@ -896,12 +899,16 @@ function createApp(db, opts = {}) {
       let plans = null; try { plans = paydayBuild(uid, 2).plans; } catch (e) { plans = null; } return json(res, 200, JN.steps({ pc, docs, docsWithRows: withRows, plans, docsUnread: (ds0 => ds0.unread + ds0.missing.length)(docStatus(uid)) })); }
     // regular payments the statements show that are not on file: proposed, never added without your confirmation (RE-15)
     if (p === '/api/obligations' && m === 'GET') { const pc = PIC.build(db, uid, todayStr()); return json(res, 200, { state: pc.obligations.state, proposals: pc.obligations.proposals, bills: pc.obligations.bills, debtMinimums: pc.obligations.debtMinimums }); }
+    /* F-85: your answer to "Is this payee your bill?" - yes links the payee to the bill; no means it is never matched to it again */
+    if (p === '/api/bills/match' && m === 'POST') { const b = await body(req); const bill = db.prepare('SELECT id, name FROM bills WHERE id=? AND user_id=?').get(Number(b.billId), uid); const k = BMATCH.payeeKey(String(b.payee || ''));
+      if (!bill) return json(res, 404, { error: 'That bill is no longer on file.' }); if (!k || !['yes', 'no'].includes(b.answer)) return json(res, 400, { error: 'Say yes or no for one payee.' });
+      billLink(uid, bill.id, k, b.answer); D.audit(db, uid, 'bill_match', `${bill.id} ${k} ${b.answer}`); const after = PIC.build(db, uid, todayStr()); return json(res, 200, { ok: true, billId: bill.id, payee: k, answer: b.answer, flexibleMonthly: after.spending.flexibleMonthly }); }
     if (p === '/api/obligations/confirm' && m === 'POST') { const b = await body(req); const pc = PIC.build(db, uid, todayStr()); const byKey = Object.fromEntries(pc.obligations.proposals.map(x => [x.key, x])); const done = [];
       for (const it of (b.confirm || [])) { const pr = byKey[it.key]; if (!pr) continue; const amt = it.amount != null ? Number(it.amount) : pr.amount; const dd = it.dueDay != null ? Number(it.dueDay) : pr.dueDay; const nm = String(it.name || pr.name).trim().slice(0, 60) || pr.name;
         if (!(amt > 0) || !(dd >= 1 && dd <= 31)) return json(res, 400, { error: `Check the amount and due day for ${pr.name}.` });
         if ((it.kind || pr.kind) === 'loan') { const r0 = db.prepare("INSERT INTO debts(user_id,name,balance,apr,min_payment,due_day,prov_balance,prov_apr,paid_from_account_id) VALUES(?,?,NULL,NULL,?,?,'missing','missing',?)").run(uid, nm, amt, dd, pr.paidFrom); done.push({ key: pr.key, debtId: Number(r0.lastInsertRowid) }); }
         else { const fq = ['monthly', 'quarterly', 'semiannual', 'yearly'].includes(it.frequency) ? it.frequency : (pr.frequency || 'monthly'); const dm = fq === 'monthly' ? null : (it.dueMonth != null ? Number(it.dueMonth) : pr.dueMonth || null); if (fq !== 'monthly' && !(dm >= 1 && dm <= 12)) return json(res, 400, { error: `Choose the month ${pr.name} is next due.` });
-        const r0 = db.prepare("INSERT INTO bills(user_id,name,amount,due_day,prov,frequency,due_month,paid_from_account_id) VALUES(?,?,?,?,'verified',?,?,?)").run(uid, nm, amt, dd, fq, dm, pr.paidFrom); done.push({ key: pr.key, billId: Number(r0.lastInsertRowid) }); }
+        const r0 = db.prepare("INSERT INTO bills(user_id,name,amount,due_day,prov,frequency,due_month,paid_from_account_id) VALUES(?,?,?,?,'verified',?,?,?)").run(uid, nm, amt, dd, fq, dm, pr.paidFrom); done.push({ key: pr.key, billId: Number(r0.lastInsertRowid) }); billLink(uid, Number(r0.lastInsertRowid), pr.key, 'yes'); }
         D.audit(db, uid, 'obligation_confirmed', `${pr.key} ${amt}`); }
       const dis = new Set(String((db.prepare("SELECT value FROM profile WHERE user_id=? AND key='obligations_dismissed'").get(uid) || {}).value || '').split('|').filter(Boolean)); for (const k of (b.dismiss || [])) if (byKey[k]) { dis.add(k); D.audit(db, uid, 'obligation_dismissed', k); }
       if ((b.dismiss || []).length) setProfile(uid, 'obligations_dismissed', [...dis].join('|'), 'verified', 'you said these are not regular obligations');
@@ -1312,14 +1319,20 @@ function createApp(db, opts = {}) {
     }
     return json(res, 404, { error: 'Not found' });
   }
+  const OCR_FILES = { 'tesseract.min.js': ['tesseract.js', 'dist', 'tesseract.min.js'], 'worker.min.js': ['tesseract.js', 'dist', 'worker.min.js'], 'eng.traineddata.gz': ['@tesseract.js-data', 'eng', '4.0.0_best_int', 'eng.traineddata.gz'],
+    ...Object.fromEntries(['tesseract-core-lstm.wasm.js', 'tesseract-core-simd-lstm.wasm.js', 'tesseract-core-relaxedsimd-lstm.wasm.js'].map(f => [f, ['tesseract.js-core', f]])) };
   async function handle(req, res) {
     try {
       const url = new URL(req.url, 'http://x');
       if (url.pathname.startsWith('/api/')) return await api(req, res, url);
       const file = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
+      /* F-87: the screenshot reader comes from this server (its own installed copy), never from a CDN */
+      const ocrFile = OCR_FILES[file.replace(/^ocr\//, '')]; if (/^ocr\//.test(file)) { const f = ocrFile && path.join(__dirname, '..', 'node_modules', ...ocrFile);
+        if (!f || !fs.existsSync(f)) { res.writeHead(404, { 'content-type': 'text/plain' }); return res.end('Not found'); }
+        res.writeHead(200, { 'content-type': /\.gz$/.test(file) ? 'application/octet-stream' : 'text/javascript; charset=utf-8', 'x-content-type-options': 'nosniff', 'cache-control': 'max-age=86400' }); return res.end(fs.readFileSync(f)); }
       if (!/^(pigs\/)?[a-z0-9._-]+$/i.test(file) || !fs.existsSync(path.join(__dirname, '..', 'public', file))) { res.writeHead(404, { 'content-type': 'text/plain' }); return res.end('Not found'); }
       const type = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json', png: 'image/png', webp: 'image/webp', svg: 'image/svg+xml', webmanifest: 'application/manifest+json' }[file.split('.').pop()] || 'application/octet-stream';
-      res.writeHead(200, { 'content-type': type, 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer', 'cache-control': 'no-cache', 'content-security-policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdn.jsdelivr.net; img-src 'self' data: blob:; connect-src 'self' https://cdn.jsdelivr.net https://tessdata.projectnaptha.com" });
+      res.writeHead(200, { 'content-type': type, 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer', 'cache-control': 'no-cache', 'content-security-policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' data: blob:" });
       res.end(fs.readFileSync(path.join(__dirname, '..', 'public', file)));
     } catch (e) {
       if (typeof process !== 'undefined' && process.env && process.env.VAULT_DEBUG) console.error(e);

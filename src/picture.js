@@ -4,7 +4,7 @@
 // schedule, obligations (bills and loan payments you confirmed, plus what statements show that is not on file yet),
 // debts, flexible spending, transfers between your own accounts, the monthly margin as a range, the integrity checks and
 // the open questions. Every figure says where it came from. Unknown is never zero: an unknown figure is null with a reason.
-const AC = require('./accounts'); const INC = require('./income'); const OBL = require('./obligations'); const RC = require('./reconcile'); const INT = require('./integrity'); const BH = require('./behaviour');
+const AC = require('./accounts'); const INC = require('./income'); const OBL = require('./obligations'); const RC = require('./reconcile'); const INT = require('./integrity'); const BH = require('./behaviour'); const BMATCH = require('./billmatch');
 const r2 = n => Math.round(n * 100) / 100; const sum = a => a.reduce((x, y) => x + y, 0);
 const PER_YEAR = { weekly: 52, biweekly: 26, semimonthly: 24, 'semi-monthly': 24, monthly: 12, quarterly: 4, semiannual: 2, yearly: 1, once: 0 };
 const FINANCING = ['Debt payment', 'Car loan', 'Card payment'];
@@ -41,7 +41,7 @@ function build(db, uid, asOf = new Date().toISOString().slice(0, 10)) {
 
   // obligations: confirmed bills and loan payments, plus regular payments the statements show that are not on file
   const dismissed = String((prof.obligations_dismissed || {}).value || '').split('|').filter(Boolean);
-  const proposals = OBL.detect({ txs: cashRows, accounts, bills, debts, dismissed });
+  const proposals = OBL.detect({ txs: cashRows, accounts, bills, debts, dismissed, links: BMATCH.readLinks((prof.bill_links || {}).value) });
   const nb = (() => { try { const r = db.prepare("SELECT value FROM facts WHERE user_id=? AND key='no_bills' ORDER BY updated DESC LIMIT 1").get(uid); return !!(r && r.value === 'confirmed'); } catch { return false; } })();
   const monthlyOf = b => b.amount * (PER_YEAR[b.frequency || 'monthly'] ?? 12) / 12;
   const billLines = bills.filter(b => b.amount != null).map(b => ({ name: b.name, monthly: r2(monthlyOf(b)), dueDay: b.due_day, frequency: b.frequency || 'monthly', source: b.prov === 'verified' ? 'confirmed from your statements' : 'you entered it' }));
@@ -56,9 +56,11 @@ function build(db, uid, asOf = new Date().toISOString().slice(0, 10)) {
   /* a payment is a bill's when it names the bill's payee; failing that, when it costs about the bill's amount near its due day - but
      only in a month the bill was not already paid under its own name, so a purchase that happens to cost about the same is still
      spending (F-81) */
-  const byPayee = (b, t) => OBL.payeeKey(b.name) === OBL.payeeKey(t.description) || words(b.name).some(w => t.description.toLowerCase().includes(w));
-  const paidByName = new Map(bills.map(b => [b, new Set((b.frequency || 'monthly') === 'monthly' ? cashRows.filter(t => t.amount < 0 && byPayee(b, t)).map(t => t.date.slice(0, 7)) : [])]));
-  const oblRow = t => proposals.some(p => p.rows.some(r => r.id === t.id)) || bills.some(b => byPayee(b, t) || (b.amount > 20 && !OBL.DISCRETIONARY.includes(t.category) && Math.abs(-t.amount - b.amount) <= b.amount * 0.02 && Math.abs((b.due_day || 0) - Number(t.date.slice(8, 10))) <= 3 && !paidByName.get(b).has(t.date.slice(0, 7)))); /* a grocery or fuel purchase that happens to cost about a bill's amount near its due day is still spending (F-70) */
+  /* F-85: which withdrawals are a bill's payments - by a payee you confirmed, the bill's own payee, or every distinctive word of its
+     name; never by one shared word; payees that only might be the bill are asked, not guessed (src/billmatch.js) */
+  const BM = BMATCH.billRows({ bills, rows: cashRows, links: BMATCH.readLinks((prof.bill_links || {}).value) });
+  const oblRow = t => proposals.some(p => p.rows.some(r => r.id === t.id)) || BM.ids.has(t.id);
+  obligations.billRowIds = [...BM.ids]; obligations.billQuestions = BM.questions.length;
   // a subscription you marked "cancel" stops counting going forward (the same merchant key the subscription review uses)
   const subKey = d => String(d || '').toLowerCase().replace(/[^a-z]/g, '').slice(0, 14); let cancelled = new Set(); try { cancelled = new Set(db.prepare("SELECT key FROM sub_reviews WHERE user_id=? AND decision='cancel'").all(uid).map(r => r.key)); } catch {}
   const flexRows = cashRows.filter(t => t.amount < 0 && !t.debt_id && !NOT_SPENDING.includes(t.category) && !oblRow(t) && !cancelled.has(subKey(t.description)) && months.includes(t.date.slice(0, 7)));
@@ -109,6 +111,7 @@ function build(db, uid, asOf = new Date().toISOString().slice(0, 10)) {
   for (const p of proposals) questions.push({ id: 'obl:' + p.key, text: `${p.name}: ${p.why}. Is this a regular ${p.kind === 'loan' ? 'loan payment' : 'bill'}?`, amount: p.amount });
   for (const m of transfers.mentioned) questions.push({ id: 'mentioned:' + m.key, text: m.note });
   for (const d of debts.filter(d => d.balance == null)) questions.push({ id: 'debt_balance:' + d.id, text: `${d.name}: what is the balance now?` });
+  for (const q of BM.questions) questions.push(q);
   if (!cashKnown.length && acctOut.some(a => AC.CASH_TYPES.includes(a.type || 'checking'))) questions.push({ id: 'cash_balance', text: 'What are your account balances today?' });
   // behaviour on the same evidence (Phase 3, RE-19): overdraft use, short-term borrowing, saving and taking it back out
   const behaviour = BH.analyse({ txs: all, accounts, statements, payDates: sched.primary ? sched.primary.dates : [] });

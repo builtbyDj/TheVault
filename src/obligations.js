@@ -8,8 +8,8 @@
 const AC = require('./accounts');
 const r2 = n => Math.round(n * 100) / 100; const day = d => Date.parse(d + 'T00:00:00Z') / 864e5;
 // subscriptions are reviewed on their own screen (keep or cancel) and counted in day-to-day spending, so they are not proposed here
-const DISCRETIONARY = ['Subscriptions', 'Groceries', 'Dining', 'Gas', 'Shopping', 'Entertainment', 'Personal care', 'Travel', 'Savings transfer', 'Refund', 'Cash advance', 'Fees & interest', 'Fees', 'Income', 'Other deposit', 'Reimbursement', 'Loan proceeds', 'Investment transfer', 'Card payment'];
-const payeeKey = d => String(d || '').toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\b(pos|debit|purchase|ach|web|pmt|online|recurring|autopay|bill|card|ending|the|to|from|id|ref)\b/g, ' ').trim().split(/\s+/).filter(Boolean).slice(0, 3).join(' ');
+const BMATCH = require('./billmatch'); const DISCRETIONARY = BMATCH.DISCRETIONARY; /* one list, shared with bill matching */
+const payeeKey = BMATCH.payeeKey;
 const median = a => { const s = [...a].sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 const mode = a => { const c = {}; for (const x of a) c[x] = (c[x] || 0) + 1; return Number(Object.entries(c).sort((x, y) => y[1] - x[1] || x[0] - y[0])[0][0]); };
 // an amount that changes month to month is proposed only for metered services (by category), or when it lands once every month on about
@@ -27,18 +27,18 @@ const words = s => String(s || '').toLowerCase().split(/[^a-z0-9]+/).filter(w =>
  * txs: rows that are not own-account transfers, with {id, account_id, date, amount, description, category, debt_id}
  * accounts, bills, debts: as stored. dismissed: keys you said are not obligations.
  */
-function detect({ txs, accounts, bills = [], debts = [], dismissed = [] }) {
+function detect({ txs, accounts, bills = [], debts = [], dismissed = [], links = {} }) {
   const cash = new Set(accounts.filter(a => AC.CASH_TYPES.includes(a.type || 'checking') && a.active !== 0).map(a => a.id));
   const rows = txs.filter(t => t.amount < 0 && cash.has(t.account_id) && !t.debt_id && !t.pair_id && !DISCRETIONARY.includes(t.category));
   const g = {}; for (const t of rows) { const k = payeeKey(t.description); if (k.length >= 3) (g[k] ||= []).push(t); }
-  const proposals = [];
+  const proposals = []; const BM = BMATCH.matcher({ bills, rows: txs.filter(t => t.amount < 0 && cash.has(t.account_id)), links }); /* judged on the same rows the picture judges */ /* already on file: by the bill-matching rule (F-85), not by one shared word */
   for (const [key, ts] of Object.entries(g)) {
     ts.sort((a, b) => a.date.localeCompare(b.date)); const months = [...new Set(ts.map(t => t.date.slice(0, 7)))];
     // re-engineering Phase 4: ONE payment whose own description says it is annual or six-monthly is enough evidence to propose it
     // (a renewal, a registration, an annual premium) - a year of statements is not needed; it is still only proposed, never added
     if (months.length < 2) { const t = ts[ts.length - 1]; const per = SEMI_RE.test(t.description) ? ['semiannual', 2, 6] : ANNUAL_RE.test(t.description) ? ['yearly', 1, 12] : null; const amt = -t.amount;
       if (!per || amt < 20 || dismissed.includes(key)) continue; const [frequency, perYear, step] = per; const d0 = new Date(t.date + 'T00:00:00Z'); const dueMonth = ((d0.getUTCMonth() + step) % 12) + 1; const dueDay = Number(t.date.slice(8, 10));
-      const onFile = bills.find(b => words(b.name).some(w => key.includes(w) || t.description.toLowerCase().includes(w)) || (Math.abs(b.amount - amt) <= amt * 0.02 && (b.due_month || 0) === dueMonth)); if (onFile) continue;
+      const onFile = bills.find(b => BM.byName(b, t) || (Math.abs(b.amount - amt) <= amt * 0.02 && (b.due_month || 0) === dueMonth)); if (onFile) continue;
       proposals.push({ key, name: t.description, kind: 'bill', category: t.category, amount: r2(amt), monthly: r2(amt * perYear / 12), amountBand: 'fixed', low: r2(amt), high: r2(amt), frequency, dueDay, dueMonth, months: 1, paidFrom: t.account_id, rows: [{ id: t.id, date: t.date, amount: t.amount, account_id: t.account_id }],
         why: `one payment on ${t.date}; its description says it is ${frequency === 'yearly' ? 'yearly' : 'every six months'}, so the next one is due around ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][dueMonth - 1]} ${dueDay}`, evidence: 'the description on the statement', note: 'Confirm only if you know it repeats; change the schedule if it does not.' });
       continue; }
@@ -51,8 +51,8 @@ function detect({ txs, accounts, bills = [], debts = [], dismissed = [] }) {
     const loan = ['Debt payment', 'Car loan'].includes(ts[0].category) || LOAN_RE.test(ts[0].description);
     const amount = fixed ? r2(amts[amts.length - 1]) : r2(amts.reduce((s, a) => s + a, 0) / amts.length);
     const dueDay = mode(ts.map(t => Number(t.date.slice(8, 10)))); const lastD = new Date(ts[ts.length - 1].date + 'T00:00:00Z'); const dueMonth = frequency === 'monthly' ? null : ((lastD.getUTCMonth() + stepMonths) % 12) + 1;
-    // already on file: a bill or debt with a matching name word, or the same amount within 2% due within 3 days
-    const onFile = bills.find(b => words(b.name).some(w => key.includes(w) || ts[0].description.toLowerCase().includes(w)) || (Math.abs(b.amount - amount) <= amount * 0.02 && Math.abs((b.due_day || 0) - dueDay) <= 3)) ||
+    // already on file: a bill that names this payee (F-85 rule), or the same amount within 2% due within 3 days; a loan by a debt's name word
+    const onFile = bills.find(b => ts.some(t => BM.byName(b, t)) || (Math.abs(b.amount - amount) <= amount * 0.02 && Math.abs((b.due_day || 0) - dueDay) <= 3)) ||
       (loan && debts.find(d => words(d.name).some(w => ts[0].description.toLowerCase().includes(w)) || (d.min_payment != null && Math.abs(d.min_payment - amount) <= amount * 0.02)));
     if (onFile) continue; if (dismissed.includes(key)) continue;
     proposals.push({ key, name: ts[ts.length - 1].description, kind: loan ? 'loan' : 'bill', category: ts[ts.length - 1].category, amount, monthly: r2(amount * perYear / 12), amountBand: fixed ? 'fixed' : 'varies', low: r2(Math.min(...amts)), high: r2(Math.max(...amts)), frequency, dueDay, dueMonth, months: months.length,

@@ -3,6 +3,9 @@
    Read-only on the app's code: it runs the production server in memory, uploads one synthetic statement
    (reengineering/evidence/pdfcorpus-scenarios/sc-b-checking-2026-09.txt) to a fresh profile per case, adds one bill,
    and reports which September withdrawals stop counting as flexible spending, compared with no bill at all.
+   Since the F-85 correction it reads the app's own list of the bill's rows and the questions it asks. Verdicts: right (figure right,
+   nothing claimed wrongly), asked (a row is taken by the unchanged amount rule and the person is asked about it), WRONG (a figure moved
+   wrongly, or a row is claimed without asking).
    Usage: node reengineering/evidence/scripts/bill-match-probe.js [out.json] */
 const fs = require('fs'); const path = require('path');
 const TODAY = '2026-12-04'; const realNow = Date.now; const shift = Date.parse(TODAY + 'T15:00:00Z') - realNow(); Date.now = () => realNow() + shift;
@@ -34,12 +37,15 @@ const filed = async c => { await upload(c); return c; };
   for (const k of CASES) { const c = await filed(await fresh()); await c('/api/bills', 'POST', k.bill); const p = (await c('/api/picture')).j;
     const drop = +(out.baseline.flexibleMonthly - p.spending.flexibleMonthly).toFixed(2);
     const reallyAmt = rows0.filter(t => k.really.some(r => t.description.toUpperCase().includes(r))).reduce((s, t) => s - t.amount, 0);
-    /* which withdrawals the bill's name or amount claims, by the same rule src/picture.js uses (reproduced here only to name them) */
-    const words = s => String(s || '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length >= 4 && !['bill', 'payment', 'monthly', 'auto', 'card'].includes(w));
-    const byName = rows0.filter(t => words(k.bill.name).some(w => t.description.toLowerCase().includes(w))).map(t => `${t.date} ${t.description} ${(-t.amount).toFixed(2)}`);
-    const wrongRows = byName.filter(r => !k.really.some(x => r.includes(x))); const unmatched = (p.spending.moneyBack.notMatched || []).map(t => `${t.date} ${t.description} ${t.amount.toFixed(2)}`); const unmatched0 = (p0.spending.moneyBack.notMatched || []).map(t => `${t.date} ${t.description} ${t.amount.toFixed(2)}`);
-    out.cases.push({ bill: k.bill, note: k.note, flexibleMonthly: p.spending.flexibleMonthly, flexibleDrop: drop, rightDrop: +reallyAmt.toFixed(2), claimedByName: byName, claimedWrongly: wrongRows, moneyBackNowUnmatched: unmatched.filter(x => !unmatched0.includes(x)),
-      wrong: Math.abs(drop - reallyAmt) > 0.005 || unmatched.some(x => !unmatched0.includes(x)) }); }
-  out.summary = out.cases.map(k => `${k.wrong ? 'WRONG' : 'right'}  ${k.bill.name}: flexible spending fell by ${k.flexibleDrop.toFixed(2)} (should fall by ${k.rightDrop.toFixed(2)})${k.claimedWrongly.length ? '; claims ' + k.claimedWrongly.join(' | ') : ''}${k.moneyBackNowUnmatched.length ? '; refund now unmatched: ' + k.moneyBackNowUnmatched.join(' | ') : ''}`);
+    /* which withdrawals the app now counts as the bill (the picture's own list), and what it asks you */
+    const ids = new Set((p.obligations && p.obligations.billRowIds) || []); const claimed = rows0.filter(t => ids.has(t.id)).map(t => `${t.date} ${t.description} ${(-t.amount).toFixed(2)}`);
+    const wrongRows = claimed.filter(r => !k.really.some(x => r.includes(x))); const asked = (p.questions || []).filter(q => /^billmatch:/.test(q.id)).map(q => q.text);
+    const unmatched = (p.spending.moneyBack.notMatched || []).map(t => `${t.date} ${t.description} ${t.amount.toFixed(2)}`); const unmatched0 = (p0.spending.moneyBack.notMatched || []).map(t => `${t.date} ${t.description} ${t.amount.toFixed(2)}`);
+    const newlyUnmatched = unmatched.filter(x => !unmatched0.includes(x)); const flexWrong = Math.abs(drop - reallyAmt) > 0.005;
+    /* a payment taken by amount is not silent when the person is asked about it; a figure that moved wrongly, or a silent claim, is wrong */
+    const silent = wrongRows.filter(r => !asked.some(q => q.includes(r.split(' ').slice(1, -1).join(' '))));
+    out.cases.push({ bill: k.bill, note: k.note, flexibleMonthly: p.spending.flexibleMonthly, flexibleDrop: drop, rightDrop: +reallyAmt.toFixed(2), countedAsBill: claimed, countedWrongly: wrongRows, asked, moneyBackNowUnmatched: newlyUnmatched,
+      verdict: flexWrong || silent.length ? 'WRONG' : wrongRows.length || newlyUnmatched.length ? 'asked' : 'right' }); }
+  out.summary = out.cases.map(k => `${k.verdict}  ${k.bill.name}: flexible spending fell by ${k.flexibleDrop.toFixed(2)} (should fall by ${k.rightDrop.toFixed(2)})${k.countedWrongly.length ? '; counts ' + k.countedWrongly.join(' | ') : ''}${k.moneyBackNowUnmatched.length ? '; refund awaiting the answer: ' + k.moneyBackNowUnmatched.join(' | ') : ''}; ${k.asked.length} question(s)`);
   srv.close(); const txt = JSON.stringify(out, null, 1); if (process.argv[2]) fs.writeFileSync(process.argv[2], txt); console.log(txt);
 })().catch(e => { console.error(e); process.exit(1); });
