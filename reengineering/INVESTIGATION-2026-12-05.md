@@ -8,6 +8,8 @@
 
 All data below is synthetic.
 
+**Later the same day:** the owner approved the bill-matching correction and option A. Both are done on the work branch, not deployed. See `COMPLETION-FI-2026-12-05.md` and `docs/product-dna/COMPLETION-2026-12-05.md`. This document is kept as the investigation record.
+
 ## 1. The browser test's waiting (F-86): corrected
 
 **What really failed.** The earlier report blamed the fixed 5-second pause after "File these". That was wrong. When the test was run under the same doubled load, the cause was this:

@@ -29,6 +29,9 @@ const PROBE = [['City Power and Water', 92.18, 23], ['Netwave Internet', 64.99, 
   c = await fresh(); await PF.fileAll(c);
   for (const b of [{ name: 'Netwave', amount: 64.99, due_day: 9 }, { name: 'Guardpoint Insurance', amount: 131.25, due_day: 14 }, { name: 'City Power', amount: 95, due_day: 23 }]) await c('/api/bills', 'POST', b);
   out.scenarios['household, bills typed by hand'] = await snap(c);
+  /* the household with a bill whose name shares a word with a shop (three current months, so Payday, safe-to-spend and the MRI compute) */
+  for (const [name, amount, due_day] of [['Market Street Parking', 45, 1], ['Home Insurance', 80, 14]]) { c = await fresh(); await PF.fileAll(c); const pr2 = (await c('/api/picture')).j.obligations.proposals;
+    await c('/api/obligations/confirm', 'POST', { confirm: pr2.map(p => ({ key: p.key, name: p.name })) }); await c('/api/bills', 'POST', { name, amount, due_day }); out.scenarios[`household + bill "${name}" ${amount} due ${due_day}`] = await snap(c); }
   /* one September statement, no bill, then each bill of the probe */
   c = await fresh(); await sept(c); out.scenarios['September statement, no bill'] = await snap(c);
   for (const [name, amount, due_day] of PROBE) { c = await fresh(); await sept(c); await c('/api/bills', 'POST', { name, amount, due_day }); out.scenarios[`September statement + bill "${name}" ${amount} due ${due_day}`] = await snap(c); }

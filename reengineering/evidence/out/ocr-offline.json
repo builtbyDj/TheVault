@@ -1,0 +1,83 @@
+{
+ "runs": [
+  {
+   "label": "single-file",
+   "offline": true,
+   "requests": 1,
+   "outside": [],
+   "errors": [],
+   "readMs": 2666,
+   "report": "Upload report\n1 file: 1 filed, 0 waiting for your confirmation, 0 not read.\nstatement-screenshot.png\nbank statement from BRIGHTWATER FEDERAL BANK · 3 new of 3 rows, reconciled to its own totals\nfiled",
+   "toasts": [
+    "+100 XP · Setup: Upload a bank statement"
+   ],
+   "documents": [
+    "statement-screenshot.png"
+   ],
+   "rows": [
+    "2026-11-09 CITY WATER UTILITY -41.1",
+    "2026-11-05 PAYROLL DEPOSIT ACME 1200",
+    "2026-11-03 GREENLEAF MARKET -52.3"
+   ],
+   "found": [
+    true,
+    true,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "label": "website",
+   "offline": false,
+   "requests": 165,
+   "outside": [],
+   "errors": [],
+   "readMs": 1480,
+   "report": "Upload report\n1 file: 1 filed, 0 waiting for your confirmation, 0 not read.\nstatement-screenshot.png\nbank statement from BRIGHTWATER FEDERAL BANK · 3 new of 3 rows, reconciled to its own totals\nfiled",
+   "toasts": [
+    "+100 XP · Setup: Upload a bank statement"
+   ],
+   "documents": [
+    "statement-screenshot.png"
+   ],
+   "rows": [
+    "2026-11-09 CITY WATER UTILITY -41.1",
+    "2026-11-05 PAYROLL DEPOSIT ACME 1200",
+    "2026-11-03 GREENLEAF MARKET -52.3"
+   ],
+   "found": [
+    true,
+    true,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "label": "server-edition",
+   "offline": false,
+   "requests": 97,
+   "outside": [],
+   "errors": [],
+   "readMs": 1368,
+   "report": "Upload report\n1 file: 1 filed, 0 waiting for your confirmation, 0 not read.\nstatement-screenshot.png\nbank statement from BRIGHTWATER FEDERAL BANK · 3 new of 3 rows, reconciled to its own totals\nfiled",
+   "toasts": [
+    "+100 XP · Setup: Upload a bank statement"
+   ],
+   "documents": [
+    "statement-screenshot.png"
+   ],
+   "rows": [
+    "2026-11-09 CITY WATER UTILITY -41.1",
+    "2026-11-05 PAYROLL DEPOSIT ACME 1200",
+    "2026-11-03 GREENLEAF MARKET -52.3"
+   ],
+   "found": [
+    true,
+    true,
+    true
+   ],
+   "ok": true
+  }
+ ],
+ "screenshotBytes": 49067
+}

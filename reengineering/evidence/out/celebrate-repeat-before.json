@@ -1,0 +1,53 @@
+{
+ "target": "file://.../the-vault.html",
+ "runs": [
+  {
+   "cpuSlowdown": 1,
+   "earned": {
+    "level": 2,
+    "fresh": 1,
+    "levelUp": 2
+   },
+   "signIn": 200,
+   "loadGMCalls": 64,
+   "celebrateCalls": 64,
+   "celebrationsOpened": 64,
+   "keepGoingPressedMs": 2608,
+   "reopenedAfterKeepGoing": 0,
+   "lastReopenMs": null,
+   "stillOpenAtEnd": false
+  },
+  {
+   "cpuSlowdown": 4,
+   "earned": {
+    "level": 2,
+    "fresh": 1,
+    "levelUp": 2
+   },
+   "signIn": 200,
+   "loadGMCalls": 64,
+   "celebrateCalls": 64,
+   "celebrationsOpened": 64,
+   "keepGoingPressedMs": 7298,
+   "reopenedAfterKeepGoing": 45,
+   "lastReopenMs": 13974,
+   "stillOpenAtEnd": true
+  },
+  {
+   "cpuSlowdown": 8,
+   "earned": {
+    "level": 2,
+    "fresh": 1,
+    "levelUp": 2
+   },
+   "signIn": 200,
+   "loadGMCalls": 64,
+   "celebrateCalls": 64,
+   "celebrationsOpened": 64,
+   "keepGoingPressedMs": 13779,
+   "reopenedAfterKeepGoing": 56,
+   "lastReopenMs": 27950,
+   "stillOpenAtEnd": true
+  }
+ ]
+}

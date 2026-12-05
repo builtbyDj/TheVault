@@ -1,0 +1,53 @@
+[
+ {
+  "scenario": "household, regular payments confirmed",
+  "bills": [
+   "OAKHAVEN PROPERTY MGMT RENT 1240 due 1",
+   "GUARDPOINT AUTO INSURANCE 131.25 due 14",
+   "CITY POWER AND WATER 95.08 due 23",
+   "NETWAVE INTERNET AUTOPAY 64.99 due 9",
+   "Lumacell Wireless 55 due 12"
+  ],
+  "removedBefore": [
+   "2026-10-25 GREENLEAF MARKET #114 95.02 [Groceries]",
+   "2026-11-24 HOMEWARE DEPOT 54.99 [Other]"
+  ],
+  "removedNow": [],
+  "flexAvg": 659.74
+ },
+ {
+  "scenario": "household, bills typed by hand",
+  "bills": [
+   "Netwave 64.99 due 9",
+   "Guardpoint Insurance 131.25 due 14",
+   "City Power 95 due 23"
+  ],
+  "removedBefore": [
+   "2026-10-25 GREENLEAF MARKET #114 95.02 [Groceries]"
+  ],
+  "removedNow": [],
+  "flexAvg": 659.74
+ },
+ {
+  "scenario": "September + \"City Power and Water\"",
+  "bills": [
+   "City Power and Water 92.18 due 23"
+  ],
+  "removedBefore": [
+   "2026-09-19 GREENLEAF MARKET #114 91.08 [Groceries]"
+  ],
+  "removedNow": [],
+  "flexAvg": 687.99
+ },
+ {
+  "scenario": "September + \"Netwave Internet\"",
+  "bills": [
+   "Netwave Internet 64.99 due 12"
+  ],
+  "removedBefore": [
+   "2026-09-12 HARBOR GOODS #12 64.00 [Other]"
+  ],
+  "removedNow": [],
+  "flexAvg": 687.99
+ }
+]
