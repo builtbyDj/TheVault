@@ -67,7 +67,7 @@ window.homeV3 = function () {
 
 /* ---------- menu by need; groups open for your situation; nothing removed ---------- */
 const FO_GROUPS = [
-  ['update', 'Update my numbers', ['Add a month', 'Add statements', 'Plan & numbers', 'Accounts', 'Cash & pending', 'Questions', 'A few questions', 'What I\'ve learned', 'Your financial assessment', 'Categories & rules']],
+  ['update', 'Update my numbers', ['Add a month', 'Add statements', 'Financial Evidence Center', 'Plan & numbers', 'Accounts', 'Cash & pending', 'Questions', 'A few questions', 'What I\'ve learned', 'Your financial assessment', 'Categories & rules']],
   ['daily', 'Day to day and payday', ['Before I Buy', 'My financial agreement', 'Decisions I made', 'The Vault Challenges', 'Forecast & safe to spend', 'Can I afford it?', 'Reminders', 'Life Calendar', 'Where my paycheck goes', 'Spending & budget', 'Subscriptions']],
   ['short', 'When money is short', ['Recovery plan', 'Income center', 'Insights', 'Invoices']],
   ['debt', 'Debt and credit', ['Balance transfer check', 'Credit', 'Loan math']],

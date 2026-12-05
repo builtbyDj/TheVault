@@ -8,6 +8,7 @@ const AC = require('./accounts'); const INC = require('./income'); const OBL = r
 const r2 = n => Math.round(n * 100) / 100; const sum = a => a.reduce((x, y) => x + y, 0);
 const PER_YEAR = { weekly: 52, biweekly: 26, semimonthly: 24, 'semi-monthly': 24, monthly: 12, quarterly: 4, semiannual: 2, yearly: 1, once: 0 };
 const FINANCING = ['Debt payment', 'Car loan', 'Card payment'];
+const RETURN_RE = /\brefund|\breturn(ed)?\b|\brevers(al|ed)\b|chargeback|merchant credit|purchase credit|reimburs|expense report/i;
 const NOT_SPENDING = ['Savings transfer', 'Refund', 'Income', 'Other deposit', 'Reimbursement', 'Loan proceeds', 'Investment transfer', 'Cash advance', ...FINANCING];
 const ESSENTIAL_CATS = ['Groceries', 'Gas', 'Medical', 'Child care', 'Utilities', 'Phone/Internet', 'Insurance', 'Transportation'];
 const words = s => String(s || '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length >= 4 && !['bill', 'payment', 'monthly', 'auto', 'card'].includes(w));
@@ -29,7 +30,8 @@ function build(db, uid, asOf = new Date().toISOString().slice(0, 10)) {
   const cashKnown = acctOut.filter(a => AC.CASH_TYPES.includes(a.type || 'checking') && a.balance != null);
 
   // income: what you told me wins; otherwise the pay schedule found in your deposits; otherwise a calendar-month estimate
-  const sched = INC.paySchedule(cashRows, asOf); const stated = prof.monthly_income && prof.monthly_income.value !== '' && prof.monthly_income.value != null ? Number(prof.monthly_income.value) : null;
+  const cashSt = statements.filter(x => isCash(x.account_id) && x.period_start && x.period_end); const covered = cashSt.length ? d => cashSt.some(x => x.period_start <= d && d <= x.period_end) : null;
+  const sched = INC.paySchedule(cashRows, asOf, covered); const stated = prof.monthly_income && prof.monthly_income.value !== '' && prof.monthly_income.value != null ? Number(prof.monthly_income.value) : null;
   const byMonth = {}; for (const t of cashRows) if (t.amount > 0 && t.category === 'Income') byMonth[t.date.slice(0, 7)] = r2((byMonth[t.date.slice(0, 7)] || 0) + t.amount);
   const calendarAvg = Object.keys(byMonth).length ? r2(sum(Object.values(byMonth)) / Object.keys(byMonth).length) : null;
   const income = { monthly: stated ?? sched.monthly ?? calendarAvg, source: stated != null ? 'you entered it' : sched.monthly != null ? 'pay schedule from your deposits' : calendarAvg != null ? 'calendar-month average (no regular schedule found yet)' : 'unknown',
@@ -51,16 +53,35 @@ function build(db, uid, asOf = new Date().toISOString().slice(0, 10)) {
 
   // flexible spending: what left your cash accounts that is not a transfer between your own accounts, a payment toward a
   // debt, or an obligation (confirmed or proposed). Card purchases are reported separately: no cash leaves until the card is paid.
-  const oblRow = t => { const d = t.description.toLowerCase(); const k = OBL.payeeKey(t.description); return proposals.some(p => p.rows.some(r => r.id === t.id)) || bills.some(b => OBL.payeeKey(b.name) === k || words(b.name).some(w => d.includes(w)) || (b.amount > 20 && !OBL.DISCRETIONARY.includes(t.category) && Math.abs(-t.amount - b.amount) <= b.amount * 0.02 && Math.abs((b.due_day || 0) - Number(t.date.slice(8, 10))) <= 3)); }; /* a grocery or fuel purchase that happens to cost about a bill's amount near its due day is still spending (F-70) */
+  /* a payment is a bill's when it names the bill's payee; failing that, when it costs about the bill's amount near its due day - but
+     only in a month the bill was not already paid under its own name, so a purchase that happens to cost about the same is still
+     spending (F-81) */
+  const byPayee = (b, t) => OBL.payeeKey(b.name) === OBL.payeeKey(t.description) || words(b.name).some(w => t.description.toLowerCase().includes(w));
+  const paidByName = new Map(bills.map(b => [b, new Set((b.frequency || 'monthly') === 'monthly' ? cashRows.filter(t => t.amount < 0 && byPayee(b, t)).map(t => t.date.slice(0, 7)) : [])]));
+  const oblRow = t => proposals.some(p => p.rows.some(r => r.id === t.id)) || bills.some(b => byPayee(b, t) || (b.amount > 20 && !OBL.DISCRETIONARY.includes(t.category) && Math.abs(-t.amount - b.amount) <= b.amount * 0.02 && Math.abs((b.due_day || 0) - Number(t.date.slice(8, 10))) <= 3 && !paidByName.get(b).has(t.date.slice(0, 7)))); /* a grocery or fuel purchase that happens to cost about a bill's amount near its due day is still spending (F-70) */
   // a subscription you marked "cancel" stops counting going forward (the same merchant key the subscription review uses)
   const subKey = d => String(d || '').toLowerCase().replace(/[^a-z]/g, '').slice(0, 14); let cancelled = new Set(); try { cancelled = new Set(db.prepare("SELECT key FROM sub_reviews WHERE user_id=? AND decision='cancel'").all(uid).map(r => r.key)); } catch {}
   const flexRows = cashRows.filter(t => t.amount < 0 && !t.debt_id && !NOT_SPENDING.includes(t.category) && !oblRow(t) && !cancelled.has(subKey(t.description)) && months.includes(t.date.slice(0, 7)));
-  const flexByMonth = months.map(m => r2(-sum(flexRows.filter(t => t.date.startsWith(m)).map(t => t.amount))));
+  /* F-77: money that comes back for a purchase - a refund, a reversed charge, an expense reimbursement - cancels it, in the month it
+     comes back. A refund or reversal is matched to the earlier purchase from the same merchant and counted in that purchase's
+     category; a reimbursement is matched to an earlier purchase of exactly its amount (the payer's name never names the shop).
+     Money back that matches no purchase is not counted either way (it may repay a bill, a card purchase or a cost you never
+     paid from these accounts), and is listed for you to confirm. Never income. */
+  const backWords = s0 => words(s0).filter(w => !/^(refund|refunded|return|returned|reversal|reversed|credit|purchase|merchant|chargeback|reimbursement|expense)$/.test(w));
+  const returned = cashRows.filter(t => t.amount > 0 && months.includes(t.date.slice(0, 7)) && (['Refund', 'Reimbursement'].includes(t.category) || (t.category === 'Other deposit' && RETURN_RE.test(t.description))));
+  const backRows = [], unmatchedBack = [];
+  for (const t of returned) { const reimb = t.category === 'Reimbursement' || /reimburs|expense report/i.test(t.description); const ws = backWords(t.description);
+    const free = p => p.date <= t.date && Date.parse(t.date) - Date.parse(p.date) <= 120 * 864e5 && !backRows.some(b => b.of === p.id);
+    const cands = reimb ? flexRows.filter(p => free(p) && Math.abs(-p.amount - t.amount) < 0.005) : flexRows.filter(p => free(p) && -p.amount + 0.005 >= t.amount && words(p.description).some(w => ws.includes(w)));
+    const exact = cands.filter(p => Math.abs(-p.amount - t.amount) < 0.005).sort((x, y) => y.date.localeCompare(x.date)); const hit = exact[0] || cands.sort((x, y) => y.date.localeCompare(x.date))[0];
+    if (hit) backRows.push({ ...t, category: hit.category || 'Other', of: hit.id }); else unmatchedBack.push(t); }
+  const flexNet = [...flexRows, ...backRows];
+  const flexByMonth = months.map(m => r2(Math.max(0, -sum(flexNet.filter(t => t.date.startsWith(m)).map(t => t.amount)))));
   const isCard = id => { const a = accounts.find(x => x.id === id); return !!a && a.type === 'credit card'; }; /* purchases on a card; a loan account's rows are payments, not charges (F-68) */
   const cardCharges = live.filter(t => isCard(t.account_id) && t.amount < 0 && !/interest|fee/i.test(t.description) && !['Fees & interest', 'Fees'].includes(t.category));
   // by category (re-engineering Phase 3: the one source for Payday's essentials, budgets and Financial DNA)
   const avgBy = rows => { const c = {}; for (const t of rows) c[t.category || 'Other'] = (c[t.category || 'Other'] || 0) - t.amount; return Object.fromEntries(Object.entries(c).map(([k, v]) => [k, nM ? r2(v / nM) : 0])); };
-  const flexByCategory = avgBy(flexRows); const essentialSpend = Object.fromEntries(Object.entries(flexByCategory).filter(([k]) => ESSENTIAL_CATS.includes(k)));
+  const flexByCategory = Object.fromEntries(Object.entries(avgBy(flexNet)).filter(([, v]) => v > 0)); const essentialSpend = Object.fromEntries(Object.entries(flexByCategory).filter(([k]) => ESSENTIAL_CATS.includes(k)));
   // purchases on every account (cards included) by category: what Budgets and spending trends show; transfers, debt payments and fees on cards left out
   const purchases = live.filter(t => t.amount < 0 && !t.debt_id && !['Savings transfer', 'Refund', 'Cash advance', ...FINANCING].includes(t.category));
   const avgAll = rows => { const c = {}; for (const t of rows) c[t.category || 'Other'] = (c[t.category || 'Other'] || 0) - t.amount; return Object.fromEntries(Object.entries(c).map(([k, v]) => [k, r2(v / Math.max(1, nM))])); };
@@ -68,6 +89,7 @@ function build(db, uid, asOf = new Date().toISOString().slice(0, 10)) {
     cardChargesMonthly: nM ? r2(-sum(cardCharges.filter(t => months.includes(t.date.slice(0, 7))).map(t => t.amount)) / nM) : null, basis: 'Money that left your cash accounts, other than transfers between your own accounts, debt payments and obligations.', byCategory: flexByCategory, essentials: essentialSpend, essentialsMonthly: r2(sum(Object.values(essentialSpend))), purchasesByCategory: avgAll(purchases) };
 
   // essentials: bills, minimums and essential day-to-day spending (groceries, fuel, medical, child care, and metered services not on file as bills)
+  spending.moneyBack = { counted: backRows.map(t => ({ id: t.id, date: t.date, description: t.description, amount: t.amount, category: t.category, returns: t.of })), notMatched: unmatchedBack.map(t => ({ id: t.id, date: t.date, description: t.description, amount: t.amount })) };
   const essentialsMonthly = r2(billsMonthly + (minimums || 0) + spending.essentialsMonthly);
   // transfers between your own accounts
   const pairs = {}; for (const t of all.filter(t => t.pair_id && ['auto', 'yes'].includes(t.xfer))) (pairs[t.pair_id] ||= []).push(t);

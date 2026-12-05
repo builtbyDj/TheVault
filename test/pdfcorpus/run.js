@@ -3,7 +3,7 @@
 // built single-file app (web/pdf.js, the same code a customer's browser runs), then score what the readers make of it against
 // the values used to draw it. Usage: node test/pdfcorpus/run.js [--set=heldout]   (needs dist/the-vault.html: npm run build:web)
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path');
-const SET = (process.argv.find(a => a.startsWith('--set=')) || '--set=corpus').slice(6); const SETS = { corpus: [() => require('./corpus').corpus, 'pdfcorpus'], heldout: [() => require('./heldout').heldout, 'pdfcorpus-heldout'], heldout2: [() => require('./heldout2').heldout2, 'pdfcorpus-heldout2'], household: [() => require('./household').household, 'pdfcorpus-household'] };
+const SET = (process.argv.find(a => a.startsWith('--set=')) || '--set=corpus').slice(6); const SETS = { corpus: [() => require('./corpus').corpus, 'pdfcorpus'], heldout: [() => require('./heldout').heldout, 'pdfcorpus-heldout'], heldout2: [() => require('./heldout2').heldout2, 'pdfcorpus-heldout2'], household: [() => require('./household').household, 'pdfcorpus-household'], scenarios: [() => require('./scenarios').scenarios, 'pdfcorpus-scenarios'] };
 if (!SETS[SET]) throw new Error('unknown set ' + SET); const corpus = SETS[SET][0](); const { score } = require('./score');
 const ROOT = path.join(__dirname, '..', '..'); const OUT = path.join(ROOT, 'reengineering', 'evidence', SETS[SET][1]);
 

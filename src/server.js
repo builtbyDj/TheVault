@@ -1,5 +1,5 @@
 'use strict';
-const INT = require('./integrity');
+const INT = require('./integrity'); const EVD = require('./evidence');
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const SAFETY = require('./safety'); const TR = require('./transform'), L = require('./learn'), X = require('./extract'), I = require('./intel'), DB = require('./debt'), PD = require('./payday'), E = require('./engine');
 const D = require('./db'), { compute, subKey } = require('./brain'), { parseStatement, categorize } = require('./parse');
@@ -193,6 +193,7 @@ function createApp(db, opts = {}) {
       const read = n > 0 || !!(o && ['reviewed', 'set aside'].includes(o.status));
       return { id: d.id, name: d.name, mime: d.mime, created: d.created, original: !!d.has, rows: n, account: r && r.acct ? names[r.acct] || null : null, read, status: n > 0 ? 'filed' : o ? o.status : 'not read', what: o ? o.what || null : null, note: n > 0 ? `${n} row${n === 1 ? '' : 's'} in ${(r && names[r.acct]) || 'an account'}` : o ? o.note : 'Stored, but nothing was read from it and no reason was recorded (uploaded before reasons were kept). Read it again to see why.' }; });
     for (const d of docs) Object.assign(d, stagesOf(oc[d.id] || null, d.rows));
+    for (const d of docs) { const ps = EVD.plainStatus(d, oc[d.id] || null, d.rows); d.plain = ps.label; d.plainKey = ps.key; d.plainWhy = ps.why; }
     const missing = []; for (const b of batches(uid)) b.files.forEach((f, ix) => { if (!f.docId && !f.dismissed) missing.push({ batchId: b.id, index: ix, at: b.at, name: f.name, size: f.size, reason: f.reason || null, state: f.reason ? 'not sent' : 'never arrived' }); });
     return { docs, total: docs.length, read: docs.filter(d => d.read).length, unread: docs.filter(d => !d.read).length, stages: STAGES, missing };
   }
@@ -212,6 +213,7 @@ function createApp(db, opts = {}) {
     if (!d) { const linked = new Set(db.prepare('SELECT debt_id FROM accounts WHERE user_id=? AND debt_id IS NOT NULL').all(uid).map(r => r.debt_id)); const words = [issuer, a.name].filter(Boolean).map(w => String(w).toLowerCase().replace(/credit card|card|account|bank|ending \d{4}/g, '').trim()).filter(w => w.length >= 3);
       const hits = db.prepare('SELECT * FROM debts WHERE user_id=?').all(uid).filter(x => !linked.has(x.id) && !x.source_doc && words.some(w => String(x.name).toLowerCase().includes(w))); if (hits.length === 1) d = hits[0]; }
     const due = val('payment_due_date') ? Number(String(val('payment_due_date')).slice(8, 10)) : null;
+    if (docId) { const tm = getJ(uid, TERMK, {}); tm[docId] = { apr: val('apr'), min: val('min_payment'), limit: val('card_limit'), due }; putJ(uid, TERMK, tm, 'card statement terms'); }
     if (!d && owed != null) { const r = db.prepare('INSERT INTO debts(user_id,name,balance,apr,min_payment,due_day,card_limit,prov_balance,prov_apr,balance_date,source_doc,source_date) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)').run(uid, nm, owed, val('apr'), val('min_payment'), due, val('card_limit'), 'verified', val('apr') != null ? 'verified' : 'missing', asOf, docId || null, asOf || null); d = db.prepare('SELECT * FROM debts WHERE id=?').get(Number(r.lastInsertRowid)); rebaseDiscovered(uid, d.id); }
     if (!d) return; if (a.debt_id !== d.id) db.prepare('UPDATE accounts SET debt_id=? WHERE id=?').run(d.id, a.id);
     if (owed != null && (!d.balance_date || !asOf || asOf >= d.balance_date)) {
@@ -221,6 +223,42 @@ function createApp(db, opts = {}) {
       if (val('min_payment') != null) db.prepare('UPDATE debts SET min_payment=? WHERE id=?').run(val('min_payment'), d.id);
       if (due) db.prepare('UPDATE debts SET due_day=? WHERE id=?').run(due, d.id); if (val('card_limit') != null) db.prepare('UPDATE debts SET card_limit=? WHERE id=?').run(val('card_limit'), d.id); }
   }
+  /* the terms each card statement showed, kept per document, so removing the newest statement restores the terms of the one before it */
+  const TERMK = 'card_terms';
+  /* remove a previously imported document and everything that came from it (real-world scenario: replacing or deleting a statement).
+     Its rows go, except a row that also falls inside the period of another statement still on file for the same account: that
+     statement holds the same row (rows are stored once), so it stays, credited to that statement. Transfer pairs it was part of
+     are undone and checked again; plan payments matched to its rows are taken back; a card balance it set returns to the newest
+     remaining statement, and a debt it created with no statement left is removed. All of it, or none of it. */
+  function removeDocument(uid, docId) { return atomic(() => {
+    const doc = db.prepare('SELECT id, name FROM documents WHERE id=? AND user_id=?').get(docId, uid); if (!doc) return null;
+    const mine = db.prepare('SELECT id, account_id, date, pair_id, xfer FROM transactions WHERE user_id=? AND doc_id=?').all(uid, docId);
+    const others = db.prepare('SELECT account_id, doc_id, period_start, period_end FROM statements WHERE user_id=? AND (doc_id IS NULL OR doc_id<>?)').all(uid, docId);
+    let kept = 0, removed = 0; const gone = [];
+    for (const t of mine) { const o = others.find(s => s.account_id === t.account_id && s.period_start && s.period_end && s.period_start <= t.date && t.date <= s.period_end);
+      if (o) { db.prepare('UPDATE transactions SET doc_id=? WHERE id=?').run(o.doc_id, t.id); kept++; } else gone.push(t); }
+    for (const pid of [...new Set(gone.map(t => t.pair_id).filter(Boolean))]) { db.prepare("UPDATE transactions SET xfer=CASE WHEN xfer='yes' THEN 'mark' ELSE NULL END, pair_id=NULL WHERE user_id=? AND pair_id=?").run(uid, pid); }
+    for (const t of gone) { for (const pp of db.prepare('SELECT * FROM plan_payments WHERE user_id=? AND txn_id=?').all(uid, t.id)) { const x = db.prepare('SELECT * FROM plan_actions WHERE id=? AND user_id=?').get(pp.action_id, uid);
+        if (x) { const left = E.r2(Math.max(0, (x.paid_amount || 0) - pp.amount)); db.prepare('UPDATE plan_actions SET paid_amount=?, status=?, txn_id=CASE WHEN txn_id=? THEN NULL ELSE txn_id END, updated=? WHERE id=?').run(left, left + 0.005 >= x.amount ? 'paid' : left > 0 ? 'partial' : 'approved', t.id, new Date().toISOString(), x.id); }
+        db.prepare('DELETE FROM plan_payments WHERE id=?').run(pp.id); }
+      db.prepare('UPDATE plan_actions SET txn_id=NULL WHERE user_id=? AND txn_id=?').run(uid, t.id); db.prepare('DELETE FROM transactions WHERE id=? AND user_id=?').run(t.id, uid); removed++; }
+    const accts = [...new Set([...db.prepare('SELECT account_id FROM statements WHERE user_id=? AND doc_id=?').all(uid, docId).map(r => r.account_id), ...mine.map(t => t.account_id)])];
+    db.prepare('DELETE FROM statements WHERE user_id=? AND doc_id=?').run(uid, docId);
+    const terms = getJ(uid, TERMK, {}); const debtNotes = [];
+    for (const aid of accts) { const a = ownAccount0(uid, aid); if (!a || !a.debt_id) continue; const d = db.prepare('SELECT * FROM debts WHERE id=? AND user_id=?').get(a.debt_id, uid); if (!d || d.source_doc !== docId) continue;
+      const st = db.prepare('SELECT * FROM statements WHERE user_id=? AND account_id=? AND closing IS NOT NULL ORDER BY period_end DESC LIMIT 1').get(uid, aid);
+      if (st) { const tt = terms[st.doc_id] || null; db.prepare("UPDATE debts SET balance=?, prov_balance='verified', balance_date=?, source_doc=?, source_date=? WHERE id=?").run(E.r2(-st.closing), st.period_end, st.doc_id, st.period_end, d.id);
+        if (tt) { db.prepare('UPDATE debts SET apr=?, prov_apr=?, min_payment=?, card_limit=?, due_day=? WHERE id=?').run(tt.apr, tt.apr != null ? 'verified' : 'missing', tt.min, tt.limit, tt.due, d.id); debtNotes.push(`${d.name}: balance, rate, minimum and limit now from the statement ending ${st.period_end}`); }
+        else debtNotes.push(`${d.name}: balance now from the statement ending ${st.period_end}; its rate, minimum payment and limit were not recorded for that statement, so they still show the removed statement's values - check them`); }
+      else { db.prepare('UPDATE accounts SET debt_id=NULL WHERE id=?').run(aid); db.prepare('DELETE FROM debts WHERE id=? AND user_id=?').run(d.id, uid); db.prepare('DELETE FROM debt_peaks WHERE user_id=? AND debt_id=? AND defeated IS NULL').run(uid, d.id); debtNotes.push(`${d.name}: removed, because no statement for it is left`); } }
+    delete terms[docId]; putJ(uid, TERMK, terms, 'card statement terms');
+    const oc = outcomes(uid); const was = oc[docId] || null; delete oc[docId]; db.prepare('UPDATE profile SET value=? WHERE user_id=? AND key=?').run(JSON.stringify(oc), uid, OUTK);
+    db.prepare('DELETE FROM documents WHERE id=? AND user_id=?').run(docId, uid);
+    applyTransfers(uid); matchActions(uid);
+    const values = was && ['values to review', 'reviewed'].includes(was.status) ? 'Values you reviewed from it (income, a loan, a card) stay as you saved them; change them on their own screens.' : null;
+    D.audit(db, uid, 'document_removed', `${docId} -${removed} kept ${kept}`);
+    return { removed, kept, name: doc.name, debts: debtNotes, values, note: `${removed} row${removed === 1 ? '' : 's'} removed` + (kept ? `; ${kept} kept because another statement on file covers the same dates` : '') + '.' };
+  }); }
   async function docText(b) {
     if (typeof b.text === 'string' && b.text.trim()) return { text: b.text };
     if (!b.data) return { error: 'Choose a file or paste the text.', status: 400 };
@@ -622,6 +660,7 @@ function createApp(db, opts = {}) {
       // the same file again is a retry, never a second copy (A3): a document not yet read is read again; one already read is reported
       const dup = db.prepare('SELECT id, name FROM documents WHERE user_id=? AND sha=?').get(uid, sha);
       if (dup) { linkBatch(uid, b.batchId, b.index, { docId: dup.id }); const ds = docStatus(uid).docs.find(d => d.id === dup.id);
+        if (ds && ds.read) { const oc0 = outcomes(uid); if (oc0[dup.id]) { oc0[dup.id].duplicateUploads = (oc0[dup.id].duplicateUploads || 0) + 1; db.prepare('UPDATE profile SET value=? WHERE user_id=? AND key=?').run(JSON.stringify(oc0), uid, OUTK); } }
         if (ds && ds.read) return json(res, 200, { duplicate: true, docId: dup.id, found: 0, added: 0, status: ds.status, warnings: [], note: `This exact file is already in your Vault (${ds.status}${ds.account ? ', ' + ds.account : ''}). Nothing was added twice.` });
         const dt0 = await docText(b); if (dt0.error) return json(res, dt0.status, { error: dt0.error }); const rr0 = await readStored(uid, dup.id, dup.name, dt0.text, b.accountId); return json(res, rr0.code, { ...rr0.body, retried: true }); }
       const dt = await docText(b); const text = dt.text;
@@ -635,6 +674,11 @@ function createApp(db, opts = {}) {
       linkBatch(uid, b.batchId, b.index, { docId: Number(r.lastInsertRowid) }); const rr = await readStored(uid, Number(r.lastInsertRowid), b.name, text, b.accountId); return json(res, rr.code, rr.body);
     }
     // every stored document, how it was read and why; documents that produced nothing can be read again (Phase 4 finding F-62)
+    /* Financial Evidence Center: why each number is believed, built from the same routes the screens use (src/evidence.js) */
+    if (p === '/api/evidence' && m === 'GET') { const sub = path0 => new Promise(ok => { const r0 = { c: 200, headersSent: false, writeHead(code) { this.c = code; }, end(s0) { try { ok(this.c < 300 ? JSON.parse(s0) : {}); } catch { ok({}); } } }; api({ method: 'GET', headers: req.headers, on() {} }, r0, new URL(path0, 'http://x')).catch(() => ok({})); });
+      const pic = await sub('/api/picture'), dna = await sub('/api/dna'), plan = await sub('/api/debt/plan'), payday = await sub('/api/payday'), fc = await sub('/api/forecast?days=30');
+      return json(res, 200, EVD.build({ today: todayStr(), docs: docStatus(uid).docs, outcomes: outcomes(uid), statements: db.prepare('SELECT * FROM statements WHERE user_id=?').all(uid), accounts: accountsOf(uid), debts: db.prepare('SELECT * FROM debts WHERE user_id=?').all(uid),
+        txs: db.prepare('SELECT id, doc_id, account_id, date, description, amount, category, xfer, pair_id, debt_id FROM transactions WHERE user_id=? ORDER BY date, id').all(uid), terms: getJ(uid, TERMK, {}), pic, dna, plan, payday, fc })); }
     if (p === '/api/documents/status' && m === 'GET') return json(res, 200, docStatus(uid));
     if (p === '/api/upload/batch' && m === 'POST') { const b = await body(req); const files = (Array.isArray(b.files) ? b.files : []).slice(0, 100).map(f => ({ name: String(f.name || '').slice(0, 200), size: Number(f.size) || 0, docId: null }));
       if (!files.length) return json(res, 400, { error: 'No files.' }); const id = Date.now().toString(36) + crypto.randomBytes(3).toString('hex'); const all = [{ id, at: new Date().toISOString(), files }, ...batches(uid)].slice(0, 5); putJ(uid, BATK, all, 'upload session'); return json(res, 200, { batchId: id }); }
@@ -666,7 +710,7 @@ function createApp(db, opts = {}) {
     if (p === '/api/upload/confirm' && m === 'POST') { const b = await body(req); const out = [];
       for (const g of (Array.isArray(b.groups) ? b.groups : []).slice(0, 30)) { let acct = g.accountId && ownAccount0(uid, g.accountId) ? Number(g.accountId) : null;
         /* a new account is made only with a type the person (or the reader) gave: a document nobody could identify is never filed into an invented checking account (F-74) */
-        if (!acct && g.newAccount && !AC.TYPES.includes(g.newAccount.type) && (g.files || []).length && (g.files || []).every(f => ((ST.readStatement(String(f.text || '')).identity || {}).kind || 'unknown') === 'unknown')) { for (const f of g.files || []) out.push({ docId: f.docId, status: 'left stored', note: 'Not filed: I could not tell what this document is. Choose an account for it if it is one of yours.' }); continue; }
+        if (!acct && g.newAccount && !AC.TYPES.includes(g.newAccount.type) && (g.files || []).length && (g.files || []).every(f => ((ST.readStatement(String(f.text || '')).identity || {}).kind || 'unknown') === 'unknown')) { for (const f of g.files || []) { out.push({ docId: f.docId, status: 'left stored', note: 'Not filed: I could not tell what this document is. Choose an account for it if it is one of yours.' }); const o0 = outcomes(uid)[Number(f.docId)] || {}; noteOutcome(uid, Number(f.docId), { ...o0, status: 'left stored', note: 'Not filed: I could not tell what this document is (it may be an investment, insurance or other statement the Vault does not file). It stays stored. If it is one of your bank, card or wallet statements, choose its account on Add statements.' }); } continue; }
         if (!acct && g.newAccount && String(g.newAccount.name || '').trim()) { const na = g.newAccount; acct = Number(db.prepare("INSERT INTO accounts(user_id,name,type,institution,last4,balance_prov,active,created,identity_set) VALUES(?,?,?,?,?,'missing',1,?,'you')").run(uid, String(na.name).trim().slice(0, 40), AC.TYPES.includes(na.type) ? na.type : 'checking', String(na.institution || '').slice(0, 40) || null, /^\d{4}$/.test(String(na.last4 || '')) ? String(na.last4) : null, new Date().toISOString()).lastInsertRowid); }
         if (!acct) { for (const f of g.files || []) out.push({ docId: f.docId, status: 'skipped', note: 'No account chosen.' }); continue; }
         const fs2 = (g.files || []).map(f => ({ ...f, d0: db.prepare('SELECT id, name FROM documents WHERE id=? AND user_id=?').get(Number(f.docId), uid) })).filter(f => f.d0).map(f => ({ ...f, st: ST.readStatement(String(f.text || ''), { name: f.d0.name }) })).sort((x, y) => String((x.st.period || {}).end || '').localeCompare(String((y.st.period || {}).end || '')));
@@ -681,6 +725,7 @@ function createApp(db, opts = {}) {
     }
     if (p === '/api/documents' && m === 'GET') return json(res, 200, db.prepare('SELECT id,name,mime,created,length(data) AS bytes FROM documents WHERE user_id=?').all(uid));
     // retention: the transactions you saved stay; only the stored original file (encrypted) is removed
+    { const xm = p.match(/^\/api\/documents\/(\d+)\/remove$/); if (xm && m === 'POST') { const b = await body(req); if (b.confirm !== true) return json(res, 400, { error: 'Confirm removing this document and everything filed from it.' }); const out = removeDocument(uid, Number(xm[1])); if (!out) return json(res, 404, { error: 'No such document.' }); return json(res, 200, { ...out, status: docStatus(uid), state: snapshot(uid) }); } }
     { const dm = p.match(/^\/api\/documents\/(\d+)$/); if (dm && m === 'DELETE') { const r0 = db.prepare('UPDATE documents SET data=NULL, iv=NULL, tag=NULL WHERE id=? AND user_id=?').run(Number(dm[1]), uid); if (!Number(r0.changes)) return json(res, 404, { error: 'Not found.' }); D.audit(db, uid, 'document_deleted', dm[1]); return json(res, 200, { ok: true }); } }
     if (p === '/api/documents/originals' && m === 'DELETE') { const r0 = db.prepare('UPDATE documents SET data=NULL, iv=NULL, tag=NULL WHERE user_id=? AND data IS NOT NULL').run(uid); D.audit(db, uid, 'documents_deleted', String(r0.changes)); return json(res, 200, { deleted: Number(r0.changes) }); }
     if (p === '/api/transactions' && m === 'GET') { const acc = url.searchParams.get('account'); return json(res, 200, acc ? db.prepare('SELECT id,date,description,type,amount,category,account_id,xfer,pair_id,debt_id FROM transactions WHERE user_id=? AND account_id=? ORDER BY date DESC LIMIT 500').all(uid, Number(acc)) : db.prepare('SELECT id,date,description,type,amount,category,account_id,xfer,pair_id,debt_id FROM transactions WHERE user_id=? ORDER BY date DESC LIMIT 500').all(uid)); }

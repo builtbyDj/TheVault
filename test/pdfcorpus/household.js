@@ -62,18 +62,19 @@ const monthOf = (rows, y, m) => rows.filter(t => t.date.startsWith(`${y}-${Strin
 function running(rows, opening) { let b = opening; return rows.map(t => ({ ...t, bal: (b = r2(b + t.amount)) })); }
 
 // ---------- drawings ----------
-function checkingDoc(y, m, rows, opening) {
+function checkingDoc(y, m, rows, opening, o = {}) {
+  const S0 = o.start || iso(y, m, 1), E0 = o.end || iso(y, m, daysIn(y, m));
   const R = running(rows, opening); const closing = R.length ? R[R.length - 1].bal : opening; const dep = r2(sum(rows.filter(t => t.amount > 0).map(t => t.amount))), wd = r2(-sum(rows.filter(t => t.amount < 0).map(t => t.amount)));
   const per = 22, n = Math.ceil(R.length / per), pages = [];
   for (let p = 0; p < n; p++) { const { items, api } = page(); pages.push({ items });
-    api.t(40, 34, 'BRIGHTWATER FEDERAL BANK', { size: 14, bold: true }); api.t(40, 52, 'Everyday Checking'); api.r(572, 34, `Page ${p + 1} of ${n}`); api.r(572, 46, `Statement Period ${mdY(iso(y, m, 1))} through ${mdY(iso(y, m, daysIn(y, m)))}`); api.r(572, 58, 'Account Number ******5521');
+    api.t(40, 34, 'BRIGHTWATER FEDERAL BANK', { size: 14, bold: true }); api.t(40, 52, 'Everyday Checking'); api.r(572, 34, `Page ${p + 1} of ${n}`); api.r(572, 46, `Statement Period ${mdY(S0)} through ${mdY(E0)}`); api.r(572, 58, 'Account Number ******5521');
     let top = 84;
     if (p === 0) { HOLDER.forEach((l, i) => api.t(40, 72 + i * 11, l)); api.box(300, 84, 272, 52);
       [['Beginning Balance', sgn(opening)], ['Total Deposits', usd(dep)]].forEach(([a, b], i) => { api.t(310, 92 + i * 12, a); api.r(430, 92 + i * 12, b); }); [['Total Withdrawals', usd(wd)], ['Ending Balance', sgn(closing)]].forEach(([a, b], i) => { api.t(442, 92 + i * 12, a); api.r(566, 92 + i * 12, b); }); top = 150; }
     api.t(40, top, 'Date', { bold: true, size: 7.5 }); api.t(90, top, 'Description', { bold: true, size: 7.5 }); api.r(400, top, 'Withdrawals', { bold: true, size: 7.5 }); api.r(480, top, 'Deposits', { bold: true, size: 7.5 }); api.r(572, top, 'Balance', { bold: true, size: 7.5 }); api.line(40, top + 10, 572);
     let yy = top + 16; for (const t of R.slice(p * per, (p + 1) * per)) { api.t(40, yy, md(t.date)); api.t(90, yy, t.desc); if (t.amount < 0) api.r(400, yy, usd(t.amount, { noDollar: true })); else api.r(480, yy, usd(t.amount, { noDollar: true })); api.r(572, yy, sgn(t.bal, { noDollar: true })); yy += 13; }
     api.t(40, 760, 'Brightwater Federal Bank is a fictional institution created for testing.', { size: 6.5 }); }
-  return { name: `checking-${y}-${String(m).padStart(2, '0')}.pdf`, pages, expected: { kind: 'bank_statement', role: 'asset', institution: 'BRIGHTWATER FEDERAL BANK', last4: '5521', period: { start: iso(y, m, 1), end: iso(y, m, daysIn(y, m)) }, beginning: opening, ending: closing, txs: rows.map(t => ({ date: t.date, amount: t.amount })) }, closing };
+  return { name: o.name || `checking-${y}-${String(m).padStart(2, '0')}.pdf`, pages, expected: { kind: 'bank_statement', role: 'asset', institution: 'BRIGHTWATER FEDERAL BANK', last4: '5521', period: { start: S0, end: E0 }, beginning: opening, ending: closing, txs: rows.map(t => ({ date: t.date, amount: t.amount })) }, closing };
 }
 function savingsDoc(y, m, rows, opening) {
   const R = running(rows, opening); const closing = R.length ? R[R.length - 1].bal : opening; const { items, api } = page();
@@ -220,4 +221,4 @@ function expected(today = new Date().toISOString().slice(0, 10)) {
     spendByMonth, savingsBalance, emergencyMonths, monthsNet, mri, ownTransfers: { toSavings: PAY.length, fromSavings: 1, toWallet: 3, cardPayments: 6 },
     paystubs: [{ payDate: '2026-09-25', net: 1684.32, gross: 2150 }, { payDate: '2026-10-09', net: 1742.16, gross: 2228.40 }, { payDate: '2026-11-20', net: 1684.32, gross: 2150 }] };
 }
-module.exports = { household, expected, ledgers, CARDS, LOAN, PAY, BILLS };
+module.exports = { household, expected, ledgers, CARDS, LOAN, PAY, BILLS, checkingDoc, savingsDoc, walletDoc, juniperDoc, copperlineDoc, running, html, CHECKING_OPEN, MONTHS };

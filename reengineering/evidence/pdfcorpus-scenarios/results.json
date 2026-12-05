@@ -1,0 +1,173 @@
+[
+  {
+    "doc": "sc-checking-2026-10-15_2026-11-14.pdf",
+    "expectKind": "bank_statement",
+    "textChars": 3330,
+    "kind": "bank_statement",
+    "institution": "BRIGHTWATER FEDERAL BANK",
+    "last4": "5521",
+    "missing": [],
+    "extra": [],
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "bank_statement",
+        "want": "bank_statement"
+      },
+      {
+        "label": "institution",
+        "good": true,
+        "got": "BRIGHTWATER FEDERAL BANK",
+        "want": "BRIGHTWATER FEDERAL BANK"
+      },
+      {
+        "label": "last four",
+        "good": true,
+        "got": "5521",
+        "want": "5521"
+      },
+      {
+        "label": "opening balance",
+        "good": true,
+        "got": 1969.42,
+        "want": 1969.42
+      },
+      {
+        "label": "closing balance",
+        "good": true,
+        "got": 2746.35,
+        "want": 2746.35
+      },
+      {
+        "label": "transactions",
+        "good": true,
+        "got": "20/20 matched, 0 extra",
+        "want": "20/20"
+      },
+      {
+        "label": "reconciles",
+        "good": true,
+        "got": true,
+        "want": true
+      }
+    ],
+    "passed": 7,
+    "total": 7,
+    "verdict": "pass"
+  },
+  {
+    "doc": "sc-b-checking-2026-09.pdf",
+    "expectKind": "bank_statement",
+    "textChars": 4718,
+    "kind": "bank_statement",
+    "institution": "BRIGHTWATER FEDERAL BANK",
+    "last4": "5521",
+    "missing": [],
+    "extra": [],
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "bank_statement",
+        "want": "bank_statement"
+      },
+      {
+        "label": "institution",
+        "good": true,
+        "got": "BRIGHTWATER FEDERAL BANK",
+        "want": "BRIGHTWATER FEDERAL BANK"
+      },
+      {
+        "label": "last four",
+        "good": true,
+        "got": "5521",
+        "want": "5521"
+      },
+      {
+        "label": "opening balance",
+        "good": true,
+        "got": 1412.6,
+        "want": 1412.6
+      },
+      {
+        "label": "closing balance",
+        "good": true,
+        "got": 2106.89,
+        "want": 2106.89
+      },
+      {
+        "label": "transactions",
+        "good": true,
+        "got": "26/26 matched, 0 extra",
+        "want": "26/26"
+      },
+      {
+        "label": "reconciles",
+        "good": true,
+        "got": true,
+        "want": true
+      }
+    ],
+    "passed": 7,
+    "total": 7,
+    "verdict": "pass"
+  },
+  {
+    "doc": "sc-b-checking-2026-11.pdf",
+    "expectKind": "bank_statement",
+    "textChars": 3382,
+    "kind": "bank_statement",
+    "institution": "BRIGHTWATER FEDERAL BANK",
+    "last4": "5521",
+    "missing": [],
+    "extra": [],
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "bank_statement",
+        "want": "bank_statement"
+      },
+      {
+        "label": "institution",
+        "good": true,
+        "got": "BRIGHTWATER FEDERAL BANK",
+        "want": "BRIGHTWATER FEDERAL BANK"
+      },
+      {
+        "label": "last four",
+        "good": true,
+        "got": "5521",
+        "want": "5521"
+      },
+      {
+        "label": "opening balance",
+        "good": true,
+        "got": 2900.32,
+        "want": 2900.32
+      },
+      {
+        "label": "closing balance",
+        "good": true,
+        "got": -599.54,
+        "want": -599.54
+      },
+      {
+        "label": "transactions",
+        "good": true,
+        "got": "20/20 matched, 0 extra",
+        "want": "20/20"
+      },
+      {
+        "label": "reconciles",
+        "good": true,
+        "got": true,
+        "want": true
+      }
+    ],
+    "passed": 7,
+    "total": 7,
+    "verdict": "pass"
+  }
+]

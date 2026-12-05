@@ -5,10 +5,10 @@
 const fs = require('fs'); const path = require('path'); const HH = require('./household');
 const EV = path.join(__dirname, '..', '..', 'reengineering', 'evidence', 'pdfcorpus-household');
 const docsWithText = () => HH.household().map(d => ({ ...d, text: fs.readFileSync(path.join(EV, d.name.replace(/\.pdf$/, '.txt')), 'utf8') })).sort((a, b) => a.name.localeCompare(b.name));
-async function fileAll(c, only) {
-  const docs = docsWithText().filter(d => !only || only(d)); const log = [];
+async function fileAll(c, only, order, tag = '%PDF synthetic ') {
+  let docs = docsWithText().filter(d => !only || only(d)); if (order) docs = order(docs); const log = [];
   const bb = (await c('/api/upload/batch', 'POST', { files: docs.map(d => ({ name: d.name, size: d.text.length })) })).j; const pending = [], review = [];
-  for (const [i, d] of docs.entries()) { const r = await c('/api/upload', 'POST', { name: d.name, mime: 'application/pdf', data: Buffer.from('%PDF synthetic ' + d.name).toString('base64'), text: d.text, batchId: bb.batchId, index: i });
+  for (const [i, d] of docs.entries()) { const r = await c('/api/upload', 'POST', { name: d.name, mime: 'application/pdf', data: Buffer.from(tag + d.name).toString('base64'), text: d.text, batchId: bb.batchId, index: i });
     log.push({ name: d.name, status: r.status, found: r.j && r.j.found, added: r.j && r.j.added, reconciles: r.j && r.j.reconciles, extraction: r.j && r.j.extraction ? r.j.extraction.type : null, reader: r.j && r.j.reader ? r.j.reader.type : null, kind: r.j && r.j.identity ? r.j.identity.kind : null, warning: r.j && (r.j.warning || (r.j.warnings || [])[0] || r.j.error) || null });
     if (r.status === 409 && r.j.needsAccount && r.j.docId) pending.push({ docId: r.j.docId, text: d.text }); else if (r.j && r.j.extraction && r.j.extraction.type !== 'unknown') review.push({ ...r.j.extraction, _file: d.name }); }
   let plan = null, confirm = null;

@@ -13,9 +13,17 @@ const mode = a => { const c = {}; for (const x of a) c[x] = (c[x] || 0) + 1; ret
 // the two paydays of a semi-monthly schedule: the days of the month split where the gap between them is widest (1st/15th, 15th/last, 5th/20th...)
 function twoDays(dom) { const u = [...new Set(dom)].sort((a, b) => a - b); if (u.length < 2) return [dom, []]; let at = 0, big = -1; for (let i = 1; i < u.length; i++) if (u[i] - u[i - 1] > big) { big = u[i] - u[i - 1]; at = i; }
   const cut = u[at]; return [dom.filter(x => x < cut), dom.filter(x => x >= cut)]; }
-function cadence(dates) {
+/* covered(date): is a statement on file for that day? A gap between two paychecks that spans days with no statement on file
+   (a missing month) says nothing about the schedule, so it is left out; a gap inside statements you have is kept (a real missed paycheck) */
+function cadence(dates, covered) {
   if (dates.length < 2) return { frequency: null, why: 'only one paycheck so far' };
-  const gaps = dates.slice(1).map((d, i) => day(d) - day(dates[i])); const g = median(gaps);
+  const all = dates.slice(1).map((d, i) => day(d) - day(dates[i])); const unseen = (a, b) => { for (let n = day(a) + 1; n < day(b); n++) if (!covered(iso(n))) return true; return false; };
+  const gaps = covered ? all.filter((x, i) => !unseen(dates[i], dates[i + 1])) : all; const bridged = all.length - gaps.length;
+  if (!gaps.length) return { frequency: null, why: 'the paychecks are separated by months with no statement on file' };
+  const r = cadence0(dates, gaps); if (r.frequency && bridged) { r.bridged = bridged; r.why += ` (${bridged} gap${bridged === 1 ? '' : 's'} across months with no statement on file left out)`; } return r;
+}
+function cadence0(dates, gaps) {
+  const g = median(gaps);
   const dom = dates.map(d => Number(d.slice(8, 10))); const near = (a, b) => Math.abs(a - b) <= 2 || Math.abs(a - b) >= 27;
   if (g >= 6 && g <= 8 && gaps.every(x => x >= 5 && x <= 9)) return { frequency: 'weekly', why: `paid every ${Math.round(g)} days` };
   // semi-monthly: two fixed days of the month (gaps 13-18); biweekly: a steady 14 days (the weekday never changes)
@@ -43,11 +51,11 @@ function nextPay(s, asOf) {
  * txs: rows that are not own-account transfers (the caller leaves paired and pending transfers out), each with
  * {date, amount, description, category}. Pay is a deposit categorised as Income.
  */
-function paySchedule(txs, asOf = new Date().toISOString().slice(0, 10)) {
+function paySchedule(txs, asOf = new Date().toISOString().slice(0, 10), covered = null) {
   const pay = txs.filter(t => t.amount > 0 && t.category === 'Income'); const groups = {};
   for (const t of pay) (groups[payerKey(t)] ||= []).push(t);
-  const streams = Object.entries(groups).map(([payer, ts]) => { ts.sort((x, y) => x.date.localeCompare(y.date)); const dates = ts.map(t => t.date); const c = cadence(dates); const rawMean = ts.reduce((s, t) => s + t.amount, 0) / ts.length; const mean = r2(rawMean);
-    const s = { payer, label: ts[ts.length - 1].description, count: ts.length, mean, frequency: c.frequency, why: c.why, dates, last: dates[dates.length - 1], amounts: ts.map(t => t.amount) };
+  const streams = Object.entries(groups).map(([payer, ts]) => { ts.sort((x, y) => x.date.localeCompare(y.date)); const dates = ts.map(t => t.date); const c = cadence(dates, covered); const rawMean = ts.reduce((s, t) => s + t.amount, 0) / ts.length; const mean = r2(rawMean);
+    const s = { payer, label: ts[ts.length - 1].description, count: ts.length, mean, frequency: c.frequency, why: c.why, bridged: c.bridged || 0, dates, last: dates[dates.length - 1], amounts: ts.map(t => t.amount) };
     s.monthly = c.frequency ? r2(rawMean * PER_YEAR[c.frequency] / 12) : null; s.next = c.frequency ? nextPay(s, asOf) : null;
     s.days = c.frequency === 'semi-monthly' ? twoDays(s.dates.map(d => Number(d.slice(8, 10)))).map(mode) : c.frequency === 'monthly' ? [mode(s.dates.map(d => Number(d.slice(8, 10))))] : null;
     s.weekday = c.frequency === 'weekly' || c.frequency === 'biweekly' ? ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][mode(dates.map(d => new Date(d + 'T00:00:00Z').getUTCDay()))] : null; return s; })

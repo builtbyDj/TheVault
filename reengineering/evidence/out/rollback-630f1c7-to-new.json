@@ -1,0 +1,260 @@
+{
+ "errors": [],
+ "external": [],
+ "stages": {
+  "newBuild": {
+   "build": "630f1c7",
+   "accounts": [
+    [
+     "Juniper Card card ending 6114",
+     "credit card",
+     -1914.77,
+     4
+    ],
+    [
+     "Main account",
+     "checking",
+     3600.46,
+     40
+    ]
+   ],
+   "debts": [
+    [
+     "Juniper Card card ending 6114",
+     1914.77,
+     22.99,
+     null
+    ]
+   ],
+   "documents": 4,
+   "transactions": 44
+  },
+  "oldBuild": {
+   "build": "28256a7",
+   "accounts": [
+    [
+     "Juniper Card card ending 6114",
+     "credit card",
+     -1914.77,
+     4
+    ],
+    [
+     "Main account",
+     "checking",
+     3600.46,
+     40
+    ]
+   ],
+   "debts": [
+    [
+     "Juniper Card card ending 6114",
+     1914.77,
+     22.99,
+     null
+    ]
+   ],
+   "documents": 4,
+   "transactions": 44
+  },
+  "oldBuildHome": "Rollback check · Saver\nLv 4\nKeys 6\nStreak 1\nSaturday, December 5 · Money weather: Mostly clear\nGood afternoon, Rollback check\nYour first look: 4 of 7 done\nContinue ›\nNext: Add your documents. 4 documents added; 3 read into accounts; 1 not read yet. Open Add statements to see why and read them again\n",
+  "backToNew": {
+   "build": "630f1c7",
+   "accounts": [
+    [
+     "Juniper Card card ending 6114",
+     "credit card",
+     -1914.77,
+     4
+    ],
+    [
+     "Main account",
+     "checking",
+     3600.46,
+     40
+    ]
+   ],
+   "debts": [
+    [
+     "Juniper Card card ending 6114",
+     1914.77,
+     22.99,
+     null
+    ]
+   ],
+   "documents": 4,
+   "transactions": 44
+  }
+ },
+ "checks": [
+  {
+   "what": "data was created on the new build",
+   "got": true,
+   "want": true,
+   "ok": true
+  },
+  {
+   "what": "served build switched to 28256a7",
+   "got": "28256a7",
+   "want": "28256a7",
+   "ok": true
+  },
+  {
+   "what": "the other build signs in to the profile",
+   "got": true,
+   "want": true,
+   "ok": true
+  },
+  {
+   "what": "the other build shows the same accounts, balances and rows",
+   "got": [
+    [
+     "Juniper Card card ending 6114",
+     "credit card",
+     -1914.77,
+     4
+    ],
+    [
+     "Main account",
+     "checking",
+     3600.46,
+     40
+    ]
+   ],
+   "want": [
+    [
+     "Juniper Card card ending 6114",
+     "credit card",
+     -1914.77,
+     4
+    ],
+    [
+     "Main account",
+     "checking",
+     3600.46,
+     40
+    ]
+   ],
+   "ok": true
+  },
+  {
+   "what": "the other build shows the same debts",
+   "got": [
+    [
+     "Juniper Card card ending 6114",
+     1914.77,
+     22.99,
+     null
+    ]
+   ],
+   "want": [
+    [
+     "Juniper Card card ending 6114",
+     1914.77,
+     22.99,
+     null
+    ]
+   ],
+   "ok": true
+  },
+  {
+   "what": "the other build shows the same documents",
+   "got": 4,
+   "want": 4,
+   "ok": true
+  },
+  {
+   "what": "the other build shows the same transactions",
+   "got": 44,
+   "want": 44,
+   "ok": true
+  },
+  {
+   "what": "served build switched back",
+   "got": "630f1c7",
+   "want": "630f1c7",
+   "ok": true
+  },
+  {
+   "what": "new build signs in again",
+   "got": true,
+   "want": true,
+   "ok": true
+  },
+  {
+   "what": "new build: same accounts",
+   "got": [
+    [
+     "Juniper Card card ending 6114",
+     "credit card",
+     -1914.77,
+     4
+    ],
+    [
+     "Main account",
+     "checking",
+     3600.46,
+     40
+    ]
+   ],
+   "want": [
+    [
+     "Juniper Card card ending 6114",
+     "credit card",
+     -1914.77,
+     4
+    ],
+    [
+     "Main account",
+     "checking",
+     3600.46,
+     40
+    ]
+   ],
+   "ok": true
+  },
+  {
+   "what": "new build: same debts",
+   "got": [
+    [
+     "Juniper Card card ending 6114",
+     1914.77,
+     22.99,
+     null
+    ]
+   ],
+   "want": [
+    [
+     "Juniper Card card ending 6114",
+     1914.77,
+     22.99,
+     null
+    ]
+   ],
+   "ok": true
+  },
+  {
+   "what": "new build: same documents",
+   "got": 4,
+   "want": 4,
+   "ok": true
+  },
+  {
+   "what": "Evidence Center opens after the round trip",
+   "got": true,
+   "want": true,
+   "ok": true
+  },
+  {
+   "what": "no page errors",
+   "got": 0,
+   "want": 0,
+   "ok": true
+  },
+  {
+   "what": "no outside requests",
+   "got": 0,
+   "want": 0,
+   "ok": true
+  }
+ ]
+}

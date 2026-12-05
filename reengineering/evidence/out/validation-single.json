@@ -1,0 +1,462 @@
+{
+  "build": "single-file",
+  "errors": [],
+  "external": [],
+  "steps": {
+    "statuses": [
+      [
+        "auto-loan-2026-11.pdf",
+        "Reviewed",
+        "reviewed"
+      ],
+      [
+        "checking-2026-09.pdf",
+        "Imported",
+        "imported"
+      ],
+      [
+        "checking-2026-10.pdf",
+        "Imported",
+        "imported"
+      ],
+      [
+        "checking-2026-11.pdf",
+        "Imported",
+        "imported"
+      ],
+      [
+        "copperline-2026-09.pdf",
+        "Imported",
+        "imported"
+      ],
+      [
+        "copperline-2026-10.pdf",
+        "Imported",
+        "imported"
+      ],
+      [
+        "copperline-2026-11.pdf",
+        "Imported",
+        "imported"
+      ],
+      [
+        "juniper-2026-09.pdf",
+        "Imported",
+        "imported"
+      ],
+      [
+        "juniper-2026-10.pdf",
+        "Imported",
+        "imported"
+      ],
+      [
+        "juniper-2026-11.pdf",
+        "Imported",
+        "imported"
+      ],
+      [
+        "paystub-2026-09-25.pdf",
+        "Reviewed",
+        "reviewed"
+      ],
+      [
+        "paystub-2026-10-09.pdf",
+        "Reviewed",
+        "reviewed"
+      ],
+      [
+        "paystub-2026-11-20.pdf",
+        "Reviewed",
+        "reviewed"
+      ],
+      [
+        "savings-2026-09.pdf",
+        "Imported",
+        "imported"
+      ],
+      [
+        "savings-2026-10.pdf",
+        "Imported",
+        "imported"
+      ],
+      [
+        "savings-2026-11.pdf",
+        "Imported",
+        "imported"
+      ],
+      [
+        "wallet-2026-09.pdf",
+        "Imported",
+        "imported"
+      ],
+      [
+        "wallet-2026-10.pdf",
+        "Imported",
+        "imported"
+      ],
+      [
+        "wallet-2026-11.pdf",
+        "Imported",
+        "imported"
+      ],
+      [
+        "scanned-checking-2026-12.pdf",
+        "Unreadable",
+        "unreadable"
+      ],
+      [
+        "cu-two-accounts.pdf",
+        "Held: several accounts",
+        "held"
+      ],
+      [
+        "steadfast-brokerage.pdf",
+        "Unsupported",
+        "unsupported"
+      ]
+    ],
+    "duplicateReport": "Upload report\n1 file: 0 filed, 0 waiting for your confirmation, 1 not read.\nchecking-2026-10.pdf\n· This exact file is already in your Vault (filed, BRIGHTWATER FEDERAL BANK checking). Nothing was added twice.\nalready in your Vault",
+    "fresh": {
+      "docs": 0,
+      "accounts": [
+        [
+          "Main account",
+          0
+        ]
+      ],
+      "debts": 0,
+      "evidence": 0,
+      "income": null
+    }
+  },
+  "checks": [
+    {
+      "what": "22 documents stored",
+      "got": 22,
+      "want": 22,
+      "ok": true
+    },
+    {
+      "what": "scanned PDF: Unreadable",
+      "got": "unreadable",
+      "want": "unreadable",
+      "ok": true
+    },
+    {
+      "what": "two-account statement: Held",
+      "got": "held",
+      "want": "held",
+      "ok": true
+    },
+    {
+      "what": "brokerage statement: Unsupported",
+      "got": "unsupported",
+      "want": "unsupported",
+      "ok": true
+    },
+    {
+      "what": "15 statements imported",
+      "got": 15,
+      "want": 15,
+      "ok": true
+    },
+    {
+      "what": "paystubs and loan reviewed",
+      "got": 4,
+      "want": 4,
+      "ok": true
+    },
+    {
+      "what": "\"Unreadable\" shown on screen",
+      "got": true,
+      "want": true,
+      "ok": true
+    },
+    {
+      "what": "\"Held: several accounts\" shown on screen",
+      "got": true,
+      "want": true,
+      "ok": true
+    },
+    {
+      "what": "\"Unsupported\" shown on screen",
+      "got": true,
+      "want": true,
+      "ok": true
+    },
+    {
+      "what": "scanned PDF says nothing was read or assumed",
+      "got": true,
+      "want": true,
+      "ok": true
+    },
+    {
+      "what": "same PDF again: reported as already in the Vault",
+      "got": true,
+      "want": true,
+      "ok": true
+    },
+    {
+      "what": "same PDF again: still 22 documents",
+      "got": 22,
+      "want": 22,
+      "ok": true
+    },
+    {
+      "what": "checking balance unchanged",
+      "got": 3600.46,
+      "want": 3600.46,
+      "ok": true
+    },
+    {
+      "what": "checking rows unchanged",
+      "got": 60,
+      "want": 60,
+      "ok": true
+    },
+    {
+      "what": "Evidence Center section: Verification status",
+      "got": true,
+      "want": true,
+      "ok": true
+    },
+    {
+      "what": "Evidence Center section: Documents (22)",
+      "got": true,
+      "want": true,
+      "ok": true
+    },
+    {
+      "what": "Evidence Center section: Statements by account",
+      "got": true,
+      "want": true,
+      "ok": true
+    },
+    {
+      "what": "Evidence Center section: Income and pay frequency",
+      "got": true,
+      "want": true,
+      "ok": true
+    },
+    {
+      "what": "Evidence Center section: Recurring bills and obligations",
+      "got": true,
+      "want": true,
+      "ok": true
+    },
+    {
+      "what": "Evidence Center section: Credit cards",
+      "got": true,
+      "want": true,
+      "ok": true
+    },
+    {
+      "what": "Evidence Center section: Loans",
+      "got": true,
+      "want": true,
+      "ok": true
+    },
+    {
+      "what": "Evidence Center section: Transfers between your own accounts",
+      "got": true,
+      "want": true,
+      "ok": true
+    },
+    {
+      "what": "Evidence Center section: Essential and discretionary spending",
+      "got": true,
+      "want": true,
+      "ok": true
+    },
+    {
+      "what": "Evidence Center section: Margin, safe to spend and debt payoff",
+      "got": true,
+      "want": true,
+      "ok": true
+    },
+    {
+      "what": "Evidence Center section: Financial MRI and Financial DNA",
+      "got": true,
+      "want": true,
+      "ok": true
+    },
+    {
+      "what": "Evidence Center section: Missing information",
+      "got": true,
+      "want": true,
+      "ok": true
+    },
+    {
+      "what": "Evidence Center section: Figures to confirm by hand",
+      "got": true,
+      "want": true,
+      "ok": true
+    },
+    {
+      "what": "Evidence Center section: Assumptions",
+      "got": true,
+      "want": true,
+      "ok": true
+    },
+    {
+      "what": "report: documents uploaded",
+      "got": 22,
+      "want": 22,
+      "ok": true
+    },
+    {
+      "what": "report: income",
+      "got": 3670.25,
+      "want": 3670.25,
+      "ok": true
+    },
+    {
+      "what": "report: margin",
+      "got": 1162.97,
+      "want": 1162.97,
+      "ok": true
+    },
+    {
+      "what": "report: unreadable, held and unsupported counted",
+      "got": [
+        1,
+        1,
+        1
+      ],
+      "want": [
+        1,
+        1,
+        1
+      ],
+      "ok": true
+    },
+    {
+      "what": "downloaded report holds every document",
+      "got": 22,
+      "want": 22,
+      "ok": true
+    },
+    {
+      "what": "print button present",
+      "got": 1,
+      "want": 1,
+      "ok": true
+    },
+    {
+      "what": "removed: Juniper back to the October statement",
+      "got": [
+        1914.77,
+        56
+      ],
+      "want": [
+        1914.77,
+        56
+      ],
+      "ok": true
+    },
+    {
+      "what": "removed: no longer listed",
+      "got": false,
+      "want": false,
+      "ok": true
+    },
+    {
+      "what": "uploaded again: Juniper as before",
+      "got": [
+        1954.46,
+        57,
+        22.99
+      ],
+      "want": [
+        1954.46,
+        57,
+        22.99
+      ],
+      "ok": true
+    },
+    {
+      "what": "no request left the page's origin",
+      "got": 0,
+      "want": 0,
+      "ok": true
+    },
+    {
+      "what": "deleted profile is gone from this browser",
+      "got": false,
+      "want": false,
+      "ok": true
+    },
+    {
+      "what": "fresh profile: no documents",
+      "got": 0,
+      "want": 0,
+      "ok": true
+    },
+    {
+      "what": "fresh profile: only the empty starting account",
+      "got": [
+        [
+          "Main account",
+          0
+        ]
+      ],
+      "want": [
+        [
+          "Main account",
+          0
+        ]
+      ],
+      "ok": true
+    },
+    {
+      "what": "fresh profile: no debts",
+      "got": 0,
+      "want": 0,
+      "ok": true
+    },
+    {
+      "what": "fresh profile: empty report",
+      "got": 0,
+      "want": 0,
+      "ok": true
+    },
+    {
+      "what": "fresh profile: no income",
+      "got": null,
+      "want": null,
+      "ok": true
+    },
+    {
+      "what": "Delete everything: a wrong name deletes nothing",
+      "got": true,
+      "want": true,
+      "ok": true
+    },
+    {
+      "what": "Delete everything: the profile is gone",
+      "got": false,
+      "want": false,
+      "ok": true
+    },
+    {
+      "what": "no profiles left in this browser",
+      "got": 0,
+      "want": 0,
+      "ok": true
+    },
+    {
+      "what": "no page errors",
+      "got": 0,
+      "want": 0,
+      "ok": true
+    },
+    {
+      "what": "no request left the page's origin (whole run)",
+      "got": 0,
+      "want": 0,
+      "ok": true
+    }
+  ],
+  "today": "2026-12-05",
+  "summary": "49 of 49 checks passed; 0 page errors; 0 outside requests"
+}

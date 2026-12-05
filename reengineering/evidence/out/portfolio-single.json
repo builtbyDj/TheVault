@@ -269,106 +269,132 @@
     "heldout2Report": {
       "lines": [
         [
-          "harborlight-checking.pdf",
-          "needs your confirmation",
-          "bank statement from Harborlight Savings & Loan ending 4471"
-        ],
-        [
-          "pinecrest-checking.pdf",
-          "needs your confirmation",
-          "bank statement from PINECREST STATE BANK ending 3359"
-        ],
-        [
-          "meridian-card.pdf",
-          "needs your confirmation",
-          "card statement from Meridian Trust Card ending 2290"
-        ],
-        [
-          "clearwater-savings.pdf",
-          "needs your confirmation",
-          "bank statement from Clearwater Online Bank ending 8826"
-        ],
-        [
-          "nimbus-wallet.pdf",
-          "needs your confirmation",
-          "wallet statement from Nimbus Cash"
-        ],
-        [
-          "larkspur-card.pdf",
-          "needs your confirmation",
-          "card statement from Larkspur Bank ending 5803"
-        ],
-        [
-          "kestrel-paystub.pdf",
+          "auto-loan-2026-11.pdf",
           "values to review",
-          "paystub"
+          "loan statement from Summit Auto Finance ending 3307"
         ],
         [
-          "bayside-auto-loan.pdf",
-          "values to review",
-          "loan statement from Bayside Motor Credit ending 6620"
+          "checking-2026-09.pdf",
+          "filed",
+          "bank statement from BRIGHTWATER FEDERAL BANK ending 5521"
         ],
         [
-          "steadfast-brokerage.pdf",
+          "checking-2026-10.pdf",
+          "filed",
+          "bank statement from BRIGHTWATER FEDERAL BANK ending 5521"
+        ],
+        [
+          "checking-2026-11.pdf",
+          "filed",
+          "bank statement from BRIGHTWATER FEDERAL BANK ending 5521"
+        ],
+        [
+          "copperline-2026-09.pdf",
           "needs your confirmation",
-          "unknown"
+          "card statement from Copperline Bank ending 0937"
+        ],
+        [
+          "copperline-2026-10.pdf",
+          "needs your confirmation",
+          "card statement from Copperline Bank ending 0937"
+        ],
+        [
+          "copperline-2026-11.pdf",
+          "needs your confirmation",
+          "card statement from Copperline Bank ending 0937"
+        ],
+        [
+          "juniper-2026-09.pdf",
+          "needs your confirmation",
+          "card statement from Juniper Card Services ending 6114"
+        ],
+        [
+          "juniper-2026-10.pdf",
+          "needs your confirmation",
+          "card statement from Juniper Card Services ending 6114"
+        ],
+        [
+          "juniper-2026-11.pdf",
+          "needs your confirmation",
+          "card statement from Juniper Card Services ending 6114"
+        ],
+        [
+          "paystub-2026-09-25.pdf",
+          "values to review",
+          "paystub from Employee Pay"
+        ],
+        [
+          "paystub-2026-10-09.pdf",
+          "values to review",
+          "paystub from Employee Pay"
+        ],
+        [
+          "paystub-2026-11-20.pdf",
+          "values to review",
+          "paystub from Employee Pay"
+        ],
+        [
+          "savings-2026-09.pdf",
+          "needs your confirmation",
+          "bank statement from BRIGHTWATER FEDERAL BANK ending 5539"
+        ],
+        [
+          "savings-2026-10.pdf",
+          "needs your confirmation",
+          "bank statement from BRIGHTWATER FEDERAL BANK ending 5539"
+        ],
+        [
+          "savings-2026-11.pdf",
+          "needs your confirmation",
+          "bank statement from BRIGHTWATER FEDERAL BANK ending 5539"
+        ],
+        [
+          "wallet-2026-09.pdf",
+          "needs your confirmation",
+          "wallet statement from Tandem Wallet"
+        ],
+        [
+          "wallet-2026-10.pdf",
+          "needs your confirmation",
+          "wallet statement from Tandem Wallet"
+        ],
+        [
+          "wallet-2026-11.pdf",
+          "needs your confirmation",
+          "wallet statement from Tandem Wallet"
         ]
       ],
       "groups": [
         [
-          "Meridian Trust Card card ending 2290",
+          "Juniper Card Services card ending 6114",
           "credit card",
-          "Meridian Trust Card",
-          "2290",
-          1,
+          "Juniper Card Services",
+          "6114",
+          3,
           null
         ],
         [
-          "Larkspur Bank card ending 5803",
+          "Copperline Bank card ending 0937",
           "credit card",
-          "Larkspur Bank",
-          "5803",
-          1,
+          "Copperline Bank",
+          "0937",
+          3,
           null
         ],
         [
-          "PINECREST STATE checking ending 3359",
-          "checking",
-          "PINECREST STATE BANK",
-          "3359",
-          1,
-          null
-        ],
-        [
-          "Harborlight Savings checking ending 4471",
-          "checking",
-          "Harborlight Savings & Loan",
-          "4471",
-          1,
-          null
-        ],
-        [
-          "Clearwater Online savings ending 8826",
+          "BRIGHTWATER FEDERAL savings ending 5539",
           "savings",
-          "Clearwater Online Bank",
-          "8826",
-          1,
+          "BRIGHTWATER FEDERAL BANK",
+          "5539",
+          3,
           null
         ],
         [
-          "Nimbus Cash wallet",
+          "Tandem Wallet wallet",
           "wallet",
-          "Nimbus Cash",
+          "Tandem Wallet",
           null,
-          1,
-          null
-        ],
-        [
-          "Account 1",
-          null,
-          null,
-          null,
-          1,
+          3,
           null
         ]
       ]
