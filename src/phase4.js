@@ -1,7 +1,7 @@
 'use strict';
 // Phase 4 routes: versioned life-change events (propose, preview, confirm, schedule, revert - idempotent and atomic), the
 // Financial Life Calendar over bills, debts, dates and paydays, the annual expense forecaster and in-app reminders.
-const CH = require('./changes'), LC = require('./lifecal'), S = require('./scenarios'), DEBT = require('./debt');
+const CH = require('./changes'), LC = require('./lifecal'), S = require('./scenarios'), DEBT = require('./debt'), BMATCH = require('./billmatch');
 const C = x => Math.round(Number(x || 0) * 100), Dd = c => Math.round(c) / 100;
 const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 const BILLCOLS = ['name', 'amount', 'due_day', 'frequency', 'due_month', 'due_day2', 'due_date', 'prov', 'paid_from_account_id'];
@@ -61,8 +61,11 @@ function makePhase4(x) {
     const acts = db.prepare("SELECT a.* FROM plan_actions a JOIN plan_versions v ON v.id=a.version_id WHERE a.user_id=? AND v.status='approved'").all(uid);
     const baseName = a => { const m = String(a.name || '').match(/^Set aside for (.+?) \(/); return (m ? m[1] : String(a.name || '').replace(/ minimum.*$/, '').replace(/ \(\d+\/\d+\)$/, '')); };
     const paid = acts.filter(a => a.status === 'paid' && a.kind !== 'sinking').map(a => ({ name: baseName(a), date: a.due || a.pay_date }));
-    const txs = db.prepare("SELECT date, description, amount FROM transactions WHERE user_id=? AND amount<0 AND date>=?").all(uid, PD_add(from, -40));
-    for (const b of st.bills) { const k = norm(b.name).slice(0, 6); if (k.length < 3) continue; for (const t of txs) if (norm(t.description).includes(k) && Math.abs(-t.amount - b.amount) <= Math.max(1, b.amount * 0.02)) paid.push({ name: b.name, date: t.date }); }
+    const txs = db.prepare("SELECT id, date, description, amount, category FROM transactions WHERE user_id=? AND amount<0 AND date>=?").all(uid, PD_add(from, -40));
+    /* a bill shows as paid only for a payment the bill-matching rule counts as that bill (a payee you confirmed, the bill's own payee,
+       or every distinctive word of its name), never for six shared letters or an amount alone (owner decision 2026-12-06) */
+    { const lr = db.prepare("SELECT value FROM profile WHERE user_id=? AND key='bill_links' ORDER BY rowid DESC LIMIT 1").get(uid); const BMx = BMATCH.matcher({ bills: st.bills, rows: txs, links: BMATCH.readLinks(lr && lr.value) });
+      for (const b of st.bills) for (const t of txs) if (BMx.byName(b, t) && Math.abs(-t.amount - b.amount) <= Math.max(1, b.amount * 0.02)) paid.push({ name: b.name, date: t.date }); }
     const planned = {}; for (const a of acts) if (['bill', 'min', 'arrears'].includes(a.kind) && a.due && !['paid', 'skipped', 'superseded'].includes(a.status)) planned[norm(baseName(a)) + '|' + a.due] = true;
     const cov = db.prepare('SELECT max(date) d FROM transactions WHERE user_id=?').get(uid); const coveredThrough = cov && cov.d ? cov.d : null;
     const reserved = {}; for (const a of acts) { const n = norm(baseName(a)); if (a.kind === 'sinking') { if (a.status === 'paid') reserved[n] = (reserved[n] || 0) + a.amount; } else if (['bill', 'min'].includes(a.kind) && a.due) reserved[n + '|' + a.due] = (reserved[n + '|' + a.due] || 0) + a.amount; }

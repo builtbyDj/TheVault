@@ -193,7 +193,9 @@ test('P1-13: the 18 analyses report only with enough history; below it they say 
 test('P1-12 API: data confidence, the recommended-documents checklist and completeness with its formula', async () => {
   const t = await signup(); let s = (await call('/api/intake/status', 'GET', null, t)).json; assert.equal(s.level, 'none'); assert.equal(s.checklist.find(c => c.key === 'bank').status, 'needed');
   const a = await acct0(t); const ds = x => `${x.slice(5, 7)}/${x.slice(8, 10)}/${x.slice(0, 4)}`;
-  const csv = `Date,Description,Amount\n${ds(day(-70))},Kroger,-40.00\n${ds(day(-40))},Kroger,-40.00\n${ds(day(-5))},Kroger,-40.00\n`;
+  /* three consecutive calendar months ending 5 days ago, on any run date (70/40/5 days back spans four months early in a month) */
+  const back = k => { const d = new Date(Date.now() - 5 * 864e5); d.setUTCDate(Math.min(d.getUTCDate(), 28)); d.setUTCMonth(d.getUTCMonth() - k); return d.toISOString().slice(0, 10); };
+  const csv = `Date,Description,Amount\n${ds(back(2))},Kroger,-40.00\n${ds(back(1))},Kroger,-40.00\n${ds(back(0))},Kroger,-40.00\n`;
   const pv = (await call('/api/import/preview', 'POST', { name: 'c.csv', data: Buffer.from(csv).toString('base64'), mime: 'text/csv', accountId: a.id }, t)).json; assert.equal(pv.docType.type, 'csv_export');
   await call('/api/import/commit', 'POST', { name: 'c.csv', text: csv, transactions: pv.transactions, accountId: a.id }, t);
   s = (await call('/api/intake/status', 'GET', null, t)).json; assert.equal(s.monthsCovered, 3); assert.equal(s.level, 'high'); assert.match(s.completenessFormula, /received/);

@@ -13,8 +13,10 @@
    A payee that shares only some of the bill's words, or two payees that both qualify, is never guessed: it is asked
    ("Is GREENLEAF MARKET your Market Street Parking bill?") and counted as spending until you answer.
    A payee you said is NOT the bill is never matched to it again, by name or by amount.
-   The amount rule is unchanged (F-70, F-81): about the bill's amount (2%), within 3 days of its due day, not discretionary, and only
-   in a month the bill was not already paid under its own name. Each payment taken that way is listed for you to confirm. */
+   Amount and date alone never make a payment the bill (owner decision 2026-12-06). A payment of about the bill's amount (2%), within
+   3 days of its due day, not discretionary, in a month the bill was not already paid under its own name (F-70, F-81), is only a
+   possible payment of that bill: it stays in spending, is listed for you to confirm, and the figures say how much is waiting on your
+   answer. Until you say yes, the bill itself is still counted in full, so the figures can understate what is left, never overstate it. */
 const DISCRETIONARY = ['Subscriptions', 'Groceries', 'Dining', 'Gas', 'Shopping', 'Entertainment', 'Personal care', 'Travel', 'Savings transfer', 'Refund', 'Cash advance', 'Fees & interest', 'Fees', 'Income', 'Other deposit', 'Reimbursement', 'Loan proceeds', 'Investment transfer', 'Card payment'];
 const payeeKey = d => String(d || '').toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\b(pos|debit|purchase|ach|web|pmt|online|recurring|autopay|bill|card|ending|the|to|from|id|ref)\b/g, ' ').trim().split(/\s+/).filter(Boolean).slice(0, 3).join(' ');
 /* words that say nothing about who is paid */
@@ -60,11 +62,21 @@ function billRows({ bills = [], rows = [], links = {} }) {
   for (const t of out) {
     if (bills.some(b => M.byName(b, t))) { ids.add(t.id); continue; }
     const b = bills.find(b => b.amount > 20 && !DISCRETIONARY.includes(t.category) && !M.refused(b, t) && Math.abs(-t.amount - b.amount) <= b.amount * 0.02 && Math.abs((b.due_day || 0) - Number(t.date.slice(8, 10))) <= 3 && !paidByName.get(b).has(t.date.slice(0, 7)));
-    if (b) { ids.add(t.id); byAmount.push({ bill: b, row: t }); }
+    if (b) byAmount.push({ bill: b, row: t }); /* possible only: not in ids, so it stays in spending until you say yes */
   }
   const seen = new Set(M.questions.map(q => q.id)); const questions = [...M.questions];
   for (const { bill: b, row: t } of byAmount) { const k = payeeKey(t.description); const id = `billmatch:${b.id}:${k}`; if (!k || seen.has(id)) continue; seen.add(id);
-    questions.push({ id, billId: b.id, payee: k, kind: 'amount', text: `${t.description} (${(-t.amount).toFixed(2)} on ${t.date}) is counted as your "${b.name}" bill because of its amount and date, not its name. Is it that bill?` }); }
-  return { ids, questions, byName: M.byName };
+    questions.push({ id, billId: b.id, payee: k, kind: 'amount', text: `${t.description} (${(-t.amount).toFixed(2)} on ${t.date}) costs about your "${b.name}" bill and was paid near its due day, but its name does not show it is that bill. It is counted as spending until you say. Is it that bill?` }); }
+  const possible = byAmount.map(({ bill: b, row: t }) => ({ billId: b.id, bill: b.name, id: t.id, date: t.date, description: t.description, amount: t.amount }));
+  return { ids, questions, possible, byName: M.byName };
 }
-module.exports = { matcher, billRows, readLinks, payeeKey, nameWords, DISCRETIONARY };
+/* the possible bill payments still waiting for your answer: amount-and-date matches that were not refunded or reimbursed in full
+   (a later credit of exactly the same amount within 120 days). rows: cash-account rows, money in and out. Used by the integrity
+   checks to hold monthly margins until you answer, the same way unconfirmed regular payments hold them. */
+const BACK_RE = /\brefund|\breturn(ed)?\b|\brevers(al|ed)\b|chargeback|merchant credit|purchase credit|reimburs|expense report/i;
+function unanswered({ bills = [], rows = [], links = {} }) {
+  const { possible } = billRows({ bills, rows, links }); const used = new Set();
+  return possible.filter(p => { const back = rows.find(t => !used.has(t.id) && t.amount > 0 && Math.abs(t.amount + p.amount) < 0.005 && t.date >= p.date && Date.parse(t.date) - Date.parse(p.date) <= 120 * 864e5 && (['Refund', 'Reimbursement'].includes(t.category) || BACK_RE.test(t.description)));
+    if (back) { used.add(back.id); return false; } return true; });
+}
+module.exports = { matcher, billRows, unanswered, readLinks, payeeKey, nameWords, DISCRETIONARY };

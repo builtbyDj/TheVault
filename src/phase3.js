@@ -22,7 +22,7 @@ function makePhase3(x) {
     const saved = st.savingsVerified ?? (prof(st, 'emergency_saved') != null ? Number(prof(st, 'emergency_saved')) : 0);
     const efTarget = st.emergency && st.emergency.target ? st.emergency.target : null;
     return { today, snapshotId: P1.snapshotId(uid), cash: Dd(cash), saved, monthlyIncome: fl ? fl.income : (st.income.monthly || null), monthlyObligations: fl ? fl.fixed : null, monthlyFlexible: fl ? fl.flexible : 0,
-      marginsHeld: !!INT.forUser(db, uid, today).suspend.margins, reserve: r.inp.reserve, emergencyTarget: efTarget, monthlySwing: swing, paychecksPerYear: PPY[prof(st, 'pay_schedule')] || 12, cashGate: r.gate.level,
+      ...(() => { const ig = INT.forUser(db, uid, today); const by = ig.suspend.margins || []; return { marginsHeld: !!ig.suspend.margins, heldNeeds: ig.issues.filter(i => by.includes(i.code)).map(i => (i.fix && i.fix.label) || i.text) }; })(), reserve: r.inp.reserve, emergencyTarget: efTarget, monthlySwing: swing, paychecksPerYear: PPY[prof(st, 'pay_schedule')] || 12, cashGate: r.gate.level,
       debts: st.debts.filter(d => (d.balance || 0) > 0).map(d => ({ id: d.id, name: d.name, balance: d.balance, apr: d.apr, minPayment: d.min_payment, interestMethod: d.interest_method || null })),
       sources: { income: 'Plan tab take-home pay', obligations: 'your bills and debt minimums', flexible: 'average flexible spending from your statements', cash: 'latest confirmed account balances', reserve: 'the cash cushion you chose (0 if not set)' } };
   }
@@ -49,7 +49,7 @@ function makePhase3(x) {
       return { name: g.name, target: g.target, saved: g.saved || 0, months: mo(g), priority: g.priority, kind: 'savings', id: g.id, accountId: g.account_id }; }).filter(Boolean);
   }
   function architectView(uid, months = 12, straight = false, custom = null) {
-    const b = baseline(uid); const sur = freeMonthly(b); if (sur == null) return { needs: ['Your take-home income and bills (Plan tab)'], text: 'I need your income and bills before I can plan goals.' };
+    const b = baseline(uid); const sur = freeMonthly(b); if (sur == null) return b.marginsHeld && b.heldNeeds.length ? { needs: b.heldNeeds, held: true, text: 'Goal plans wait until this is answered.' } : { needs: ['Your take-home income and bills (Plan tab)'], text: 'I need your income and bills before I can plan goals.' };
     const goals = custom ? custom.map((g, i) => ({ name: String(g.name || 'Goal ' + (i + 1)).slice(0, 60), target: Number(g.target), saved: Number(g.saved || 0), months: Number(g.months || months), priority: Number(g.priority || i + 1), kind: g.kind || 'savings' })).filter(g => g.target > 0) : goalsFor(uid, b, months, straight);
     const plan = S.architect({ goals, surplusMonthly: Math.max(0, sur), paychecksPerYear: b.paychecksPerYear, straightLine: straight || !!custom, today: b.today });
     return { ...plan, snapshotId: b.snapshotId, horizonMonths: months, freeMoneyFrom: 'take-home minus bills, minimums and average flexible spending', negativeFree: sur < 0 ? sur : null,
@@ -58,7 +58,7 @@ function makePhase3(x) {
 
   // ---------- transformation roadmap: 6 months, 1 year, 2 years ----------
   function roadmap(uid) {
-    const b = baseline(uid); const sur = freeMonthly(b); if (sur == null) return { needs: ['Your take-home income and bills (Plan tab)'] };
+    const b = baseline(uid); const sur = freeMonthly(b); if (sur == null) return { needs: b.marginsHeld && b.heldNeeds.length ? b.heldNeeds : ['Your take-home income and bills (Plan tab)'] };
     const plans = [6, 12, 24].map(h => { const a = architectView(uid, h); const debts = b.debts.filter(d => d.minPayment > 0);
       const sim = debts.length ? require('./debt').simulate(debts, Dd(debts.reduce((s, d) => s + C(d.minPayment), 0) + Math.max(0, C(sur))), 'avalanche', { startYM: b.today.slice(0, 7) }) : null;
       return { horizon: h === 6 ? '6 months' : h === 12 ? '1 year' : '2 years', months: h, possibleNow: a.goals ? a.goals.filter(g => g.onTrack).map(g => g.name) : [], delayed: a.goals ? a.goals.filter(g => !g.onTrack).map(g => ({ name: g.name, status: g.status, gapMonthly: g.gapMonthly })) : [],

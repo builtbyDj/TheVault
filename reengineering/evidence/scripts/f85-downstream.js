@@ -32,6 +32,11 @@ const PROBE = [['City Power and Water', 92.18, 23], ['Netwave Internet', 64.99, 
   /* the household with a bill whose name shares a word with a shop (three current months, so Payday, safe-to-spend and the MRI compute) */
   for (const [name, amount, due_day] of [['Market Street Parking', 45, 1], ['Home Insurance', 80, 14]]) { c = await fresh(); await PF.fileAll(c); const pr2 = (await c('/api/picture')).j.obligations.proposals;
     await c('/api/obligations/confirm', 'POST', { confirm: pr2.map(p => ({ key: p.key, name: p.name })) }); await c('/api/bills', 'POST', { name, amount, due_day }); out.scenarios[`household + bill "${name}" ${amount} due ${due_day}`] = await snap(c); }
+  /* the household with its rent entered by hand as "Landlord", a name the statements never use: the rent payments match it only
+     by amount and date (owner decision 2026-12-06: such a payment is possible only, never silently the bill) */
+  c = await fresh(); await PF.fileAll(c); await c('/api/bills', 'POST', { name: 'Landlord', amount: 1240, due_day: 1 });
+  { const pr3 = (await c('/api/picture')).j.obligations.proposals; await c('/api/obligations/confirm', 'POST', { confirm: pr3.map(p => ({ key: p.key, name: p.name })) }); }
+  out.scenarios['household + rent entered as "Landlord" 1240 due 1'] = await snap(c);
   /* one September statement, no bill, then each bill of the probe */
   c = await fresh(); await sept(c); out.scenarios['September statement, no bill'] = await snap(c);
   for (const [name, amount, due_day] of PROBE) { c = await fresh(); await sept(c); await c('/api/bills', 'POST', { name, amount, due_day }); out.scenarios[`September statement + bill "${name}" ${amount} due ${due_day}`] = await snap(c); }

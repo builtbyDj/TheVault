@@ -173,7 +173,9 @@ test('F-81 a purchase that costs about a bill\'s amount near its due day is stil
   const c1 = await fresh(); await upload(c1, sep, scText(sep)); const net = (await c1('/api/picture')).j.spending; assert.ok(!net.moneyBack.notMatched.length, JSON.stringify(net.moneyBack));
   await c1('/api/bills', 'POST', { name: 'NETWAVE INTERNET AUTOPAY', amount: 64.99, due_day: 12 });
   assert.ok(harbor((await c1('/api/picture')).j), 'the internet bill was paid under its own name in September, so the 64.00 purchase stays spending and its refund cancels it');
-  /* a bill the statements never name: a payment of about its amount near its due day is still taken as that bill (F-70 rule kept) */
+  /* a bill the statements never name: a payment of about its amount near its due day is only a possible payment of that bill
+     (owner decision 2026-12-06): it stays spending, its refund still cancels it, and you are asked */
   const c2 = await fresh(); await upload(c2, sep, scText(sep)); await c2('/api/bills', 'POST', { name: 'HILLTOP SCHOOL DUES', amount: 64.50, due_day: 12 });
-  const p2 = (await c2('/api/picture')).j; assert.ok(!harbor(p2) && p2.spending.moneyBack.notMatched.some(t => /HARBOR/.test(t.description)), JSON.stringify(p2.spending.moneyBack));
+  const p2 = (await c2('/api/picture')).j; assert.ok(harbor(p2) && !p2.spending.moneyBack.notMatched.some(t => /HARBOR/.test(t.description)), JSON.stringify(p2.spending.moneyBack));
+  assert.ok(p2.questions.some(q => /^billmatch:/.test(q.id) && /HARBOR GOODS/.test(q.text) && /counted as spending until you say/.test(q.text)), JSON.stringify(p2.questions));
 });

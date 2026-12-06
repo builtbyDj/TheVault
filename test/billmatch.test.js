@@ -57,14 +57,35 @@ test('F-85 your answer is kept: yes counts the payee as the bill, no keeps it as
   assert.equal((await c('/api/bills/match', 'POST', { billId: id, payee: q.payee, answer: 'maybe' })).status, 400);
 });
 
-test('F-85 the amount rule is unchanged, each payment it takes is listed for you, and no ends the match', async () => {
+test('F-85 amount and date alone never make a payment the bill: it stays spending, is asked, and no ends the question', async () => {
   /* OFFICE DEPOT SUPPLIES 86.50 on 09/10 is within 2% of 86.00 on the due day; it was reimbursed on 09/22 */
   const { c, id, p } = await withBill({ name: 'Kestrel Lawn Care', amount: 86, due_day: 10 });
-  assert.ok(near(p.spending.flexibleMonthly, BASE.flexibleMonthly), 'taken as the bill and its reimbursement unmatched: spending is the same either way');
-  const q = qs(p).find(x => /OFFICE DEPOT/.test(x.text)); assert.ok(q && /amount and date/.test(q.text), JSON.stringify(qs(p)));
+  assert.ok(near(p.spending.flexibleMonthly, BASE.flexibleMonthly), 'still spending, and its reimbursement cancels it');
+  assert.ok(!unmatched(p).some(d => /REIMBURSEMENT/.test(d)), 'the reimbursement found its purchase: the purchase was never taken as the bill');
+  const q = qs(p).find(x => /OFFICE DEPOT/.test(x.text)); assert.ok(q && /counted as spending until you say/.test(q.text), JSON.stringify(qs(p)));
+  assert.equal(p.spending.possibleBillPayments.monthly, 0, 'reimbursed in full, so none of it is left in spending');
   const ev = (await c('/api/evidence')).j; assert.ok(ev.confirm.some(t => t === q.text), 'listed in the Evidence Center under figures to confirm');
   await c('/api/bills/match', 'POST', { billId: id, payee: q.payee, answer: 'no' }); const p2 = await pic(c);
-  assert.ok(!unmatched(p2).some(d => /REIMBURSEMENT/.test(d)), 'no: the purchase is spending again and its reimbursement cancels it'); assert.equal(qs(p2).length, 0);
+  assert.ok(near(p2.spending.flexibleMonthly, BASE.flexibleMonthly)); assert.equal(qs(p2).length, 0);
+});
+
+test('F-85 a payment whose name does not show the bill is counted as spending until you confirm it, and the figures say so', async () => {
+  /* OAKHAVEN PROPERTY MGMT RENT 1,240.00 on 09/01; the bill is entered as "Landlord", a name the statement never uses */
+  const { c, id, p } = await withBill({ name: 'Landlord', amount: 1240, due_day: 1 });
+  assert.ok(near(p.spending.flexibleMonthly, BASE.flexibleMonthly), 'not taken out of spending by amount and date alone');
+  assert.ok(near(p.spending.possibleBillPayments.monthly, 1240), JSON.stringify(p.spending.possibleBillPayments));
+  assert.match(p.spending.basis, /about \$1240\.00 a month that may be your bills' payments/);
+  assert.ok(near(p.margin.possibleBillPayments, 1240)); assert.ok((p.margin.held || []).includes('BILL_PAYMENT_UNCONFIRMED'), 'the monthly margin is held until you answer: ' + JSON.stringify(p.margin.held));
+  assert.ok(p.integrity.suspend.recommendations.includes('BILL_PAYMENT_UNCONFIRMED'), 'and so is the advice built on it');
+  const q = qs(p).find(x => /OAKHAVEN/.test(x.text)); assert.ok(q, JSON.stringify(qs(p)));
+  await c('/api/bills/match', 'POST', { billId: id, payee: q.payee, answer: 'yes' }); const p2 = await pic(c);
+  assert.ok(near(BASE.flexibleMonthly - p2.spending.flexibleMonthly, 1240), 'once you confirm it, it is the bill and leaves spending');
+  assert.equal(p2.spending.possibleBillPayments.monthly, 0); assert.doesNotMatch(p2.spending.basis, /may be your bills/); assert.equal(qs(p2).length, 0);
+  assert.ok(!p2.integrity.issues.some(i => i.code === 'BILL_PAYMENT_UNCONFIRMED'), 'answered: nothing is held for it any more');
+  /* "no" also ends the hold: the payment is then plain spending */
+  const { c: c3, id: id3, p: p3 } = await withBill({ name: 'Landlord', amount: 1240, due_day: 1 }); const q3 = qs(p3).find(x => /OAKHAVEN/.test(x.text));
+  await c3('/api/bills/match', 'POST', { billId: id3, payee: q3.payee, answer: 'no' }); const p4 = await pic(c3);
+  assert.ok(!p4.integrity.issues.some(i => i.code === 'BILL_PAYMENT_UNCONFIRMED')); assert.ok(near(p4.spending.flexibleMonthly, BASE.flexibleMonthly)); assert.equal(p4.spending.possibleBillPayments.monthly, 0);
 });
 
 test('F-85 a bill confirmed from your regular payments keeps its payee, even under a name that shares no word with it', async () => {
@@ -89,4 +110,16 @@ test('F-85 the rule itself: whole words only, generic words ignored', () => {
   assert.equal(rows.some(t => M.byName({ id: 7 }, t)), false, '"home" is not inside "HOMEWARE", and the car insurance names only one of the two words');
   const G = BM.matcher({ bills: [{ id: 8, name: 'Guardpoint Auto Insurance', amount: 131.25, due_day: 14 }], rows });
   assert.deepEqual(rows.map(t => G.byName({ id: 8 }, t)), [false, true], 'every distinctive word present ("auto" is generic)');
+});
+
+test('F-85 the life calendar shows a bill as paid only for a payment the bill-matching rule counts as that bill', async () => {
+  /* GREENLEAF MARKET 45.10 on 12/02, three days before a 45.00 bill due on the 5th; the old calendar rule took six shared letters
+     ("market") and a close amount as the bill's payment */
+  const status = async (bill) => { const c = call((await call()('/api/signup', 'POST', { name: 'Bills ' + (++n), password: 'bills-pass-123' })).j.token);
+    const a = (await c('/api/accounts')).j.accounts[0]; const csv = 'Date,Description,Amount\n12/02/2026,GREENLEAF MARKET,-45.10\n';
+    const pv = (await c('/api/import/preview', 'POST', { name: 'g.csv', data: Buffer.from(csv).toString('base64'), mime: 'text/csv', accountId: a.id })).j;
+    await c('/api/import/commit', 'POST', { name: 'g.csv', text: csv, transactions: pv.transactions, accountId: a.id }); await c('/api/bills', 'POST', bill);
+    const e = (await c('/api/life-calendar?days=30')).j.entries.find(x => x.name === bill.name && x.date === '2026-12-05'); assert.ok(e, bill.name); return e.status; };
+  assert.notEqual(await status({ name: 'Market Street Parking', amount: 45, due_day: 5 }), 'paid', 'one shared word is not the bill');
+  assert.equal(await status({ name: 'Greenleaf Market', amount: 45, due_day: 5 }), 'paid', 'control: the bill named as its payee');
 });

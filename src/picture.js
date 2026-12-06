@@ -92,6 +92,13 @@ function build(db, uid, asOf = new Date().toISOString().slice(0, 10)) {
 
   // essentials: bills, minimums and essential day-to-day spending (groceries, fuel, medical, child care, and metered services not on file as bills)
   spending.moneyBack = { counted: backRows.map(t => ({ id: t.id, date: t.date, description: t.description, amount: t.amount, category: t.category, returns: t.of })), notMatched: unmatchedBack.map(t => ({ id: t.id, date: t.date, description: t.description, amount: t.amount })) };
+  /* payments that may be a bill (amount and date only, not yet confirmed): they stay in spending, and both figures say how much is
+     waiting on your answer, so nothing unconfirmed is treated as a bill payment (owner decision 2026-12-06) */
+  const flexIds = new Set(flexRows.map(t => t.id));
+  const possibleRows = (BM.possible || []).filter(p => flexIds.has(p.id)).map(p => ({ ...p, net: r2(-p.amount - sum(backRows.filter(b => b.of === p.id).map(b => b.amount))) })).filter(p => p.net > 0);
+  const possibleMonthly = nM ? r2(sum(possibleRows.map(p => p.net)) / nM) : 0;
+  spending.possibleBillPayments = { monthly: possibleMonthly, rows: possibleRows };
+  if (possibleMonthly > 0) spending.basis += ' Includes about $' + possibleMonthly.toFixed(2) + " a month that may be your bills' payments (see Still to answer); it is counted here until you confirm, so this may be that much too high.";
   const essentialsMonthly = r2(billsMonthly + (minimums || 0) + spending.essentialsMonthly);
   // transfers between your own accounts
   const pairs = {}; for (const t of all.filter(t => t.pair_id && ['auto', 'yes'].includes(t.xfer))) (pairs[t.pair_id] ||= []).push(t);
@@ -104,7 +111,9 @@ function build(db, uid, asOf = new Date().toISOString().slice(0, 10)) {
   const can = income.monthly != null && obligations.monthly != null; const base = can ? income.monthly - obligations.monthly - obligations.pendingMonthly : null; const flexKnown = nM > 0;
   const margin = { monthly: can ? r2(base - (flexKnown ? spending.flexibleMonthly : 0)) : null, low: can && flexKnown ? r2(base - spending.high) : null, high: can ? r2(base - (flexKnown ? spending.low : 0)) : null, flexibleUnknown: !flexKnown,
     held: integrity.suspend.margins || (can ? null : ['MISSING_INPUTS']), basis: flexKnown ? 'income - bills - loan and card minimums - flexible spending (range: your highest and lowest month)' : 'income - bills - loan and card minimums; day-to-day spending is not known yet (no statements), so this is the most it could be',
-    missing: [income.monthly == null ? 'income' : null, obligations.monthly == null ? 'a minimum payment' : null, !nM ? 'a full month of statements' : null].filter(Boolean) };
+    missing: [income.monthly == null ? 'income' : null, obligations.monthly == null ? 'a minimum payment' : null, !nM ? 'a full month of statements' : null].filter(Boolean),
+    possibleBillPayments: possibleMonthly };
+  if (possibleMonthly > 0 && margin.monthly != null) margin.basis += '. About $' + possibleMonthly.toFixed(2) + " a month of spending may really be your bills' payments, already counted in your bills; if you confirm them, up to that much more is left";
 
   const questions = [];
   if (income.mismatch) questions.push({ id: 'income_mismatch', text: income.mismatch + ' Which is right?' });

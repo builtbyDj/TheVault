@@ -10,7 +10,7 @@
 //   projections   - long-range projections and debt-free dates
 //   recommendations - Before I Buy consequences and challenge recommendations
 // Unknown is never zero: a missing balance, minimum or bill list is reported as missing, not counted as nothing.
-const AC = require('./accounts'); const OBL = require('./obligations');
+const AC = require('./accounts'); const OBL = require('./obligations'); const BMATCH = require('./billmatch');
 const STALE_DAYS = 21;
 // how long each kind of information stays usable (re-engineering Phase 0.1). Cash balances age fastest; contractual terms last until
 // a newer statement, a promotion's end date or a change; a card balance is the statement's figure, with activity since unknown.
@@ -21,7 +21,7 @@ const money = n => (n < 0 ? '-$' : '$') + Math.abs(Number(n)).toLocaleString('en
 const CASH_LEDGER_FORMATS = ['chime', 'wallet'];
 
 // input: plain records, so the rules can be tested without a database
-function check({ today, accounts = [], statements = [], txAgg = {}, debts = [], billCount = 0, noBills = false, openConflicts = 0, balances = [], debtAges = [], proposals = [] }) {
+function check({ today, accounts = [], statements = [], txAgg = {}, debts = [], billCount = 0, noBills = false, openConflicts = 0, balances = [], debtAges = [], proposals = [], possibleBills = [] }) {
   const issues = []; const add = (code, level, text, fix, suspends) => issues.push({ code, level, text, fix, suspends });
   const act = accounts.filter(a => a.active !== 0 && !a.alias_of); const cash = act.filter(a => AC.CASH_TYPES.includes(a.type || 'checking')); const liab = act.filter(a => AC.LIAB_TYPES.includes(a.type));
   const ALL = ['safeToSpend', 'freeToSpend', 'margins', 'projections', 'recommendations'];
@@ -48,6 +48,9 @@ function check({ today, accounts = [], statements = [], txAgg = {}, debts = [], 
   // incomplete (re-engineering Phase 2): your statements show regular payments that are not on file - the plan would leave them out
   if (proposals.length) add('OBLIGATIONS_INCOMPLETE', 'warning', `Your statements show ${proposals.length} regular payment${proposals.length === 1 ? '' : 's'} that ${proposals.length === 1 ? 'is' : 'are'} not in your plan (${proposals.slice(0, 4).map(p => `${p.name} about ${money(p.amount)} a month`).join('; ')}${proposals.length > 4 ? '; ...' : ''}). Until you confirm or dismiss ${proposals.length === 1 ? 'it' : 'them'}, monthly margins and free-to-spend are not shown.`, { go: 'obligations', label: 'Review regular payments' }, ['freeToSpend', 'margins', 'recommendations']);
   else if (!billCount && !noBills) add('OBLIGATIONS_UNKNOWN', 'warning', 'No bills are on file, so what you owe each month is unknown. Until your bills are added (or you confirm you have none), Payday does not offer money as free to spend and monthly margins are not shown.', { go: 'plan', label: 'Add your bills', alt: { action: 'no_bills', label: 'I have no recurring bills' } }, ['freeToSpend', 'margins', 'recommendations']);
+  /* owner decision 2026-12-06: a payment that matches a bill only by amount and date is never silently the bill; until you answer,
+     margins and the advice built on them are held, because the answer can move the monthly figure by the payment's full amount */
+  if (possibleBills.length) add('BILL_PAYMENT_UNCONFIRMED', 'warning', `${possibleBills.length === 1 ? 'A payment matches' : possibleBills.length + ' payments match'} a bill only by amount and date (${possibleBills.slice(0, 3).map(p => `${p.description} ${money(-p.amount)} on ${p.date}, for "${p.bill}"`).join('; ')}${possibleBills.length > 3 ? '; ...' : ''}). Counting ${possibleBills.length === 1 ? 'it' : 'them'} as spending or as the bill could each give a wrong monthly figure, so monthly margins are not shown until you answer under Still to answer.`, { go: 'picture', label: 'Answer the bill questions' }, ['margins', 'recommendations']);
   for (const d of debtAges) { const a2 = dayNo(today) - dayNo(d.balance_date); if (a2 > FRESHNESS.cardBalance.noteAfterDays) add('DEBT_BALANCE_OLD', 'info', `${d.name}: the balance on file is from ${d.balance_date} (${a2} days ago). Payments and charges since then are unknown, so payoff figures use that older balance.`, { go: 'debtX', label: `Update ${d.name}` }, []); }
   // 7. debts with missing values: unknown, not zero
   for (const d of debts) { const bal = d.balance == null, mn = d.min_payment == null && (d.balance == null || Number(d.balance) > 0);
@@ -72,6 +75,12 @@ function forUser(db, uid, today) {
   // regular payments in your statements that are not on file (own-account transfers and debt-linked rows left out)
   let proposals = []; try { const txs = db.prepare("SELECT id, account_id, date, amount, description, category, pair_id, xfer, debt_id FROM transactions WHERE user_id=? AND coalesce(xfer,'') NOT IN ('auto','yes','maybe','mark') AND amount < 0").all(uid);
     const dis = (db.prepare("SELECT value FROM profile WHERE user_id=? AND key='obligations_dismissed'").get(uid) || {}).value || ''; proposals = OBL.detect({ txs, accounts, bills: db.prepare('SELECT * FROM bills WHERE user_id=?').all(uid), debts: db.prepare('SELECT * FROM debts WHERE user_id=?').all(uid), dismissed: String(dis).split('|').filter(Boolean) }); } catch (e) { proposals = []; }
-  return check({ today, accounts, statements, txAgg, debts, billCount, noBills, openConflicts, balances, debtAges, proposals });
+  /* payments that match a bill only by amount and date, still unanswered: on the cash-account rows the money picture uses */
+  let possibleBills = []; try { const cashIds = new Set(accounts.filter(a => a.active !== 0 && AC.CASH_TYPES.includes(a.type || 'checking')).map(a => a.id));
+    const own = t => t.pair_id && ['auto', 'yes', 'mark'].includes(t.xfer) || ['yes', 'maybe', 'mark'].includes(t.xfer);
+    const rows = db.prepare('SELECT id, account_id, date, amount, description, category, pair_id, xfer, debt_id FROM transactions WHERE user_id=? ORDER BY date').all(uid).filter(t => cashIds.has(t.account_id) && !own(t) && !t.debt_id);
+    const lr = db.prepare("SELECT value FROM profile WHERE user_id=? AND key='bill_links' ORDER BY rowid DESC LIMIT 1").get(uid);
+    possibleBills = BMATCH.unanswered({ bills: db.prepare('SELECT * FROM bills WHERE user_id=?').all(uid), rows, links: BMATCH.readLinks(lr && lr.value) }); } catch {}
+  return check({ today, accounts, statements, txAgg, debts, billCount, noBills, openConflicts, balances, debtAges, proposals, possibleBills });
 }
 module.exports = { check, forUser, STALE_DAYS, FRESHNESS };
