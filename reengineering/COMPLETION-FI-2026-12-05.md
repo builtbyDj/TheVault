@@ -172,7 +172,7 @@ Finished, with no failures: see §6.
 
    Figures from 1743ce6 and figures from this branch differ wherever a bill's name shares a word with a shop, and in `flexAvg`.
 3. **A bill created before this change is treated by the new rule on first load.** A payee it took by one shared word becomes a question. Its spending is counted until the person answers. This is intended.
-4. **The amount rule still takes a payment on its own.** It is now listed for confirmation, but it is counted as the bill until the person says "No". The owner approved keeping it (proposal point 6).
+4. **The amount rule still takes a payment on its own.** It is now listed for confirmation, but it is counted as the bill until the person says "No". The owner approved keeping it (proposal point 6). *Superseded 2026-12-06: the owner asked for this rule to be clarified before release. A payment matched only by amount and date is no longer counted as the bill; see section 7.*
 5. Requirement 8 is not complete. RE-10, RE-16, RE-20, AT-01 and FRE-RW stay DEFECTIVE.
 
 ## 4. Awaiting real-world verification
@@ -254,3 +254,67 @@ These five print their results instead of a pass count. Their results match the 
 
 - Safari and iPhone: no WebKit here.
 - The owner's own documents: by design, they never enter this environment.
+
+## 7. Addendum 2026-12-06: amount-only matches (F-90) and the release
+
+### The owner's requirement
+
+"Unconfirmed matches must not silently become verified obligations or produce misleading spending, surplus or safe-to-spend calculations."
+
+### What the old rule did, and why neither silent choice is safe
+
+A payment that matched a bill only by amount and date (within 2%, within 3 days of the due day) was counted as that bill's payment until the person said no. Two cases follow, and both mislead:
+
+| If the payment is... | Counted as the bill (old rule) | Counted as spending instead |
+|---|---|---|
+| not the bill (OFFICE DEPOT 86.50 for an 86.00 lawn-care bill) | spending understated, margin overstated | right |
+| the bill, under a name the statements never use (rent entered as "Landlord") | right | the bill counted twice |
+
+The second case was measured on the household documents, with rent entered as "Landlord", 1,240 due on the 1st. Counting it as spending would have shown:
+- a **77.03 monthly shortfall** instead of 1,162.97 left;
+- the roadmap falling to "Stabilize";
+- the root cause "spending beyond what is left";
+- the debt-free date moving from Mar 2027 to Jul 2030.
+
+### The correction (commit `03108db`)
+
+1. **Amount and date alone never make a payment the bill.** It stays in spending and is asked about under "Still to answer", with "Yes, it is that bill" and "No, it is not". The question also appears in the Evidence Center.
+2. **The figures say how much is waiting on an answer.**
+   - The spending line reads: "Includes about $1240.00 a month that may be your bills' payments ... so this may be that much too high."
+   - The margin line says the same.
+3. **Monthly margins and the advice built on them are held until the person answers.** A new integrity check, BILL_PAYMENT_UNCONFIRMED, works the same way as the existing hold for unconfirmed regular payments. While it is held:
+   - the money picture shows "Left each month: held", with the reason;
+   - the cash-flow summary, roadmap and goal plans wait;
+   - Before I Buy marks its answer "limited" (`src/phase8.js:29`), and challenge recommendations are withheld (`src/phase7.js:120`). These two follow from the existing hold mechanism and were not separately tested in the browser for this hold;
+   - the roadmap says "I need: Answer the bill questions".
+4. **Answers end the hold.** "Yes" counts the payment as the bill. "No" keeps it as spending. A payment refunded or reimbursed in full holds nothing.
+5. **Safe-to-spend is not affected, and was not before.** It reserves every upcoming bill from the bill's own schedule and never looks for past payments. Measured: unchanged in all 16 scenarios.
+
+### A fourth copy of the loose rule (F-91)
+
+The life calendar marked a bill "paid" when a payment shared the first six letters of the bill's name and its amount was within 2%. For example, "Market Street Parking" was shown paid by a GREENLEAF MARKET purchase.
+
+It now uses the bill-matching rule. The new test fails on the old code and passes on the new.
+
+### Measured against the accepted build
+
+`f85-downstream.js` now has 16 scenarios, including the rent-as-"Landlord" household. Both builds were run on the same day, `c8ddb81` against `03108db`, and compared value by value:
+
+| Scenario | What changed |
+|---|---|
+| 13 of 16 | nothing, apart from two new fields that read 0 |
+| household bills typed by hand; September statement with no bill | only the roadmap's wording of why it waits (F-93): "Review regular payments" or "Add your bills" instead of "Your take-home income and bills" |
+| September + "Kestrel Lawn Care" 86.00 | OFFICE DEPOT 86.50 stays spending, and its reimbursement now cancels it, so flexible spending on the picture is unchanged. The income-tools figure (`flexAvg`) rises by 86.50 to 687.99, because it does not net reimbursements |
+| household + rent as "Landlord" | margin, cash flow and roadmap **held** with the question shown, instead of reporting 1,162.97 left as though the rent's payee were confirmed. Payday, safe-to-spend, MRI and DNA are unchanged from the accepted build |
+
+The bill-matching probe now gets **all ten bill names right**. The Kestrel case changed from "asked, its reimbursement waiting" to "right, 1 question".
+
+**Node tests:** 495 of 495.
+- Added: amount-only rent (asked, held, "yes" and "no" both end the hold), and the life calendar.
+- Changed: the F-81 scenario, which asserted the old rule.
+- Fixed: the date-dependent P1-12 test (F-92). It failed on 2026-12-06 on the unchanged code and would have blocked the release workflow, which runs the tests before publishing.
+
+### Not changed
+
+- A question about one shared word (for example, GREENLEAF MARKET for "Market Street Parking") still counts the payment as spending and does **not** hold margins. Such a payment is usually not the bill, so counting it as spending is the accurate default, and the question is still shown.
+- `flexAvg` in the income tools still uses gross spending (no refund netting), as before.
