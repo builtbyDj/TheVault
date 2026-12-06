@@ -1,0 +1,96 @@
+{
+ "build": "hosted",
+ "errors": [],
+ "external": [],
+ "checks": [
+  {
+   "what": "the statement is filed (flexible spending known)",
+   "got": true,
+   "want": true,
+   "ok": true
+  },
+  {
+   "what": "the rent is not taken out of spending by amount and date alone",
+   "got": true,
+   "want": true,
+   "ok": true
+  },
+  {
+   "what": "\"Left each month\" shows held",
+   "got": "held",
+   "want": "held",
+   "ok": true
+  },
+  {
+   "what": "the reason is shown on the picture",
+   "got": true,
+   "want": true,
+   "ok": true
+  },
+  {
+   "what": "the spending line says how much may be the bill",
+   "got": true,
+   "want": true,
+   "ok": true
+  },
+  {
+   "what": "asked under Still to answer, with both buttons",
+   "got": true,
+   "want": true,
+   "ok": true
+  },
+  {
+   "what": "\"Yes\": the rent is the bill and leaves spending",
+   "got": true,
+   "want": true,
+   "ok": true
+  },
+  {
+   "what": "\"Yes\": the bill hold is gone",
+   "got": false,
+   "want": false,
+   "ok": true
+  },
+  {
+   "what": "\"Yes\": the picture no longer gives this reason",
+   "got": false,
+   "want": false,
+   "ok": true
+  },
+  {
+   "what": "\"Yes\": nothing left to answer about it",
+   "got": false,
+   "want": false,
+   "ok": true
+  },
+  {
+   "what": "bill on file unchanged",
+   "got": true,
+   "want": true,
+   "ok": true
+  }
+ ],
+ "uploads": [
+  {
+   "label": "statement",
+   "files": 1,
+   "ms": 969,
+   "lines": 1,
+   "pending": 0
+  }
+ ],
+ "filing": [
+  {
+   "label": "statement",
+   "clicks": 0,
+   "ms": 4,
+   "failed": 0,
+   "filed": false,
+   "results": 0
+  }
+ ],
+ "baseline": 2025.91,
+ "pictureText": "Your money picture\nRebuilt from your statements and what you confirmed, every time you open it. Months covered: 2026-09.\nBRIGHTWATER FEDERAL BANK checking checking, as of 2026-09-30\n$2,106.89\nTake-home a month\nNo regular paycheck found yet (at least 3 deposits from the same payer on a schedule are needed).\n$3,368.64\nBills and minimums a month\n$1,240.00\nDay-to-day spending a month\nMoney that left your cash accounts, other than transfers between your own accounts, debt payments and obligations. Includes about $1240.00 a month that may be your bills' payments (see Still to answer); it is counted here until you confirm, so this may be that much too high.\n$2,025.91\nLeft each month\nincome - bills - loan and card minimums - flexible spending (range: your highest and lowest month). About $1240.00 a month of spending may really be your bills' payments, already counted in your bills; if you confirm them, up to that much more is left\nheld\nHeld until this is answered: Your newest cash data is from 2026-09-30 (67 days old). Balances, paychecks and payments since then are unknown, so \"safe to spend now\" is not shown. Enter today's balances to bring it up to date. A payment matches a bill only by amount and date (OAKHAVEN PROPERTY MGMT RENT $1,240.00 on 2026-09-01, for \"Landlord\"). Counting it as spending or as the bill could each give a wrong monthly figure, so monthly margins are not shown until you answer under Still to answer.",
+ "passed": 11,
+ "failed": []
+}

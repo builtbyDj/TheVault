@@ -1,0 +1,200 @@
+{
+ "statement": "sc-b-checking-2026-09.pdf",
+ "today": "2026-12-04",
+ "cases": [
+  {
+   "bill": {
+    "name": "City Power and Water",
+    "amount": 92.18,
+    "due_day": 23
+   },
+   "note": "control: the bill named as the statement names it",
+   "flexibleMonthly": 1933.73,
+   "flexibleDrop": 92.18,
+   "rightDrop": 92.18,
+   "countedAsBill": [],
+   "countedWrongly": [],
+   "asked": [],
+   "moneyBackNowUnmatched": [],
+   "verdict": "right"
+  },
+  {
+   "bill": {
+    "name": "Netwave Internet",
+    "amount": 64.99,
+    "due_day": 12
+   },
+   "note": "control: F-81 case",
+   "flexibleMonthly": 1960.92,
+   "flexibleDrop": 64.99,
+   "rightDrop": 64.99,
+   "countedAsBill": [],
+   "countedWrongly": [],
+   "asked": [],
+   "moneyBackNowUnmatched": [],
+   "verdict": "right"
+  },
+  {
+   "bill": {
+    "name": "Market Street Parking",
+    "amount": 45,
+    "due_day": 1
+   },
+   "note": "a common word (\"market\") shared with the grocery store",
+   "flexibleMonthly": 2025.91,
+   "flexibleDrop": 0,
+   "rightDrop": 0,
+   "countedAsBill": [],
+   "countedWrongly": [],
+   "asked": [
+    "Is GREENLEAF MARKET #114 your \"Market Street Parking\" bill? It shares a word with the bill's name, so it is counted as spending until you say."
+   ],
+   "moneyBackNowUnmatched": [],
+   "verdict": "right"
+  },
+  {
+   "bill": {
+    "name": "Harbor Electric",
+    "amount": 110,
+    "due_day": 15
+   },
+   "note": "a common word (\"harbor\") shared with an unrelated shop",
+   "flexibleMonthly": 2025.91,
+   "flexibleDrop": 0,
+   "rightDrop": 0,
+   "countedAsBill": [],
+   "countedWrongly": [],
+   "asked": [
+    "Is HARBOR GOODS #12 your \"Harbor Electric\" bill? It shares a word with the bill's name, so it is counted as spending until you say."
+   ],
+   "moneyBackNowUnmatched": [],
+   "verdict": "right"
+  },
+  {
+   "bill": {
+    "name": "Depot Self Storage",
+    "amount": 60,
+    "due_day": 10
+   },
+   "note": "a common word (\"depot\") shared with two shops",
+   "flexibleMonthly": 2025.91,
+   "flexibleDrop": 0,
+   "rightDrop": 0,
+   "countedAsBill": [],
+   "countedWrongly": [],
+   "asked": [
+    "Is OFFICE DEPOT SUPPLIES 0193 your \"Depot Self Storage\" bill? It shares a word with the bill's name, so it is counted as spending until you say.",
+    "Is HOMEWARE DEPOT your \"Depot Self Storage\" bill? It shares a word with the bill's name, so it is counted as spending until you say."
+   ],
+   "moneyBackNowUnmatched": [],
+   "verdict": "right"
+  },
+  {
+   "bill": {
+    "name": "Home Insurance",
+    "amount": 80,
+    "due_day": 14
+   },
+   "note": "a part of a word: \"home\" inside \"HOMEWARE\"; \"insurance\" inside the car insurance",
+   "flexibleMonthly": 2025.91,
+   "flexibleDrop": 0,
+   "rightDrop": 0,
+   "countedAsBill": [],
+   "countedWrongly": [],
+   "asked": [
+    "Is GUARDPOINT AUTO INSURANCE your \"Home Insurance\" bill? It shares a word with the bill's name, so it is counted as spending until you say."
+   ],
+   "moneyBackNowUnmatched": [],
+   "verdict": "right"
+  },
+  {
+   "bill": {
+    "name": "Pronto Gym",
+    "amount": 41,
+    "due_day": 7
+   },
+   "note": "the merchant word of a fuel station",
+   "flexibleMonthly": 2025.91,
+   "flexibleDrop": 0,
+   "rightDrop": 0,
+   "countedAsBill": [],
+   "countedWrongly": [],
+   "asked": [
+    "Is PRONTO FUEL 2290 your \"Pronto Gym\" bill? It shares a word with the bill's name, so it is counted as spending until you say."
+   ],
+   "moneyBackNowUnmatched": [],
+   "verdict": "right"
+  },
+  {
+   "bill": {
+    "name": "Water Softener Rental",
+    "amount": 41.5,
+    "due_day": 7
+   },
+   "note": "a utility word (\"water\") inside another utility payee",
+   "flexibleMonthly": 2025.91,
+   "flexibleDrop": 0,
+   "rightDrop": 0,
+   "countedAsBill": [],
+   "countedWrongly": [],
+   "asked": [
+    "Is CITY POWER AND WATER your \"Water Softener Rental\" bill? It shares a word with the bill's name, so it is counted as spending until you say."
+   ],
+   "moneyBackNowUnmatched": [],
+   "verdict": "right"
+  },
+  {
+   "bill": {
+    "name": "Kestrel Lawn Care",
+    "amount": 86,
+    "due_day": 10
+   },
+   "note": "no shared word; a purchase of about the amount on the due day (F-70/F-81 amount rule)",
+   "flexibleMonthly": 2025.91,
+   "flexibleDrop": 0,
+   "rightDrop": 0,
+   "countedAsBill": [],
+   "countedWrongly": [],
+   "asked": [
+    "OFFICE DEPOT SUPPLIES 0193 (86.50 on 2026-09-10) costs about your \"Kestrel Lawn Care\" bill and was paid near its due day, but its name does not show it is that bill. It is counted as spending until you say. Is it that bill?"
+   ],
+   "moneyBackNowUnmatched": [],
+   "verdict": "right"
+  },
+  {
+   "bill": {
+    "name": "Kestrel Lawn Care",
+    "amount": 41.5,
+    "due_day": 7
+   },
+   "note": "no shared word; a fuel purchase of about the amount on the due day (fuel is protected as discretionary)",
+   "flexibleMonthly": 2025.91,
+   "flexibleDrop": 0,
+   "rightDrop": 0,
+   "countedAsBill": [],
+   "countedWrongly": [],
+   "asked": [],
+   "moneyBackNowUnmatched": [],
+   "verdict": "right"
+  }
+ ],
+ "baseline": {
+  "flexibleMonthly": 2025.91,
+  "withdrawals": 21,
+  "months": [
+   "2026-09"
+  ]
+ },
+ "summary": [
+  "right  City Power and Water: flexible spending fell by 92.18 (should fall by 92.18); 0 question(s)",
+  "right  Netwave Internet: flexible spending fell by 64.99 (should fall by 64.99); 0 question(s)",
+  "right  Market Street Parking: flexible spending fell by 0.00 (should fall by 0.00); 1 question(s)",
+  "right  Harbor Electric: flexible spending fell by 0.00 (should fall by 0.00); 1 question(s)",
+  "right  Depot Self Storage: flexible spending fell by 0.00 (should fall by 0.00); 2 question(s)",
+  "right  Home Insurance: flexible spending fell by 0.00 (should fall by 0.00); 1 question(s)",
+  "right  Pronto Gym: flexible spending fell by 0.00 (should fall by 0.00); 1 question(s)",
+  "right  Water Softener Rental: flexible spending fell by 0.00 (should fall by 0.00); 1 question(s)",
+  "right  Kestrel Lawn Care: flexible spending fell by 0.00 (should fall by 0.00); 1 question(s)",
+  "right  Kestrel Lawn Care: flexible spending fell by 0.00 (should fall by 0.00); 0 question(s)"
+ ]
+}

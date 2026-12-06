@@ -215,3 +215,38 @@ No stylesheet changed after `e9fe56f` (`git diff e9fe56f..c8ddb81 -- public/*.cs
 - `regression-c8ddb81-summary.txt` (one line per suite, §5)
 
 **Register:** `reengineering/FINDINGS-REGISTER.md` (F-87, F-88, F-89)
+
+## 8. Addendum 2026-12-06: regression on the release candidate `03108db`
+
+The owner accepted this report as developer-tested evidence and approved release for controlled real-world testing once the Financial Intelligence amount-only rule (F-90) was corrected and regression-tested. **No Product DNA code changed** between `c8ddb81` and `03108db`:
+- No stylesheet changed (`git diff c8ddb81..03108db -- public/*.css` is empty).
+- No dialog, security, celebration or screenshot-reading code changed.
+
+The F-90 change does affect the money picture. It adds:
+- one sentence to the spending line;
+- one sentence to the margin line;
+- one new reason in the existing "held" box.
+
+These use the existing components and wording style. They add no new screen, button style or colour. See the screenshots in `reengineering/evidence/screenshots/f90-hold/`.
+
+Both builds were made from `03108db`. Every suite ended with exit code 0.
+
+| Suite | Single file | Website |
+|---|---|---|
+| Security, recovery and accessibility (`security-ui.js`) | **83 of 83** | **84 of 84** |
+| Page errors, outside requests, browser pop-ups | 0, 0, 0 | 0, 0, 0 |
+| Celebration at normal, 4x and 8x CPU slowdown | opened once, reopened 0 times, closed at the end, at all three speeds | the same |
+| Bill-question card, including Enter on the chips (F-89) | 14 of 14 | 14 of 14 |
+| Account management, reminders, delete (`acct-ui.js`) | exit 0, 0 errors | exit 0, 0 errors |
+
+**Screenshot reading with no outside requests** (`ocr-offline.js`):
+
+| Edition | Outside requests | Rows read | Time |
+|---|---|---|---|
+| Single file, browser fully offline | 0 | 3 of 3 | 2.1 s |
+| Website | 0 | 3 of 3 | 1.3 s |
+| Server edition | 0 | 3 of 3 | 1.3 s |
+
+Backup compatibility with live `1743ce6` passed, and rollback works both ways (16 of 16 down, 15 of 15 up). The full list is in `reengineering/evidence/out/regression-03108db-summary.txt`.
+
+The items in sections 6 and 7 stay open, except that item 6.1 ("No deployment") is replaced by the deployment record `reengineering/DEPLOY-2026-12-06.md`.

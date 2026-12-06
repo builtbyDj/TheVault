@@ -318,3 +318,48 @@ The bill-matching probe now gets **all ten bill names right**. The Kestrel case 
 
 - A question about one shared word (for example, GREENLEAF MARKET for "Market Street Parking") still counts the payment as spending and does **not** hold margins. Such a payment is usually not the bill, so counting it as spending is the accurate default, and the question is still shown.
 - `flexAvg` in the income tools still uses gross spending (no refund netting), as before.
+
+### The amount-only hold in the built app (`hold-ui.js`)
+
+This test uses one synthetic September statement. On it, OAKHAVEN PROPERTY MGMT RENT 1,240.00 is paid on 09/01. The rent is entered as "Landlord", 1,240 due on the 1st.
+
+| Check | Single file | Website |
+|---|---|---|
+| Rent not taken out of spending by amount and date alone | pass | pass |
+| "Left each month" shows **held**, with the payment, amount, date and bill named | pass | pass |
+| Spending line says about $1240.00 a month may be the bill's payment | pass | pass |
+| Asked under "Still to answer" with both buttons | pass | pass |
+| "Yes, it is that bill": spending falls by 1,240.00, hold ends, question gone | pass | pass |
+| Total | **11 of 11** | **11 of 11** |
+| Page errors, outside requests | 0, 0 | 0, 0 |
+
+Screenshots: `reengineering/evidence/screenshots/f90-hold/`.
+
+The held box also listed the existing staleness notice: the statement is 67 days old, so safe-to-spend is not shown. After "Yes", "Left each month" showed 1,342.73.
+
+### Full regression on the release candidate `03108db`
+
+Both builds were made from `03108db`. All 40 suites ended with exit code 0. One line per suite is in `reengineering/evidence/out/regression-03108db-summary.txt`.
+
+| Suite | Single file | Website |
+|---|---|---|
+| Portfolio (Requirement 8 hand-computed values) | 74 of 74 | 74 of 74 |
+| Validation | 50 of 50 | 50 of 50 |
+| Bill-question card (`bill-match-ui.js`) | 14 of 14 | 14 of 14 |
+| Amount-only hold (`hold-ui.js`) | 11 of 11 | 11 of 11 |
+| `acct`, `p0` to `p3`, `docs`, `inv6`, `pdf-batch` | exit 0, 0 page errors, 0 outside requests | the same |
+
+| Other suite | Result |
+|---|---|
+| Node tests | 495 of 495 |
+| PDF sets | all 5 passed (345 checks, 48 documents) |
+| Multi-account end to end | pass |
+| Bill-matching probe | 10 of 10 right |
+| Downstream values (16 scenarios) | identical to the comparison in this section, apart from the Evidence Center's "generated" time stamp |
+| Backup compatibility with live `1743ce6` | pass, both on schema 15 |
+| Rollback, this build to `1743ce6` | 16 of 16 |
+| Upgrade, `1743ce6` to this build | 15 of 15 |
+
+`inv6` read the same picture on both builds: income 3,792.80, left 1,303.64, months 2026-09 to 2026-11.
+
+**Not separately browser-tested:** Before I Buy marking its answer "limited", and challenge recommendations being withheld, while this hold is on (see item 3 of the correction above).

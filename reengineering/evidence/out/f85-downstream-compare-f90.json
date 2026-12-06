@@ -1,0 +1,1871 @@
+{
+ "before": "/tmp/claude-0/-home-user-TheVault/36879f81-f0bd-5e21-bc97-a0a9ef439dae/scratchpad/accepted",
+ "after": "/home/user/TheVault",
+ "scenarios": [
+  {
+   "scenario": "household, regular payments confirmed",
+   "valuesCompared": 3855,
+   "differences": 6,
+   "diffs": [
+    {
+     "endpoint": "/api/picture",
+     "field": "spending.possibleBillPayments.monthly",
+     "after": 0
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "margin.possibleBillPayments",
+     "after": 0
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "profile.doc_outcomes.value",
+     "before": "{\"1\":{\"shape\":{\"pages\":1,\"lines\":15,\"dated\":3},\"kind\":\"loan_statement\",\"reconciles\":null,\"found\":0,\"status\":\"values to review\",\"what\":\"loan statement\",\"note\":\"Values were read from it (the loan balance, rate and payment). Review them on Add statements.\",\"at\":\"2026-12-06T02:12:31.840Z\"},\"2\":{\"shape\":{\"pages\":1,\"lines\":31,\"dated\":20},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":20,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"20 new of 20 rows, reconciled to its own totals\",\"added\":20,\"at\":\"2026-12-06T02:12:31.855Z\"},\"3\":{\"shape\":{\"pages\":1,\"lines\":32,\"dated\":21},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":21,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"21 new of 21 rows, reconciled to its own totals\",\"added\":21,\"at\":\"2026-12-06T02:12:31.878Z\"},\"4\":{\"shape\":{\"pages\":1,\"lines\":30,\"dated\":19},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":19,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"19 new of 19 rows, reconciled to its own totals\",\"added\":19,\"at\":\"2026-12-06T02:12:31.889Z\"},\"5\":{\"shape\":{\"pages\":1,\"lines\":17,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":3,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Copperline Bank ending 0937\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:31.900Z\"},\"6\":{\"shape\":{\"pages\":1,\"lines\":17,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":3,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Copperline Bank ending 0937\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:31.904Z\"},\"7\":{\"shape\":{\"pages\":1,\"lines\":17,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":3,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Copperline Bank ending 0937\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:31.908Z\"},\"8\":{\"shape\":{\"pages\":1,\"lines\":19,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Juniper Card Services ending 6114\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:31.913Z\"},\"9\":{\"shape\":{\"pages\":1,\"lines\":19,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Juniper Card Services ending 6114\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:31.917Z\"},\"10\":{\"shape\":{\"pages\":1,\"lines\":19,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Juniper Card Services ending 6114\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:31.920Z\"},\"11\":{\"shape\":{\"pages\":1,\"lines\":15,\"dated\":0},\"kind\":\"paystub\",\"reconciles\":null,\"found\":0,\"multipleAccounts\":null,\"status\":\"values to review\",\"what\":\"paystub\",\"note\":\"Values were read from it (not transactions). Review them on Add statements.\",\"at\":\"2026-12-06T02:12:31.925Z\"},\"12\":{\"shape\":{\"pages\":1,\"lines\":15,\"dated\":0},\"kind\":\"paystub\",\"reconciles\":null,\"found\":0,\"multipleAccounts\":null,\"status\":\"values to review\",\"what\":\"paystub\",\"note\":\"Values were read from it (not transactions). Review them on Add statements.\",\"at\":\"2026-12-06T02:12:31.927Z\"},\"13\":{\"shape\":{\"pages\":1,\"lines\":15,\"dated\":0},\"kind\":\"paystub\",\"reconciles\":null,\"found\":0,\"multipleAccounts\":null,\"status\":\"values to review\",\"what\":\"paystub\",\"note\":\"Values were read from it (not transactions). Review them on Add statements.\",\"at\":\"2026-12-06T02:12:31.930Z\"},\"14\":{\"shape\":{\"pages\":1,\"lines\":14,\"dated\":6},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":3,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5539\",\"note\":\"Not filed yet: this looks like a savings statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:31.933Z\"},\"15\":{\"shape\":{\"pages\":1,\"lines\":15,\"dated\":7},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5539\",\"note\":\"Not filed yet: this looks like a savings statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:31.936Z\"},\"16\":{\"shape\":{\"pages\":1,\"lines\":14,\"dated\":6},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":3,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5539\",\"note\":\"Not filed yet: this looks like a savings statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:31.940Z\"},\"17\":{\"shape\":{\"pages\":1,\"lines\":12,\"dated\":4},\"kind\":\"wallet_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"wallet statement from Tandem Wallet\",\"note\":\"Not filed yet: this looks like a wallet statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:32.114Z\"},\"18\":{\"shape\":{\"pages\":1,\"lines\":12,\"dated\":4},\"kind\":\"wallet_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"wallet statement from Tandem Wallet\",\"note\":\"Not filed yet: this looks like a wallet statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:32.274Z\"},\"19\":{\"shape\":{\"pages\":1,\"lines\":13,\"dated\":5},\"kind\":\"wallet_statement\",\"reconciles\":true,\"found\":5,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"wallet statement from Tandem Wallet\",\"note\":\"Not filed yet: this looks like a wallet statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:32.490Z\"}}",
+     "after": "{\"1\":{\"shape\":{\"pages\":1,\"lines\":15,\"dated\":3},\"kind\":\"loan_statement\",\"reconciles\":null,\"found\":0,\"status\":\"values to review\",\"what\":\"loan statement\",\"note\":\"Values were read from it (the loan balance, rate and payment). Review them on Add statements.\",\"at\":\"2026-12-06T02:39:22.976Z\"},\"2\":{\"shape\":{\"pages\":1,\"lines\":31,\"dated\":20},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":20,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"20 new of 20 rows, reconciled to its own totals\",\"added\":20,\"at\":\"2026-12-06T02:39:22.992Z\"},\"3\":{\"shape\":{\"pages\":1,\"lines\":32,\"dated\":21},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":21,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"21 new of 21 rows, reconciled to its own totals\",\"added\":21,\"at\":\"2026-12-06T02:39:23.016Z\"},\"4\":{\"shape\":{\"pages\":1,\"lines\":30,\"dated\":19},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":19,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"19 new of 19 rows, reconciled to its own totals\",\"added\":19,\"at\":\"2026-12-06T02:39:23.026Z\"},\"5\":{\"shape\":{\"pages\":1,\"lines\":17,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":3,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Copperline Bank ending 0937\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:23.038Z\"},\"6\":{\"shape\":{\"pages\":1,\"lines\":17,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":3,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Copperline Bank ending 0937\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:23.041Z\"},\"7\":{\"shape\":{\"pages\":1,\"lines\":17,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":3,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Copperline Bank ending 0937\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:23.046Z\"},\"8\":{\"shape\":{\"pages\":1,\"lines\":19,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Juniper Card Services ending 6114\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:23.051Z\"},\"9\":{\"shape\":{\"pages\":1,\"lines\":19,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Juniper Card Services ending 6114\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:23.055Z\"},\"10\":{\"shape\":{\"pages\":1,\"lines\":19,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Juniper Card Services ending 6114\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:23.057Z\"},\"11\":{\"shape\":{\"pages\":1,\"lines\":15,\"dated\":0},\"kind\":\"paystub\",\"reconciles\":null,\"found\":0,\"multipleAccounts\":null,\"status\":\"values to review\",\"what\":\"paystub\",\"note\":\"Values were read from it (not transactions). Review them on Add statements.\",\"at\":\"2026-12-06T02:39:23.062Z\"},\"12\":{\"shape\":{\"pages\":1,\"lines\":15,\"dated\":0},\"kind\":\"paystub\",\"reconciles\":null,\"found\":0,\"multipleAccounts\":null,\"status\":\"values to review\",\"what\":\"paystub\",\"note\":\"Values were read from it (not transactions). Review them on Add statements.\",\"at\":\"2026-12-06T02:39:23.065Z\"},\"13\":{\"shape\":{\"pages\":1,\"lines\":15,\"dated\":0},\"kind\":\"paystub\",\"reconciles\":null,\"found\":0,\"multipleAccounts\":null,\"status\":\"values to review\",\"what\":\"paystub\",\"note\":\"Values were read from it (not transactions). Review them on Add statements.\",\"at\":\"2026-12-06T02:39:23.067Z\"},\"14\":{\"shape\":{\"pages\":1,\"lines\":14,\"dated\":6},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":3,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5539\",\"note\":\"Not filed yet: this looks like a savings statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:23.071Z\"},\"15\":{\"shape\":{\"pages\":1,\"lines\":15,\"dated\":7},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5539\",\"note\":\"Not filed yet: this looks like a savings statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:23.074Z\"},\"16\":{\"shape\":{\"pages\":1,\"lines\":14,\"dated\":6},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":3,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5539\",\"note\":\"Not filed yet: this looks like a savings statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:23.077Z\"},\"17\":{\"shape\":{\"pages\":1,\"lines\":12,\"dated\":4},\"kind\":\"wallet_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"wallet statement from Tandem Wallet\",\"note\":\"Not filed yet: this looks like a wallet statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:23.252Z\"},\"18\":{\"shape\":{\"pages\":1,\"lines\":12,\"dated\":4},\"kind\":\"wallet_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"wallet statement from Tandem Wallet\",\"note\":\"Not filed yet: this looks like a wallet statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:23.422Z\"},\"19\":{\"shape\":{\"pages\":1,\"lines\":13,\"dated\":5},\"kind\":\"wallet_statement\",\"reconciles\":true,\"found\":5,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"wallet statement from Tandem Wallet\",\"note\":\"Not filed yet: this looks like a wallet statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:23.640Z\"}}"
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "profile.upload_batches.value",
+     "before": "[{\"id\":\"mx9419g07ee408\",\"at\":\"2026-12-06T02:12:31.825Z\",\"files\":[{\"name\":\"auto-loan-2026-11.pdf\",\"size\":1199,\"docId\":1},{\"name\":\"checking-2026-09.pdf\",\"size\":3439,\"docId\":2},{\"name\":\"checking-2026-10.pdf\",\"size\":3568,\"docId\":3},{\"name\":\"checking-2026-11.pdf\",\"size\":3371,\"docId\":4},{\"name\":\"copperline-2026-09.pdf\",\"size\":1588,\"docId\":5},{\"name\":\"copperline-2026-10.pdf\",\"size\":1608,\"docId\":6},{\"name\":\"copperline-2026-11.pdf\",\"size\":1587,\"docId\":7},{\"name\":\"juniper-2026-09.pdf\",\"size\":1710,\"docId\":8},{\"name\":\"juniper-2026-10.pdf\",\"size\":1710,\"docId\":9},{\"name\":\"juniper-2026-11.pdf\",\"size\":1716,\"docId\":10},{\"name\":\"paystub-2026-09-25.pdf\",\"size\":1131,\"docId\":11},{\"name\":\"paystub-2026-10-09.pdf\",\"size\":1131,\"docId\":12},{\"name\":\"paystub-2026-11-20.pdf\",\"size\":1131,\"docId\":13},{\"name\":\"savings-2026-09.pdf\",\"size\":1142,\"docId\":14},{\"name\":\"savings-2026-10.pdf\",\"size\":1270,\"docId\":15},{\"name\":\"savings-2026-11.pdf\",\"size\":1146,\"docId\":16},{\"name\":\"wallet-2026-09.pdf\",\"size\":1294,\"docId\":17},{\"name\":\"wallet-2026-10.pdf\",\"size\":1300,\"docId\":18},{\"name\":\"wallet-2026-11.pdf\",\"size\":1413,\"docId\":19}]}]",
+     "after": "[{\"id\":\"mx9419fx510393\",\"at\":\"2026-12-06T02:39:22.963Z\",\"files\":[{\"name\":\"auto-loan-2026-11.pdf\",\"size\":1199,\"docId\":1},{\"name\":\"checking-2026-09.pdf\",\"size\":3439,\"docId\":2},{\"name\":\"checking-2026-10.pdf\",\"size\":3568,\"docId\":3},{\"name\":\"checking-2026-11.pdf\",\"size\":3371,\"docId\":4},{\"name\":\"copperline-2026-09.pdf\",\"size\":1588,\"docId\":5},{\"name\":\"copperline-2026-10.pdf\",\"size\":1608,\"docId\":6},{\"name\":\"copperline-2026-11.pdf\",\"size\":1587,\"docId\":7},{\"name\":\"juniper-2026-09.pdf\",\"size\":1710,\"docId\":8},{\"name\":\"juniper-2026-10.pdf\",\"size\":1710,\"docId\":9},{\"name\":\"juniper-2026-11.pdf\",\"size\":1716,\"docId\":10},{\"name\":\"paystub-2026-09-25.pdf\",\"size\":1131,\"docId\":11},{\"name\":\"paystub-2026-10-09.pdf\",\"size\":1131,\"docId\":12},{\"name\":\"paystub-2026-11-20.pdf\",\"size\":1131,\"docId\":13},{\"name\":\"savings-2026-09.pdf\",\"size\":1142,\"docId\":14},{\"name\":\"savings-2026-10.pdf\",\"size\":1270,\"docId\":15},{\"name\":\"savings-2026-11.pdf\",\"size\":1146,\"docId\":16},{\"name\":\"wallet-2026-09.pdf\",\"size\":1294,\"docId\":17},{\"name\":\"wallet-2026-10.pdf\",\"size\":1300,\"docId\":18},{\"name\":\"wallet-2026-11.pdf\",\"size\":1413,\"docId\":19}]}]"
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "picture.margin.possibleBillPayments",
+     "after": 0
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "generated",
+     "before": "2026-12-06T02:12:33.692Z",
+     "after": "2026-12-06T02:39:24.908Z"
+    }
+   ]
+  },
+  {
+   "scenario": "household, bills typed by hand",
+   "valuesCompared": 3725,
+   "differences": 7,
+   "diffs": [
+    {
+     "endpoint": "/api/picture",
+     "field": "spending.possibleBillPayments.monthly",
+     "after": 0
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "margin.possibleBillPayments",
+     "after": 0
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "profile.doc_outcomes.value",
+     "before": "{\"20\":{\"shape\":{\"pages\":1,\"lines\":15,\"dated\":3},\"kind\":\"loan_statement\",\"reconciles\":null,\"found\":0,\"status\":\"values to review\",\"what\":\"loan statement\",\"note\":\"Values were read from it (the loan balance, rate and payment). Review them on Add statements.\",\"at\":\"2026-12-06T02:12:33.737Z\"},\"21\":{\"shape\":{\"pages\":1,\"lines\":31,\"dated\":20},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":20,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"20 new of 20 rows, reconciled to its own totals\",\"added\":20,\"at\":\"2026-12-06T02:12:33.742Z\"},\"22\":{\"shape\":{\"pages\":1,\"lines\":32,\"dated\":21},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":21,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"21 new of 21 rows, reconciled to its own totals\",\"added\":21,\"at\":\"2026-12-06T02:12:33.750Z\"},\"23\":{\"shape\":{\"pages\":1,\"lines\":30,\"dated\":19},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":19,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"19 new of 19 rows, reconciled to its own totals\",\"added\":19,\"at\":\"2026-12-06T02:12:33.757Z\"},\"24\":{\"shape\":{\"pages\":1,\"lines\":17,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":3,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Copperline Bank ending 0937\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:33.765Z\"},\"25\":{\"shape\":{\"pages\":1,\"lines\":17,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":3,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Copperline Bank ending 0937\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:33.770Z\"},\"26\":{\"shape\":{\"pages\":1,\"lines\":17,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":3,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Copperline Bank ending 0937\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:33.773Z\"},\"27\":{\"shape\":{\"pages\":1,\"lines\":19,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Juniper Card Services ending 6114\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:33.775Z\"},\"28\":{\"shape\":{\"pages\":1,\"lines\":19,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Juniper Card Services ending 6114\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:33.778Z\"},\"29\":{\"shape\":{\"pages\":1,\"lines\":19,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Juniper Card Services ending 6114\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:33.780Z\"},\"30\":{\"shape\":{\"pages\":1,\"lines\":15,\"dated\":0},\"kind\":\"paystub\",\"reconciles\":null,\"found\":0,\"multipleAccounts\":null,\"status\":\"values to review\",\"what\":\"paystub\",\"note\":\"Values were read from it (not transactions). Review them on Add statements.\",\"at\":\"2026-12-06T02:12:33.783Z\"},\"31\":{\"shape\":{\"pages\":1,\"lines\":15,\"dated\":0},\"kind\":\"paystub\",\"reconciles\":null,\"found\":0,\"multipleAccounts\":null,\"status\":\"values to review\",\"what\":\"paystub\",\"note\":\"Values were read from it (not transactions). Review them on Add statements.\",\"at\":\"2026-12-06T02:12:33.785Z\"},\"32\":{\"shape\":{\"pages\":1,\"lines\":15,\"dated\":0},\"kind\":\"paystub\",\"reconciles\":null,\"found\":0,\"multipleAccounts\":null,\"status\":\"values to review\",\"what\":\"paystub\",\"note\":\"Values were read from it (not transactions). Review them on Add statements.\",\"at\":\"2026-12-06T02:12:33.787Z\"},\"33\":{\"shape\":{\"pages\":1,\"lines\":14,\"dated\":6},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":3,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5539\",\"note\":\"Not filed yet: this looks like a savings statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:33.790Z\"},\"34\":{\"shape\":{\"pages\":1,\"lines\":15,\"dated\":7},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5539\",\"note\":\"Not filed yet: this looks like a savings statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:33.793Z\"},\"35\":{\"shape\":{\"pages\":1,\"lines\":14,\"dated\":6},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":3,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5539\",\"note\":\"Not filed yet: this looks like a savings statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:33.795Z\"},\"36\":{\"shape\":{\"pages\":1,\"lines\":12,\"dated\":4},\"kind\":\"wallet_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"wallet statement from Tandem Wallet\",\"note\":\"Not filed yet: this looks like a wallet statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:33.969Z\"},\"37\":{\"shape\":{\"pages\":1,\"lines\":12,\"dated\":4},\"kind\":\"wallet_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"wallet statement from Tandem Wallet\",\"note\":\"Not filed yet: this looks like a wallet statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:34.134Z\"},\"38\":{\"shape\":{\"pages\":1,\"lines\":13,\"dated\":5},\"kind\":\"wallet_statement\",\"reconciles\":true,\"found\":5,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"wallet statement from Tandem Wallet\",\"note\":\"Not filed yet: this looks like a wallet statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:34.387Z\"}}",
+     "after": "{\"20\":{\"shape\":{\"pages\":1,\"lines\":15,\"dated\":3},\"kind\":\"loan_statement\",\"reconciles\":null,\"found\":0,\"status\":\"values to review\",\"what\":\"loan statement\",\"note\":\"Values were read from it (the loan balance, rate and payment). Review them on Add statements.\",\"at\":\"2026-12-06T02:39:24.956Z\"},\"21\":{\"shape\":{\"pages\":1,\"lines\":31,\"dated\":20},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":20,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"20 new of 20 rows, reconciled to its own totals\",\"added\":20,\"at\":\"2026-12-06T02:39:24.961Z\"},\"22\":{\"shape\":{\"pages\":1,\"lines\":32,\"dated\":21},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":21,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"21 new of 21 rows, reconciled to its own totals\",\"added\":21,\"at\":\"2026-12-06T02:39:24.973Z\"},\"23\":{\"shape\":{\"pages\":1,\"lines\":30,\"dated\":19},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":19,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"19 new of 19 rows, reconciled to its own totals\",\"added\":19,\"at\":\"2026-12-06T02:39:24.980Z\"},\"24\":{\"shape\":{\"pages\":1,\"lines\":17,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":3,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Copperline Bank ending 0937\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:24.987Z\"},\"25\":{\"shape\":{\"pages\":1,\"lines\":17,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":3,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Copperline Bank ending 0937\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:24.990Z\"},\"26\":{\"shape\":{\"pages\":1,\"lines\":17,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":3,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Copperline Bank ending 0937\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:24.993Z\"},\"27\":{\"shape\":{\"pages\":1,\"lines\":19,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Juniper Card Services ending 6114\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:24.996Z\"},\"28\":{\"shape\":{\"pages\":1,\"lines\":19,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Juniper Card Services ending 6114\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:25.001Z\"},\"29\":{\"shape\":{\"pages\":1,\"lines\":19,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Juniper Card Services ending 6114\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:25.004Z\"},\"30\":{\"shape\":{\"pages\":1,\"lines\":15,\"dated\":0},\"kind\":\"paystub\",\"reconciles\":null,\"found\":0,\"multipleAccounts\":null,\"status\":\"values to review\",\"what\":\"paystub\",\"note\":\"Values were read from it (not transactions). Review them on Add statements.\",\"at\":\"2026-12-06T02:39:25.006Z\"},\"31\":{\"shape\":{\"pages\":1,\"lines\":15,\"dated\":0},\"kind\":\"paystub\",\"reconciles\":null,\"found\":0,\"multipleAccounts\":null,\"status\":\"values to review\",\"what\":\"paystub\",\"note\":\"Values were read from it (not transactions). Review them on Add statements.\",\"at\":\"2026-12-06T02:39:25.007Z\"},\"32\":{\"shape\":{\"pages\":1,\"lines\":15,\"dated\":0},\"kind\":\"paystub\",\"reconciles\":null,\"found\":0,\"multipleAccounts\":null,\"status\":\"values to review\",\"what\":\"paystub\",\"note\":\"Values were read from it (not transactions). Review them on Add statements.\",\"at\":\"2026-12-06T02:39:25.009Z\"},\"33\":{\"shape\":{\"pages\":1,\"lines\":14,\"dated\":6},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":3,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5539\",\"note\":\"Not filed yet: this looks like a savings statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:25.012Z\"},\"34\":{\"shape\":{\"pages\":1,\"lines\":15,\"dated\":7},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5539\",\"note\":\"Not filed yet: this looks like a savings statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:25.015Z\"},\"35\":{\"shape\":{\"pages\":1,\"lines\":14,\"dated\":6},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":3,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5539\",\"note\":\"Not filed yet: this looks like a savings statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:25.017Z\"},\"36\":{\"shape\":{\"pages\":1,\"lines\":12,\"dated\":4},\"kind\":\"wallet_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"wallet statement from Tandem Wallet\",\"note\":\"Not filed yet: this looks like a wallet statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:25.207Z\"},\"37\":{\"shape\":{\"pages\":1,\"lines\":12,\"dated\":4},\"kind\":\"wallet_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"wallet statement from Tandem Wallet\",\"note\":\"Not filed yet: this looks like a wallet statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:25.367Z\"},\"38\":{\"shape\":{\"pages\":1,\"lines\":13,\"dated\":5},\"kind\":\"wallet_statement\",\"reconciles\":true,\"found\":5,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"wallet statement from Tandem Wallet\",\"note\":\"Not filed yet: this looks like a wallet statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:25.575Z\"}}"
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "profile.upload_batches.value",
+     "before": "[{\"id\":\"mx941ax2079718\",\"at\":\"2026-12-06T02:12:33.735Z\",\"files\":[{\"name\":\"auto-loan-2026-11.pdf\",\"size\":1199,\"docId\":20},{\"name\":\"checking-2026-09.pdf\",\"size\":3439,\"docId\":21},{\"name\":\"checking-2026-10.pdf\",\"size\":3568,\"docId\":22},{\"name\":\"checking-2026-11.pdf\",\"size\":3371,\"docId\":23},{\"name\":\"copperline-2026-09.pdf\",\"size\":1588,\"docId\":24},{\"name\":\"copperline-2026-10.pdf\",\"size\":1608,\"docId\":25},{\"name\":\"copperline-2026-11.pdf\",\"size\":1587,\"docId\":26},{\"name\":\"juniper-2026-09.pdf\",\"size\":1710,\"docId\":27},{\"name\":\"juniper-2026-10.pdf\",\"size\":1710,\"docId\":28},{\"name\":\"juniper-2026-11.pdf\",\"size\":1716,\"docId\":29},{\"name\":\"paystub-2026-09-25.pdf\",\"size\":1131,\"docId\":30},{\"name\":\"paystub-2026-10-09.pdf\",\"size\":1131,\"docId\":31},{\"name\":\"paystub-2026-11-20.pdf\",\"size\":1131,\"docId\":32},{\"name\":\"savings-2026-09.pdf\",\"size\":1142,\"docId\":33},{\"name\":\"savings-2026-10.pdf\",\"size\":1270,\"docId\":34},{\"name\":\"savings-2026-11.pdf\",\"size\":1146,\"docId\":35},{\"name\":\"wallet-2026-09.pdf\",\"size\":1294,\"docId\":36},{\"name\":\"wallet-2026-10.pdf\",\"size\":1300,\"docId\":37},{\"name\":\"wallet-2026-11.pdf\",\"size\":1413,\"docId\":38}]}]",
+     "after": "[{\"id\":\"mx941az6d832fd\",\"at\":\"2026-12-06T02:39:24.952Z\",\"files\":[{\"name\":\"auto-loan-2026-11.pdf\",\"size\":1199,\"docId\":20},{\"name\":\"checking-2026-09.pdf\",\"size\":3439,\"docId\":21},{\"name\":\"checking-2026-10.pdf\",\"size\":3568,\"docId\":22},{\"name\":\"checking-2026-11.pdf\",\"size\":3371,\"docId\":23},{\"name\":\"copperline-2026-09.pdf\",\"size\":1588,\"docId\":24},{\"name\":\"copperline-2026-10.pdf\",\"size\":1608,\"docId\":25},{\"name\":\"copperline-2026-11.pdf\",\"size\":1587,\"docId\":26},{\"name\":\"juniper-2026-09.pdf\",\"size\":1710,\"docId\":27},{\"name\":\"juniper-2026-10.pdf\",\"size\":1710,\"docId\":28},{\"name\":\"juniper-2026-11.pdf\",\"size\":1716,\"docId\":29},{\"name\":\"paystub-2026-09-25.pdf\",\"size\":1131,\"docId\":30},{\"name\":\"paystub-2026-10-09.pdf\",\"size\":1131,\"docId\":31},{\"name\":\"paystub-2026-11-20.pdf\",\"size\":1131,\"docId\":32},{\"name\":\"savings-2026-09.pdf\",\"size\":1142,\"docId\":33},{\"name\":\"savings-2026-10.pdf\",\"size\":1270,\"docId\":34},{\"name\":\"savings-2026-11.pdf\",\"size\":1146,\"docId\":35},{\"name\":\"wallet-2026-09.pdf\",\"size\":1294,\"docId\":36},{\"name\":\"wallet-2026-10.pdf\",\"size\":1300,\"docId\":37},{\"name\":\"wallet-2026-11.pdf\",\"size\":1413,\"docId\":38}]}]"
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "picture.margin.possibleBillPayments",
+     "after": 0
+    },
+    {
+     "endpoint": "/api/roadmap",
+     "field": "needs.0",
+     "before": "Your take-home income and bills (Plan tab)",
+     "after": "Review regular payments"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "generated",
+     "before": "2026-12-06T02:12:35.455Z",
+     "after": "2026-12-06T02:39:26.707Z"
+    }
+   ]
+  },
+  {
+   "scenario": "household + bill \"Market Street Parking\" 45 due 1",
+   "valuesCompared": 4026,
+   "differences": 6,
+   "diffs": [
+    {
+     "endpoint": "/api/picture",
+     "field": "spending.possibleBillPayments.monthly",
+     "after": 0
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "margin.possibleBillPayments",
+     "after": 0
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "profile.doc_outcomes.value",
+     "before": "{\"39\":{\"shape\":{\"pages\":1,\"lines\":15,\"dated\":3},\"kind\":\"loan_statement\",\"reconciles\":null,\"found\":0,\"status\":\"values to review\",\"what\":\"loan statement\",\"note\":\"Values were read from it (the loan balance, rate and payment). Review them on Add statements.\",\"at\":\"2026-12-06T02:12:35.496Z\"},\"40\":{\"shape\":{\"pages\":1,\"lines\":31,\"dated\":20},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":20,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"20 new of 20 rows, reconciled to its own totals\",\"added\":20,\"at\":\"2026-12-06T02:12:35.501Z\"},\"41\":{\"shape\":{\"pages\":1,\"lines\":32,\"dated\":21},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":21,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"21 new of 21 rows, reconciled to its own totals\",\"added\":21,\"at\":\"2026-12-06T02:12:35.507Z\"},\"42\":{\"shape\":{\"pages\":1,\"lines\":30,\"dated\":19},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":19,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"19 new of 19 rows, reconciled to its own totals\",\"added\":19,\"at\":\"2026-12-06T02:12:35.514Z\"},\"43\":{\"shape\":{\"pages\":1,\"lines\":17,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":3,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Copperline Bank ending 0937\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:35.520Z\"},\"44\":{\"shape\":{\"pages\":1,\"lines\":17,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":3,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Copperline Bank ending 0937\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:35.523Z\"},\"45\":{\"shape\":{\"pages\":1,\"lines\":17,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":3,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Copperline Bank ending 0937\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:35.526Z\"},\"46\":{\"shape\":{\"pages\":1,\"lines\":19,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Juniper Card Services ending 6114\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:35.528Z\"},\"47\":{\"shape\":{\"pages\":1,\"lines\":19,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Juniper Card Services ending 6114\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:35.531Z\"},\"48\":{\"shape\":{\"pages\":1,\"lines\":19,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Juniper Card Services ending 6114\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:35.533Z\"},\"49\":{\"shape\":{\"pages\":1,\"lines\":15,\"dated\":0},\"kind\":\"paystub\",\"reconciles\":null,\"found\":0,\"multipleAccounts\":null,\"status\":\"values to review\",\"what\":\"paystub\",\"note\":\"Values were read from it (not transactions). Review them on Add statements.\",\"at\":\"2026-12-06T02:12:35.535Z\"},\"50\":{\"shape\":{\"pages\":1,\"lines\":15,\"dated\":0},\"kind\":\"paystub\",\"reconciles\":null,\"found\":0,\"multipleAccounts\":null,\"status\":\"values to review\",\"what\":\"paystub\",\"note\":\"Values were read from it (not transactions). Review them on Add statements.\",\"at\":\"2026-12-06T02:12:35.537Z\"},\"51\":{\"shape\":{\"pages\":1,\"lines\":15,\"dated\":0},\"kind\":\"paystub\",\"reconciles\":null,\"found\":0,\"multipleAccounts\":null,\"status\":\"values to review\",\"what\":\"paystub\",\"note\":\"Values were read from it (not transactions). Review them on Add statements.\",\"at\":\"2026-12-06T02:12:35.539Z\"},\"52\":{\"shape\":{\"pages\":1,\"lines\":14,\"dated\":6},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":3,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5539\",\"note\":\"Not filed yet: this looks like a savings statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:35.542Z\"},\"53\":{\"shape\":{\"pages\":1,\"lines\":15,\"dated\":7},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5539\",\"note\":\"Not filed yet: this looks like a savings statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:35.544Z\"},\"54\":{\"shape\":{\"pages\":1,\"lines\":14,\"dated\":6},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":3,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5539\",\"note\":\"Not filed yet: this looks like a savings statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:35.547Z\"},\"55\":{\"shape\":{\"pages\":1,\"lines\":12,\"dated\":4},\"kind\":\"wallet_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"wallet statement from Tandem Wallet\",\"note\":\"Not filed yet: this looks like a wallet statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:35.723Z\"},\"56\":{\"shape\":{\"pages\":1,\"lines\":12,\"dated\":4},\"kind\":\"wallet_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"wallet statement from Tandem Wallet\",\"note\":\"Not filed yet: this looks like a wallet statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:35.882Z\"},\"57\":{\"shape\":{\"pages\":1,\"lines\":13,\"dated\":5},\"kind\":\"wallet_statement\",\"reconciles\":true,\"found\":5,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"wallet statement from Tandem Wallet\",\"note\":\"Not filed yet: this looks like a wallet statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:36.087Z\"}}",
+     "after": "{\"39\":{\"shape\":{\"pages\":1,\"lines\":15,\"dated\":3},\"kind\":\"loan_statement\",\"reconciles\":null,\"found\":0,\"status\":\"values to review\",\"what\":\"loan statement\",\"note\":\"Values were read from it (the loan balance, rate and payment). Review them on Add statements.\",\"at\":\"2026-12-06T02:39:26.745Z\"},\"40\":{\"shape\":{\"pages\":1,\"lines\":31,\"dated\":20},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":20,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"20 new of 20 rows, reconciled to its own totals\",\"added\":20,\"at\":\"2026-12-06T02:39:26.749Z\"},\"41\":{\"shape\":{\"pages\":1,\"lines\":32,\"dated\":21},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":21,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"21 new of 21 rows, reconciled to its own totals\",\"added\":21,\"at\":\"2026-12-06T02:39:26.755Z\"},\"42\":{\"shape\":{\"pages\":1,\"lines\":30,\"dated\":19},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":19,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"19 new of 19 rows, reconciled to its own totals\",\"added\":19,\"at\":\"2026-12-06T02:39:26.761Z\"},\"43\":{\"shape\":{\"pages\":1,\"lines\":17,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":3,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Copperline Bank ending 0937\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:26.766Z\"},\"44\":{\"shape\":{\"pages\":1,\"lines\":17,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":3,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Copperline Bank ending 0937\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:26.769Z\"},\"45\":{\"shape\":{\"pages\":1,\"lines\":17,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":3,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Copperline Bank ending 0937\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:26.771Z\"},\"46\":{\"shape\":{\"pages\":1,\"lines\":19,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Juniper Card Services ending 6114\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:26.773Z\"},\"47\":{\"shape\":{\"pages\":1,\"lines\":19,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Juniper Card Services ending 6114\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:26.775Z\"},\"48\":{\"shape\":{\"pages\":1,\"lines\":19,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Juniper Card Services ending 6114\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:26.777Z\"},\"49\":{\"shape\":{\"pages\":1,\"lines\":15,\"dated\":0},\"kind\":\"paystub\",\"reconciles\":null,\"found\":0,\"multipleAccounts\":null,\"status\":\"values to review\",\"what\":\"paystub\",\"note\":\"Values were read from it (not transactions). Review them on Add statements.\",\"at\":\"2026-12-06T02:39:26.782Z\"},\"50\":{\"shape\":{\"pages\":1,\"lines\":15,\"dated\":0},\"kind\":\"paystub\",\"reconciles\":null,\"found\":0,\"multipleAccounts\":null,\"status\":\"values to review\",\"what\":\"paystub\",\"note\":\"Values were read from it (not transactions). Review them on Add statements.\",\"at\":\"2026-12-06T02:39:26.784Z\"},\"51\":{\"shape\":{\"pages\":1,\"lines\":15,\"dated\":0},\"kind\":\"paystub\",\"reconciles\":null,\"found\":0,\"multipleAccounts\":null,\"status\":\"values to review\",\"what\":\"paystub\",\"note\":\"Values were read from it (not transactions). Review them on Add statements.\",\"at\":\"2026-12-06T02:39:26.786Z\"},\"52\":{\"shape\":{\"pages\":1,\"lines\":14,\"dated\":6},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":3,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5539\",\"note\":\"Not filed yet: this looks like a savings statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:26.788Z\"},\"53\":{\"shape\":{\"pages\":1,\"lines\":15,\"dated\":7},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5539\",\"note\":\"Not filed yet: this looks like a savings statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:26.791Z\"},\"54\":{\"shape\":{\"pages\":1,\"lines\":14,\"dated\":6},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":3,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5539\",\"note\":\"Not filed yet: this looks like a savings statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:26.793Z\"},\"55\":{\"shape\":{\"pages\":1,\"lines\":12,\"dated\":4},\"kind\":\"wallet_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"wallet statement from Tandem Wallet\",\"note\":\"Not filed yet: this looks like a wallet statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:26.962Z\"},\"56\":{\"shape\":{\"pages\":1,\"lines\":12,\"dated\":4},\"kind\":\"wallet_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"wallet statement from Tandem Wallet\",\"note\":\"Not filed yet: this looks like a wallet statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:27.125Z\"},\"57\":{\"shape\":{\"pages\":1,\"lines\":13,\"dated\":5},\"kind\":\"wallet_statement\",\"reconciles\":true,\"found\":5,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"wallet statement from Tandem Wallet\",\"note\":\"Not filed yet: this looks like a wallet statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:27.337Z\"}}"
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "profile.upload_batches.value",
+     "before": "[{\"id\":\"mx941c9x809c04\",\"at\":\"2026-12-06T02:12:35.494Z\",\"files\":[{\"name\":\"auto-loan-2026-11.pdf\",\"size\":1199,\"docId\":39},{\"name\":\"checking-2026-09.pdf\",\"size\":3439,\"docId\":40},{\"name\":\"checking-2026-10.pdf\",\"size\":3568,\"docId\":41},{\"name\":\"checking-2026-11.pdf\",\"size\":3371,\"docId\":42},{\"name\":\"copperline-2026-09.pdf\",\"size\":1588,\"docId\":43},{\"name\":\"copperline-2026-10.pdf\",\"size\":1608,\"docId\":44},{\"name\":\"copperline-2026-11.pdf\",\"size\":1587,\"docId\":45},{\"name\":\"juniper-2026-09.pdf\",\"size\":1710,\"docId\":46},{\"name\":\"juniper-2026-10.pdf\",\"size\":1710,\"docId\":47},{\"name\":\"juniper-2026-11.pdf\",\"size\":1716,\"docId\":48},{\"name\":\"paystub-2026-09-25.pdf\",\"size\":1131,\"docId\":49},{\"name\":\"paystub-2026-10-09.pdf\",\"size\":1131,\"docId\":50},{\"name\":\"paystub-2026-11-20.pdf\",\"size\":1131,\"docId\":51},{\"name\":\"savings-2026-09.pdf\",\"size\":1142,\"docId\":52},{\"name\":\"savings-2026-10.pdf\",\"size\":1270,\"docId\":53},{\"name\":\"savings-2026-11.pdf\",\"size\":1146,\"docId\":54},{\"name\":\"wallet-2026-09.pdf\",\"size\":1294,\"docId\":55},{\"name\":\"wallet-2026-10.pdf\",\"size\":1300,\"docId\":56},{\"name\":\"wallet-2026-11.pdf\",\"size\":1413,\"docId\":57}]}]",
+     "after": "[{\"id\":\"mx941ccxcb0492\",\"at\":\"2026-12-06T02:39:26.743Z\",\"files\":[{\"name\":\"auto-loan-2026-11.pdf\",\"size\":1199,\"docId\":39},{\"name\":\"checking-2026-09.pdf\",\"size\":3439,\"docId\":40},{\"name\":\"checking-2026-10.pdf\",\"size\":3568,\"docId\":41},{\"name\":\"checking-2026-11.pdf\",\"size\":3371,\"docId\":42},{\"name\":\"copperline-2026-09.pdf\",\"size\":1588,\"docId\":43},{\"name\":\"copperline-2026-10.pdf\",\"size\":1608,\"docId\":44},{\"name\":\"copperline-2026-11.pdf\",\"size\":1587,\"docId\":45},{\"name\":\"juniper-2026-09.pdf\",\"size\":1710,\"docId\":46},{\"name\":\"juniper-2026-10.pdf\",\"size\":1710,\"docId\":47},{\"name\":\"juniper-2026-11.pdf\",\"size\":1716,\"docId\":48},{\"name\":\"paystub-2026-09-25.pdf\",\"size\":1131,\"docId\":49},{\"name\":\"paystub-2026-10-09.pdf\",\"size\":1131,\"docId\":50},{\"name\":\"paystub-2026-11-20.pdf\",\"size\":1131,\"docId\":51},{\"name\":\"savings-2026-09.pdf\",\"size\":1142,\"docId\":52},{\"name\":\"savings-2026-10.pdf\",\"size\":1270,\"docId\":53},{\"name\":\"savings-2026-11.pdf\",\"size\":1146,\"docId\":54},{\"name\":\"wallet-2026-09.pdf\",\"size\":1294,\"docId\":55},{\"name\":\"wallet-2026-10.pdf\",\"size\":1300,\"docId\":56},{\"name\":\"wallet-2026-11.pdf\",\"size\":1413,\"docId\":57}]}]"
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "picture.margin.possibleBillPayments",
+     "after": 0
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "generated",
+     "before": "2026-12-06T02:12:37.256Z",
+     "after": "2026-12-06T02:39:28.493Z"
+    }
+   ]
+  },
+  {
+   "scenario": "household + bill \"Home Insurance\" 80 due 14",
+   "valuesCompared": 3941,
+   "differences": 6,
+   "diffs": [
+    {
+     "endpoint": "/api/picture",
+     "field": "spending.possibleBillPayments.monthly",
+     "after": 0
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "margin.possibleBillPayments",
+     "after": 0
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "profile.doc_outcomes.value",
+     "before": "{\"58\":{\"shape\":{\"pages\":1,\"lines\":15,\"dated\":3},\"kind\":\"loan_statement\",\"reconciles\":null,\"found\":0,\"status\":\"values to review\",\"what\":\"loan statement\",\"note\":\"Values were read from it (the loan balance, rate and payment). Review them on Add statements.\",\"at\":\"2026-12-06T02:12:37.297Z\"},\"59\":{\"shape\":{\"pages\":1,\"lines\":31,\"dated\":20},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":20,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"20 new of 20 rows, reconciled to its own totals\",\"added\":20,\"at\":\"2026-12-06T02:12:37.301Z\"},\"60\":{\"shape\":{\"pages\":1,\"lines\":32,\"dated\":21},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":21,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"21 new of 21 rows, reconciled to its own totals\",\"added\":21,\"at\":\"2026-12-06T02:12:37.308Z\"},\"61\":{\"shape\":{\"pages\":1,\"lines\":30,\"dated\":19},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":19,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"19 new of 19 rows, reconciled to its own totals\",\"added\":19,\"at\":\"2026-12-06T02:12:37.314Z\"},\"62\":{\"shape\":{\"pages\":1,\"lines\":17,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":3,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Copperline Bank ending 0937\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:37.320Z\"},\"63\":{\"shape\":{\"pages\":1,\"lines\":17,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":3,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Copperline Bank ending 0937\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:37.323Z\"},\"64\":{\"shape\":{\"pages\":1,\"lines\":17,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":3,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Copperline Bank ending 0937\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:37.327Z\"},\"65\":{\"shape\":{\"pages\":1,\"lines\":19,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Juniper Card Services ending 6114\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:37.329Z\"},\"66\":{\"shape\":{\"pages\":1,\"lines\":19,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Juniper Card Services ending 6114\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:37.331Z\"},\"67\":{\"shape\":{\"pages\":1,\"lines\":19,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Juniper Card Services ending 6114\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:37.334Z\"},\"68\":{\"shape\":{\"pages\":1,\"lines\":15,\"dated\":0},\"kind\":\"paystub\",\"reconciles\":null,\"found\":0,\"multipleAccounts\":null,\"status\":\"values to review\",\"what\":\"paystub\",\"note\":\"Values were read from it (not transactions). Review them on Add statements.\",\"at\":\"2026-12-06T02:12:37.336Z\"},\"69\":{\"shape\":{\"pages\":1,\"lines\":15,\"dated\":0},\"kind\":\"paystub\",\"reconciles\":null,\"found\":0,\"multipleAccounts\":null,\"status\":\"values to review\",\"what\":\"paystub\",\"note\":\"Values were read from it (not transactions). Review them on Add statements.\",\"at\":\"2026-12-06T02:12:37.338Z\"},\"70\":{\"shape\":{\"pages\":1,\"lines\":15,\"dated\":0},\"kind\":\"paystub\",\"reconciles\":null,\"found\":0,\"multipleAccounts\":null,\"status\":\"values to review\",\"what\":\"paystub\",\"note\":\"Values were read from it (not transactions). Review them on Add statements.\",\"at\":\"2026-12-06T02:12:37.340Z\"},\"71\":{\"shape\":{\"pages\":1,\"lines\":14,\"dated\":6},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":3,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5539\",\"note\":\"Not filed yet: this looks like a savings statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:37.343Z\"},\"72\":{\"shape\":{\"pages\":1,\"lines\":15,\"dated\":7},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5539\",\"note\":\"Not filed yet: this looks like a savings statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:37.346Z\"},\"73\":{\"shape\":{\"pages\":1,\"lines\":14,\"dated\":6},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":3,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5539\",\"note\":\"Not filed yet: this looks like a savings statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:37.352Z\"},\"74\":{\"shape\":{\"pages\":1,\"lines\":12,\"dated\":4},\"kind\":\"wallet_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"wallet statement from Tandem Wallet\",\"note\":\"Not filed yet: this looks like a wallet statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:37.524Z\"},\"75\":{\"shape\":{\"pages\":1,\"lines\":12,\"dated\":4},\"kind\":\"wallet_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"wallet statement from Tandem Wallet\",\"note\":\"Not filed yet: this looks like a wallet statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:37.688Z\"},\"76\":{\"shape\":{\"pages\":1,\"lines\":13,\"dated\":5},\"kind\":\"wallet_statement\",\"reconciles\":true,\"found\":5,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"wallet statement from Tandem Wallet\",\"note\":\"Not filed yet: this looks like a wallet statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:37.895Z\"}}",
+     "after": "{\"58\":{\"shape\":{\"pages\":1,\"lines\":15,\"dated\":3},\"kind\":\"loan_statement\",\"reconciles\":null,\"found\":0,\"status\":\"values to review\",\"what\":\"loan statement\",\"note\":\"Values were read from it (the loan balance, rate and payment). Review them on Add statements.\",\"at\":\"2026-12-06T02:39:28.532Z\"},\"59\":{\"shape\":{\"pages\":1,\"lines\":31,\"dated\":20},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":20,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"20 new of 20 rows, reconciled to its own totals\",\"added\":20,\"at\":\"2026-12-06T02:39:28.537Z\"},\"60\":{\"shape\":{\"pages\":1,\"lines\":32,\"dated\":21},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":21,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"21 new of 21 rows, reconciled to its own totals\",\"added\":21,\"at\":\"2026-12-06T02:39:28.544Z\"},\"61\":{\"shape\":{\"pages\":1,\"lines\":30,\"dated\":19},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":19,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"19 new of 19 rows, reconciled to its own totals\",\"added\":19,\"at\":\"2026-12-06T02:39:28.551Z\"},\"62\":{\"shape\":{\"pages\":1,\"lines\":17,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":3,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Copperline Bank ending 0937\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:28.557Z\"},\"63\":{\"shape\":{\"pages\":1,\"lines\":17,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":3,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Copperline Bank ending 0937\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:28.560Z\"},\"64\":{\"shape\":{\"pages\":1,\"lines\":17,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":3,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Copperline Bank ending 0937\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:28.563Z\"},\"65\":{\"shape\":{\"pages\":1,\"lines\":19,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Juniper Card Services ending 6114\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:28.566Z\"},\"66\":{\"shape\":{\"pages\":1,\"lines\":19,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Juniper Card Services ending 6114\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:28.568Z\"},\"67\":{\"shape\":{\"pages\":1,\"lines\":19,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Juniper Card Services ending 6114\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:28.571Z\"},\"68\":{\"shape\":{\"pages\":1,\"lines\":15,\"dated\":0},\"kind\":\"paystub\",\"reconciles\":null,\"found\":0,\"multipleAccounts\":null,\"status\":\"values to review\",\"what\":\"paystub\",\"note\":\"Values were read from it (not transactions). Review them on Add statements.\",\"at\":\"2026-12-06T02:39:28.573Z\"},\"69\":{\"shape\":{\"pages\":1,\"lines\":15,\"dated\":0},\"kind\":\"paystub\",\"reconciles\":null,\"found\":0,\"multipleAccounts\":null,\"status\":\"values to review\",\"what\":\"paystub\",\"note\":\"Values were read from it (not transactions). Review them on Add statements.\",\"at\":\"2026-12-06T02:39:28.575Z\"},\"70\":{\"shape\":{\"pages\":1,\"lines\":15,\"dated\":0},\"kind\":\"paystub\",\"reconciles\":null,\"found\":0,\"multipleAccounts\":null,\"status\":\"values to review\",\"what\":\"paystub\",\"note\":\"Values were read from it (not transactions). Review them on Add statements.\",\"at\":\"2026-12-06T02:39:28.577Z\"},\"71\":{\"shape\":{\"pages\":1,\"lines\":14,\"dated\":6},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":3,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5539\",\"note\":\"Not filed yet: this looks like a savings statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:28.580Z\"},\"72\":{\"shape\":{\"pages\":1,\"lines\":15,\"dated\":7},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5539\",\"note\":\"Not filed yet: this looks like a savings statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:28.583Z\"},\"73\":{\"shape\":{\"pages\":1,\"lines\":14,\"dated\":6},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":3,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5539\",\"note\":\"Not filed yet: this looks like a savings statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:28.585Z\"},\"74\":{\"shape\":{\"pages\":1,\"lines\":12,\"dated\":4},\"kind\":\"wallet_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"wallet statement from Tandem Wallet\",\"note\":\"Not filed yet: this looks like a wallet statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:28.770Z\"},\"75\":{\"shape\":{\"pages\":1,\"lines\":12,\"dated\":4},\"kind\":\"wallet_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"wallet statement from Tandem Wallet\",\"note\":\"Not filed yet: this looks like a wallet statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:28.932Z\"},\"76\":{\"shape\":{\"pages\":1,\"lines\":13,\"dated\":5},\"kind\":\"wallet_statement\",\"reconciles\":true,\"found\":5,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"wallet statement from Tandem Wallet\",\"note\":\"Not filed yet: this looks like a wallet statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:29.200Z\"}}"
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "profile.upload_batches.value",
+     "before": "[{\"id\":\"mx941dnx52a9dc\",\"at\":\"2026-12-06T02:12:37.294Z\",\"files\":[{\"name\":\"auto-loan-2026-11.pdf\",\"size\":1199,\"docId\":58},{\"name\":\"checking-2026-09.pdf\",\"size\":3439,\"docId\":59},{\"name\":\"checking-2026-10.pdf\",\"size\":3568,\"docId\":60},{\"name\":\"checking-2026-11.pdf\",\"size\":3371,\"docId\":61},{\"name\":\"copperline-2026-09.pdf\",\"size\":1588,\"docId\":62},{\"name\":\"copperline-2026-10.pdf\",\"size\":1608,\"docId\":63},{\"name\":\"copperline-2026-11.pdf\",\"size\":1587,\"docId\":64},{\"name\":\"juniper-2026-09.pdf\",\"size\":1710,\"docId\":65},{\"name\":\"juniper-2026-10.pdf\",\"size\":1710,\"docId\":66},{\"name\":\"juniper-2026-11.pdf\",\"size\":1716,\"docId\":67},{\"name\":\"paystub-2026-09-25.pdf\",\"size\":1131,\"docId\":68},{\"name\":\"paystub-2026-10-09.pdf\",\"size\":1131,\"docId\":69},{\"name\":\"paystub-2026-11-20.pdf\",\"size\":1131,\"docId\":70},{\"name\":\"savings-2026-09.pdf\",\"size\":1142,\"docId\":71},{\"name\":\"savings-2026-10.pdf\",\"size\":1270,\"docId\":72},{\"name\":\"savings-2026-11.pdf\",\"size\":1146,\"docId\":73},{\"name\":\"wallet-2026-09.pdf\",\"size\":1294,\"docId\":74},{\"name\":\"wallet-2026-10.pdf\",\"size\":1300,\"docId\":75},{\"name\":\"wallet-2026-11.pdf\",\"size\":1413,\"docId\":76}]}]",
+     "after": "[{\"id\":\"mx941dqk8a5ff7\",\"at\":\"2026-12-06T02:39:28.530Z\",\"files\":[{\"name\":\"auto-loan-2026-11.pdf\",\"size\":1199,\"docId\":58},{\"name\":\"checking-2026-09.pdf\",\"size\":3439,\"docId\":59},{\"name\":\"checking-2026-10.pdf\",\"size\":3568,\"docId\":60},{\"name\":\"checking-2026-11.pdf\",\"size\":3371,\"docId\":61},{\"name\":\"copperline-2026-09.pdf\",\"size\":1588,\"docId\":62},{\"name\":\"copperline-2026-10.pdf\",\"size\":1608,\"docId\":63},{\"name\":\"copperline-2026-11.pdf\",\"size\":1587,\"docId\":64},{\"name\":\"juniper-2026-09.pdf\",\"size\":1710,\"docId\":65},{\"name\":\"juniper-2026-10.pdf\",\"size\":1710,\"docId\":66},{\"name\":\"juniper-2026-11.pdf\",\"size\":1716,\"docId\":67},{\"name\":\"paystub-2026-09-25.pdf\",\"size\":1131,\"docId\":68},{\"name\":\"paystub-2026-10-09.pdf\",\"size\":1131,\"docId\":69},{\"name\":\"paystub-2026-11-20.pdf\",\"size\":1131,\"docId\":70},{\"name\":\"savings-2026-09.pdf\",\"size\":1142,\"docId\":71},{\"name\":\"savings-2026-10.pdf\",\"size\":1270,\"docId\":72},{\"name\":\"savings-2026-11.pdf\",\"size\":1146,\"docId\":73},{\"name\":\"wallet-2026-09.pdf\",\"size\":1294,\"docId\":74},{\"name\":\"wallet-2026-10.pdf\",\"size\":1300,\"docId\":75},{\"name\":\"wallet-2026-11.pdf\",\"size\":1413,\"docId\":76}]}]"
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "picture.margin.possibleBillPayments",
+     "after": 0
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "generated",
+     "before": "2026-12-06T02:12:38.999Z",
+     "after": "2026-12-06T02:39:30.373Z"
+    }
+   ]
+  },
+  {
+   "scenario": "household + rent entered as \"Landlord\" 1240 due 1",
+   "valuesCompared": 3850,
+   "differences": 122,
+   "diffs": [
+    {
+     "endpoint": "/api/picture",
+     "field": "obligations.billRowIds.0",
+     "before": 417,
+     "after": 421
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "obligations.billRowIds.1",
+     "before": 421,
+     "after": 510
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "obligations.billRowIds.2",
+     "before": 510,
+     "after": 425
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "obligations.billRowIds.3",
+     "before": 425,
+     "after": 431
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "obligations.billRowIds.4",
+     "before": 431,
+     "after": 443
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "obligations.billRowIds.5",
+     "before": 437,
+     "after": 514
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "obligations.billRowIds.6",
+     "before": 443,
+     "after": 446
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "obligations.billRowIds.7",
+     "before": 514,
+     "after": 454
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "obligations.billRowIds.8",
+     "before": 446,
+     "after": 464
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "obligations.billRowIds.9",
+     "before": 454,
+     "after": 518
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "obligations.billRowIds.10",
+     "before": 458,
+     "after": 465
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "obligations.billRowIds.11",
+     "before": 464,
+     "after": 473
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "obligations.billRowIds.12",
+     "before": 518
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "obligations.billRowIds.13",
+     "before": 465
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "obligations.billRowIds.14",
+     "before": 473
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "spending.flexibleMonthly",
+     "before": 510.52,
+     "after": 1750.52
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "spending.flexByMonth.2026-09",
+     "before": 486.54,
+     "after": 1726.54
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "spending.flexByMonth.2026-10",
+     "before": 536.26,
+     "after": 1776.26
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "spending.flexByMonth.2026-11",
+     "before": 508.77,
+     "after": 1748.77
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "spending.low",
+     "before": 486.54,
+     "after": 1726.54
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "spending.high",
+     "before": 536.26,
+     "after": 1776.26
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "spending.basis",
+     "before": "Money that left your cash accounts, other than transfers between your own accounts, debt payments and obligations.",
+     "after": "Money that left your cash accounts, other than transfers between your own accounts, debt payments and obligations. Includes about $1240.00 a month that may be your bills' payments (see Still to answer); it is counted here until you confirm, so this may be that much too high."
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "margin.monthly",
+     "before": 1162.97,
+     "after": -77.03
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "margin.low",
+     "before": 1137.23,
+     "after": -102.77
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "margin.high",
+     "before": 1186.95,
+     "after": -53.05
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "margin.held",
+     "before": null
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "margin.basis",
+     "before": "income - bills - loan and card minimums - flexible spending (range: your highest and lowest month)",
+     "after": "income - bills - loan and card minimums - flexible spending (range: your highest and lowest month). About $1240.00 a month of spending may really be your bills' payments, already counted in your bills; if you confirm them, up to that much more is left"
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "integrity.issues.0.code",
+     "before": "DEBT_VALUE_UNKNOWN",
+     "after": "BILL_PAYMENT_UNCONFIRMED"
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "integrity.issues.0.text",
+     "before": "SUMMIT AUTO LOAN PMT: balance not known. It is counted as unknown, not as $0 - payoff dates and projections that include it are not shown.",
+     "after": "3 payments match a bill only by amount and date (OAKHAVEN PROPERTY MGMT RENT $1,240.00 on 2026-09-01, for \"Landlord\"; OAKHAVEN PROPERTY MGMT RENT $1,240.00 on 2026-10-01, for \"Landlord\"; OAKHAVEN PROPERTY MGMT RENT $1,240.00 on 2026-11-01, for \"Landlord\"). Counting them as spending or as the bill could each give a wrong monthly figure, so monthly margins are not shown until you answer under Still to answer."
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "integrity.suspend.margins",
+     "before": null
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "integrity.suspend.recommendations",
+     "before": null
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "questions.1.text",
+     "before": "OAKHAVEN PROPERTY MGMT RENT (1240.00 on 2026-09-01) is counted as your \"Landlord\" bill because of its amount and date, not its name. Is it that bill?",
+     "after": "OAKHAVEN PROPERTY MGMT RENT (1240.00 on 2026-09-01) costs about your \"Landlord\" bill and was paid near its due day, but its name does not show it is that bill. It is counted as spending until you say. Is it that bill?"
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "spending.byCategory.Housing",
+     "after": 1240
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "spending.possibleBillPayments.monthly",
+     "after": 1240
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "spending.possibleBillPayments.rows.0.bill",
+     "after": "Landlord"
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "spending.possibleBillPayments.rows.0.date",
+     "after": "2026-09-01"
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "spending.possibleBillPayments.rows.0.description",
+     "after": "OAKHAVEN PROPERTY MGMT RENT"
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "spending.possibleBillPayments.rows.0.amount",
+     "after": -1240
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "spending.possibleBillPayments.rows.0.net",
+     "after": 1240
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "spending.possibleBillPayments.rows.1.bill",
+     "after": "Landlord"
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "spending.possibleBillPayments.rows.1.date",
+     "after": "2026-10-01"
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "spending.possibleBillPayments.rows.1.description",
+     "after": "OAKHAVEN PROPERTY MGMT RENT"
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "spending.possibleBillPayments.rows.1.amount",
+     "after": -1240
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "spending.possibleBillPayments.rows.1.net",
+     "after": 1240
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "spending.possibleBillPayments.rows.2.bill",
+     "after": "Landlord"
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "spending.possibleBillPayments.rows.2.date",
+     "after": "2026-11-01"
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "spending.possibleBillPayments.rows.2.description",
+     "after": "OAKHAVEN PROPERTY MGMT RENT"
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "spending.possibleBillPayments.rows.2.amount",
+     "after": -1240
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "spending.possibleBillPayments.rows.2.net",
+     "after": 1240
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "margin.held.0",
+     "after": "BILL_PAYMENT_UNCONFIRMED"
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "margin.possibleBillPayments",
+     "after": 1240
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "integrity.issues.1.code",
+     "after": "DEBT_VALUE_UNKNOWN"
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "integrity.issues.1.level",
+     "after": "warning"
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "integrity.issues.1.text",
+     "after": "SUMMIT AUTO LOAN PMT: balance not known. It is counted as unknown, not as $0 - payoff dates and projections that include it are not shown."
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "integrity.suspend.margins.0",
+     "after": "BILL_PAYMENT_UNCONFIRMED"
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "integrity.suspend.recommendations.0",
+     "after": "BILL_PAYMENT_UNCONFIRMED"
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "picture.spending.flexibleMonthly",
+     "before": 510.52,
+     "after": 1750.52
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "picture.spending.low",
+     "before": 486.54,
+     "after": 1726.54
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "picture.spending.high",
+     "before": 536.26,
+     "after": 1776.26
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "picture.spending.flexByMonth.2026-09",
+     "before": 486.54,
+     "after": 1726.54
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "picture.spending.flexByMonth.2026-10",
+     "before": 536.26,
+     "after": 1776.26
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "picture.spending.flexByMonth.2026-11",
+     "before": 508.77,
+     "after": 1748.77
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "picture.margin.monthly",
+     "before": 1162.97,
+     "after": -77.03
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "picture.margin.low",
+     "before": 1137.23,
+     "after": -102.77
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "picture.margin.high",
+     "before": 1186.95,
+     "after": -53.05
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "picture.margin.held",
+     "before": null
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "picture.margin.basis",
+     "before": "income - bills - loan and card minimums - flexible spending (range: your highest and lowest month)",
+     "after": "income - bills - loan and card minimums - flexible spending (range: your highest and lowest month). About $1240.00 a month of spending may really be your bills' payments, already counted in your bills; if you confirm them, up to that much more is left"
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "flowHeld",
+     "before": null
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "profile.doc_outcomes.value",
+     "before": "{\"77\":{\"shape\":{\"pages\":1,\"lines\":15,\"dated\":3},\"kind\":\"loan_statement\",\"reconciles\":null,\"found\":0,\"status\":\"values to review\",\"what\":\"loan statement\",\"note\":\"Values were read from it (the loan balance, rate and payment). Review them on Add statements.\",\"at\":\"2026-12-06T02:12:39.034Z\"},\"78\":{\"shape\":{\"pages\":1,\"lines\":31,\"dated\":20},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":20,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"20 new of 20 rows, reconciled to its own totals\",\"added\":20,\"at\":\"2026-12-06T02:12:39.037Z\"},\"79\":{\"shape\":{\"pages\":1,\"lines\":32,\"dated\":21},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":21,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"21 new of 21 rows, reconciled to its own totals\",\"added\":21,\"at\":\"2026-12-06T02:12:39.042Z\"},\"80\":{\"shape\":{\"pages\":1,\"lines\":30,\"dated\":19},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":19,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"19 new of 19 rows, reconciled to its own totals\",\"added\":19,\"at\":\"2026-12-06T02:12:39.048Z\"},\"81\":{\"shape\":{\"pages\":1,\"lines\":17,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":3,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Copperline Bank ending 0937\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:39.054Z\"},\"82\":{\"shape\":{\"pages\":1,\"lines\":17,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":3,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Copperline Bank ending 0937\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:39.057Z\"},\"83\":{\"shape\":{\"pages\":1,\"lines\":17,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":3,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Copperline Bank ending 0937\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:39.060Z\"},\"84\":{\"shape\":{\"pages\":1,\"lines\":19,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Juniper Card Services ending 6114\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:39.061Z\"},\"85\":{\"shape\":{\"pages\":1,\"lines\":19,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Juniper Card Services ending 6114\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:39.063Z\"},\"86\":{\"shape\":{\"pages\":1,\"lines\":19,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Juniper Card Services ending 6114\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:39.065Z\"},\"87\":{\"shape\":{\"pages\":1,\"lines\":15,\"dated\":0},\"kind\":\"paystub\",\"reconciles\":null,\"found\":0,\"multipleAccounts\":null,\"status\":\"values to review\",\"what\":\"paystub\",\"note\":\"Values were read from it (not transactions). Review them on Add statements.\",\"at\":\"2026-12-06T02:12:39.066Z\"},\"88\":{\"shape\":{\"pages\":1,\"lines\":15,\"dated\":0},\"kind\":\"paystub\",\"reconciles\":null,\"found\":0,\"multipleAccounts\":null,\"status\":\"values to review\",\"what\":\"paystub\",\"note\":\"Values were read from it (not transactions). Review them on Add statements.\",\"at\":\"2026-12-06T02:12:39.068Z\"},\"89\":{\"shape\":{\"pages\":1,\"lines\":15,\"dated\":0},\"kind\":\"paystub\",\"reconciles\":null,\"found\":0,\"multipleAccounts\":null,\"status\":\"values to review\",\"what\":\"paystub\",\"note\":\"Values were read from it (not transactions). Review them on Add statements.\",\"at\":\"2026-12-06T02:12:39.069Z\"},\"90\":{\"shape\":{\"pages\":1,\"lines\":14,\"dated\":6},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":3,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5539\",\"note\":\"Not filed yet: this looks like a savings statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:39.071Z\"},\"91\":{\"shape\":{\"pages\":1,\"lines\":15,\"dated\":7},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5539\",\"note\":\"Not filed yet: this looks like a savings statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:39.073Z\"},\"92\":{\"shape\":{\"pages\":1,\"lines\":14,\"dated\":6},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":3,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5539\",\"note\":\"Not filed yet: this looks like a savings statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:39.075Z\"},\"93\":{\"shape\":{\"pages\":1,\"lines\":12,\"dated\":4},\"kind\":\"wallet_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"wallet statement from Tandem Wallet\",\"note\":\"Not filed yet: this looks like a wallet statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:39.258Z\"},\"94\":{\"shape\":{\"pages\":1,\"lines\":12,\"dated\":4},\"kind\":\"wallet_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"wallet statement from Tandem Wallet\",\"note\":\"Not filed yet: this looks like a wallet statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:39.440Z\"},\"95\":{\"shape\":{\"pages\":1,\"lines\":13,\"dated\":5},\"kind\":\"wallet_statement\",\"reconciles\":true,\"found\":5,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"wallet statement from Tandem Wallet\",\"note\":\"Not filed yet: this looks like a wallet statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:12:39.649Z\"}}",
+     "after": "{\"77\":{\"shape\":{\"pages\":1,\"lines\":15,\"dated\":3},\"kind\":\"loan_statement\",\"reconciles\":null,\"found\":0,\"status\":\"values to review\",\"what\":\"loan statement\",\"note\":\"Values were read from it (the loan balance, rate and payment). Review them on Add statements.\",\"at\":\"2026-12-06T02:39:30.431Z\"},\"78\":{\"shape\":{\"pages\":1,\"lines\":31,\"dated\":20},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":20,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"20 new of 20 rows, reconciled to its own totals\",\"added\":20,\"at\":\"2026-12-06T02:39:30.437Z\"},\"79\":{\"shape\":{\"pages\":1,\"lines\":32,\"dated\":21},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":21,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"21 new of 21 rows, reconciled to its own totals\",\"added\":21,\"at\":\"2026-12-06T02:39:30.446Z\"},\"80\":{\"shape\":{\"pages\":1,\"lines\":30,\"dated\":19},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":19,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"19 new of 19 rows, reconciled to its own totals\",\"added\":19,\"at\":\"2026-12-06T02:39:30.455Z\"},\"81\":{\"shape\":{\"pages\":1,\"lines\":17,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":3,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Copperline Bank ending 0937\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:30.462Z\"},\"82\":{\"shape\":{\"pages\":1,\"lines\":17,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":3,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Copperline Bank ending 0937\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:30.466Z\"},\"83\":{\"shape\":{\"pages\":1,\"lines\":17,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":3,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Copperline Bank ending 0937\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:30.470Z\"},\"84\":{\"shape\":{\"pages\":1,\"lines\":19,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Juniper Card Services ending 6114\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:30.473Z\"},\"85\":{\"shape\":{\"pages\":1,\"lines\":19,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Juniper Card Services ending 6114\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:30.476Z\"},\"86\":{\"shape\":{\"pages\":1,\"lines\":19,\"dated\":4},\"kind\":\"card_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"card statement from Juniper Card Services ending 6114\",\"note\":\"Not filed yet: this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:30.479Z\"},\"87\":{\"shape\":{\"pages\":1,\"lines\":15,\"dated\":0},\"kind\":\"paystub\",\"reconciles\":null,\"found\":0,\"multipleAccounts\":null,\"status\":\"values to review\",\"what\":\"paystub\",\"note\":\"Values were read from it (not transactions). Review them on Add statements.\",\"at\":\"2026-12-06T02:39:30.481Z\"},\"88\":{\"shape\":{\"pages\":1,\"lines\":15,\"dated\":0},\"kind\":\"paystub\",\"reconciles\":null,\"found\":0,\"multipleAccounts\":null,\"status\":\"values to review\",\"what\":\"paystub\",\"note\":\"Values were read from it (not transactions). Review them on Add statements.\",\"at\":\"2026-12-06T02:39:30.484Z\"},\"89\":{\"shape\":{\"pages\":1,\"lines\":15,\"dated\":0},\"kind\":\"paystub\",\"reconciles\":null,\"found\":0,\"multipleAccounts\":null,\"status\":\"values to review\",\"what\":\"paystub\",\"note\":\"Values were read from it (not transactions). Review them on Add statements.\",\"at\":\"2026-12-06T02:39:30.486Z\"},\"90\":{\"shape\":{\"pages\":1,\"lines\":14,\"dated\":6},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":3,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5539\",\"note\":\"Not filed yet: this looks like a savings statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:30.492Z\"},\"91\":{\"shape\":{\"pages\":1,\"lines\":15,\"dated\":7},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5539\",\"note\":\"Not filed yet: this looks like a savings statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:30.495Z\"},\"92\":{\"shape\":{\"pages\":1,\"lines\":14,\"dated\":6},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":3,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5539\",\"note\":\"Not filed yet: this looks like a savings statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:30.497Z\"},\"93\":{\"shape\":{\"pages\":1,\"lines\":12,\"dated\":4},\"kind\":\"wallet_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"wallet statement from Tandem Wallet\",\"note\":\"Not filed yet: this looks like a wallet statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:30.681Z\"},\"94\":{\"shape\":{\"pages\":1,\"lines\":12,\"dated\":4},\"kind\":\"wallet_statement\",\"reconciles\":true,\"found\":4,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"wallet statement from Tandem Wallet\",\"note\":\"Not filed yet: this looks like a wallet statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:30.843Z\"},\"95\":{\"shape\":{\"pages\":1,\"lines\":13,\"dated\":5},\"kind\":\"wallet_statement\",\"reconciles\":true,\"found\":5,\"multipleAccounts\":null,\"status\":\"needs your confirmation\",\"what\":\"wallet statement from Tandem Wallet\",\"note\":\"Not filed yet: this looks like a wallet statement, and none of your accounts is that kind - it needs a new account. Choose the account on Add statements.\",\"at\":\"2026-12-06T02:39:31.052Z\"}}"
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "profile.upload_batches.value",
+     "before": "[{\"id\":\"mx941f07f20ca0\",\"at\":\"2026-12-06T02:12:39.032Z\",\"files\":[{\"name\":\"auto-loan-2026-11.pdf\",\"size\":1199,\"docId\":77},{\"name\":\"checking-2026-09.pdf\",\"size\":3439,\"docId\":78},{\"name\":\"checking-2026-10.pdf\",\"size\":3568,\"docId\":79},{\"name\":\"checking-2026-11.pdf\",\"size\":3371,\"docId\":80},{\"name\":\"copperline-2026-09.pdf\",\"size\":1588,\"docId\":81},{\"name\":\"copperline-2026-10.pdf\",\"size\":1608,\"docId\":82},{\"name\":\"copperline-2026-11.pdf\",\"size\":1587,\"docId\":83},{\"name\":\"juniper-2026-09.pdf\",\"size\":1710,\"docId\":84},{\"name\":\"juniper-2026-10.pdf\",\"size\":1710,\"docId\":85},{\"name\":\"juniper-2026-11.pdf\",\"size\":1716,\"docId\":86},{\"name\":\"paystub-2026-09-25.pdf\",\"size\":1131,\"docId\":87},{\"name\":\"paystub-2026-10-09.pdf\",\"size\":1131,\"docId\":88},{\"name\":\"paystub-2026-11-20.pdf\",\"size\":1131,\"docId\":89},{\"name\":\"savings-2026-09.pdf\",\"size\":1142,\"docId\":90},{\"name\":\"savings-2026-10.pdf\",\"size\":1270,\"docId\":91},{\"name\":\"savings-2026-11.pdf\",\"size\":1146,\"docId\":92},{\"name\":\"wallet-2026-09.pdf\",\"size\":1294,\"docId\":93},{\"name\":\"wallet-2026-10.pdf\",\"size\":1300,\"docId\":94},{\"name\":\"wallet-2026-11.pdf\",\"size\":1413,\"docId\":95}]}]",
+     "after": "[{\"id\":\"mx941f7aa08e3f\",\"at\":\"2026-12-06T02:39:30.428Z\",\"files\":[{\"name\":\"auto-loan-2026-11.pdf\",\"size\":1199,\"docId\":77},{\"name\":\"checking-2026-09.pdf\",\"size\":3439,\"docId\":78},{\"name\":\"checking-2026-10.pdf\",\"size\":3568,\"docId\":79},{\"name\":\"checking-2026-11.pdf\",\"size\":3371,\"docId\":80},{\"name\":\"copperline-2026-09.pdf\",\"size\":1588,\"docId\":81},{\"name\":\"copperline-2026-10.pdf\",\"size\":1608,\"docId\":82},{\"name\":\"copperline-2026-11.pdf\",\"size\":1587,\"docId\":83},{\"name\":\"juniper-2026-09.pdf\",\"size\":1710,\"docId\":84},{\"name\":\"juniper-2026-10.pdf\",\"size\":1710,\"docId\":85},{\"name\":\"juniper-2026-11.pdf\",\"size\":1716,\"docId\":86},{\"name\":\"paystub-2026-09-25.pdf\",\"size\":1131,\"docId\":87},{\"name\":\"paystub-2026-10-09.pdf\",\"size\":1131,\"docId\":88},{\"name\":\"paystub-2026-11-20.pdf\",\"size\":1131,\"docId\":89},{\"name\":\"savings-2026-09.pdf\",\"size\":1142,\"docId\":90},{\"name\":\"savings-2026-10.pdf\",\"size\":1270,\"docId\":91},{\"name\":\"savings-2026-11.pdf\",\"size\":1146,\"docId\":92},{\"name\":\"wallet-2026-09.pdf\",\"size\":1294,\"docId\":93},{\"name\":\"wallet-2026-10.pdf\",\"size\":1300,\"docId\":94},{\"name\":\"wallet-2026-11.pdf\",\"size\":1413,\"docId\":95}]}]"
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "flow.income",
+     "before": 3670.25
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "flow.fixed",
+     "before": 1996.76
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "flow.flexible",
+     "before": 510.52
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "flow.remaining",
+     "before": 1162.97
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "flow.shortfall",
+     "before": 0
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "flow.status",
+     "before": "ok"
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "observed.netAvg",
+     "before": 972.64,
+     "after": null
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "picture.spending.byCategory.Housing",
+     "after": 1240
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "picture.margin.held.0",
+     "after": "BILL_PAYMENT_UNCONFIRMED"
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "picture.margin.possibleBillPayments",
+     "after": 1240
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "flowHeld.0",
+     "after": "BILL_PAYMENT_UNCONFIRMED"
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "flow",
+     "after": null
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "observed.held.0",
+     "after": "BILL_PAYMENT_UNCONFIRMED"
+    },
+    {
+     "endpoint": "/api/roadmap",
+     "field": "freeMonthly",
+     "before": 1162.97
+    },
+    {
+     "endpoint": "/api/roadmap",
+     "field": "plans.0.horizon",
+     "before": "6 months"
+    },
+    {
+     "endpoint": "/api/roadmap",
+     "field": "plans.0.months",
+     "before": 6
+    },
+    {
+     "endpoint": "/api/roadmap",
+     "field": "plans.0.gapMonthly",
+     "before": 0
+    },
+    {
+     "endpoint": "/api/roadmap",
+     "field": "plans.0.debtFree",
+     "before": "Mar 2027"
+    },
+    {
+     "endpoint": "/api/roadmap",
+     "field": "plans.0.cashAt",
+     "before": 11868.57
+    },
+    {
+     "endpoint": "/api/roadmap",
+     "field": "plans.0.mustChange",
+     "before": "Nothing has to change for the goals you have - keep the plan."
+    },
+    {
+     "endpoint": "/api/roadmap",
+     "field": "plans.1.horizon",
+     "before": "1 year"
+    },
+    {
+     "endpoint": "/api/roadmap",
+     "field": "plans.1.months",
+     "before": 12
+    },
+    {
+     "endpoint": "/api/roadmap",
+     "field": "plans.1.gapMonthly",
+     "before": 0
+    },
+    {
+     "endpoint": "/api/roadmap",
+     "field": "plans.1.debtFree",
+     "before": "Mar 2027"
+    },
+    {
+     "endpoint": "/api/roadmap",
+     "field": "plans.1.cashAt",
+     "before": 18846.39
+    },
+    {
+     "endpoint": "/api/roadmap",
+     "field": "plans.1.mustChange",
+     "before": "Nothing has to change for the goals you have - keep the plan."
+    },
+    {
+     "endpoint": "/api/roadmap",
+     "field": "plans.2.horizon",
+     "before": "2 years"
+    },
+    {
+     "endpoint": "/api/roadmap",
+     "field": "plans.2.months",
+     "before": 24
+    },
+    {
+     "endpoint": "/api/roadmap",
+     "field": "plans.2.gapMonthly",
+     "before": 0
+    },
+    {
+     "endpoint": "/api/roadmap",
+     "field": "plans.2.debtFree",
+     "before": "Mar 2027"
+    },
+    {
+     "endpoint": "/api/roadmap",
+     "field": "plans.2.cashAt",
+     "before": 32802.03
+    },
+    {
+     "endpoint": "/api/roadmap",
+     "field": "plans.2.mustChange",
+     "before": "Nothing has to change for the goals you have - keep the plan."
+    },
+    {
+     "endpoint": "/api/roadmap",
+     "field": "note",
+     "before": "Built from your current numbers, goals and debts (interest included through the debt engine). It changes when your numbers do."
+    },
+    {
+     "endpoint": "/api/roadmap",
+     "field": "needs.0",
+     "after": "Answer the bill questions"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "generated",
+     "before": "2026-12-06T02:12:40.740Z",
+     "after": "2026-12-06T02:39:32.159Z"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.19.value",
+     "before": 64.14,
+     "after": 1304.14
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.19.source",
+     "before": "Money that left your cash accounts, other than transfers between your own accounts, debt payments and obligations.",
+     "after": "Money that left your cash accounts, other than transfers between your own accounts, debt payments and obligations. Includes about $1240.00 a month that may be your bills' payments (see Still to answer); it is counted here until you confirm, so this may be that much too high."
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.19.formula",
+     "before": "Other 53.63 + Dining 10.52",
+     "after": "Housing 1240.00 + Other 53.63 + Dining 10.52"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.19.byMonth.2026-09",
+     "before": 486.54,
+     "after": 1726.54
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.19.byMonth.2026-10",
+     "before": 536.26,
+     "after": 1776.26
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.19.byMonth.2026-11",
+     "before": 508.77,
+     "after": 1748.77
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.22.value",
+     "before": 1162.97,
+     "after": -77.03
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.22.source",
+     "before": "range 1137.23 to 1186.95 (your lowest and highest spending month)",
+     "after": "held: BILL_PAYMENT_UNCONFIRMED"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.22.formula",
+     "before": "income - bills - loan and card minimums - flexible spending (range: your highest and lowest month)",
+     "after": "income - bills - loan and card minimums - flexible spending (range: your highest and lowest month). About $1240.00 a month of spending may really be your bills' payments, already counted in your bills; if you confirm them, up to that much more is left"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "confirm.2",
+     "before": "SUMMIT AUTO LOAN PMT: balance not known. It is counted as unknown, not as $0 - payoff dates and projections that include it are not shown.",
+     "after": "3 payments match a bill only by amount and date (OAKHAVEN PROPERTY MGMT RENT $1,240.00 on 2026-09-01, for \"Landlord\"; OAKHAVEN PROPERTY MGMT RENT $1,240.00 on 2026-10-01, for \"Landlord\"; OAKHAVEN PROPERTY MGMT RENT $1,240.00 on 2026-11-01, for \"Landlord\"). Counting them as spending or as the bill could each give a wrong monthly figure, so monthly margins are not shown until you answer under Still to answer."
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "confirm.3",
+     "before": "SUMMIT AUTO LOAN PMT: what is the balance now?",
+     "after": "SUMMIT AUTO LOAN PMT: balance not known. It is counted as unknown, not as $0 - payoff dates and projections that include it are not shown."
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "confirm.4",
+     "before": "OAKHAVEN PROPERTY MGMT RENT (1240.00 on 2026-09-01) is counted as your \"Landlord\" bill because of its amount and date, not its name. Is it that bill?",
+     "after": "SUMMIT AUTO LOAN PMT: what is the balance now?"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "confirm.5",
+     "before": "auto-loan-2026-11.pdf: Extracted, waiting for you. Values were read from it (the loan balance, rate and payment). Review them on Add statements.",
+     "after": "OAKHAVEN PROPERTY MGMT RENT (1240.00 on 2026-09-01) costs about your \"Landlord\" bill and was paid near its due day, but its name does not show it is that bill. It is counted as spending until you say. Is it that bill?"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "confirm.6",
+     "before": "paystub-2026-09-25.pdf: Extracted, waiting for you. Values were read from it (not transactions). Review them on Add statements.",
+     "after": "auto-loan-2026-11.pdf: Extracted, waiting for you. Values were read from it (the loan balance, rate and payment). Review them on Add statements."
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "confirm.7",
+     "before": "paystub-2026-10-09.pdf: Extracted, waiting for you. Values were read from it (not transactions). Review them on Add statements.",
+     "after": "paystub-2026-09-25.pdf: Extracted, waiting for you. Values were read from it (not transactions). Review them on Add statements."
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "confirm.8",
+     "before": "paystub-2026-11-20.pdf: Extracted, waiting for you. Values were read from it (not transactions). Review them on Add statements.",
+     "after": "paystub-2026-10-09.pdf: Extracted, waiting for you. Values were read from it (not transactions). Review them on Add statements."
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "confirm.9",
+     "after": "paystub-2026-11-20.pdf: Extracted, waiting for you. Values were read from it (not transactions). Review them on Add statements."
+    }
+   ]
+  },
+  {
+   "scenario": "September statement, no bill",
+   "valuesCompared": 909,
+   "differences": 6,
+   "diffs": [
+    {
+     "endpoint": "/api/picture",
+     "field": "spending.possibleBillPayments.monthly",
+     "after": 0
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "margin.possibleBillPayments",
+     "after": 0
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "profile.doc_outcomes.value",
+     "before": "{\"96\":{\"shape\":{\"pages\":2,\"lines\":44,\"dated\":26},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":26,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"26 new of 26 rows, reconciled to its own totals\",\"added\":26,\"at\":\"2026-12-06T02:12:40.776Z\"}}",
+     "after": "{\"96\":{\"shape\":{\"pages\":2,\"lines\":44,\"dated\":26},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":26,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"26 new of 26 rows, reconciled to its own totals\",\"added\":26,\"at\":\"2026-12-06T02:39:32.199Z\"}}"
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "picture.margin.possibleBillPayments",
+     "after": 0
+    },
+    {
+     "endpoint": "/api/roadmap",
+     "field": "needs.0",
+     "before": "Your take-home income and bills (Plan tab)",
+     "after": "Add your bills"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "generated",
+     "before": "2026-12-06T02:12:40.824Z",
+     "after": "2026-12-06T02:39:32.258Z"
+    }
+   ]
+  },
+  {
+   "scenario": "September statement + bill \"City Power and Water\" 92.18 due 23",
+   "valuesCompared": 989,
+   "differences": 5,
+   "diffs": [
+    {
+     "endpoint": "/api/picture",
+     "field": "spending.possibleBillPayments.monthly",
+     "after": 0
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "margin.possibleBillPayments",
+     "after": 0
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "profile.doc_outcomes.value",
+     "before": "{\"97\":{\"shape\":{\"pages\":2,\"lines\":44,\"dated\":26},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":26,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"26 new of 26 rows, reconciled to its own totals\",\"added\":26,\"at\":\"2026-12-06T02:12:40.858Z\"}}",
+     "after": "{\"97\":{\"shape\":{\"pages\":2,\"lines\":44,\"dated\":26},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":26,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"26 new of 26 rows, reconciled to its own totals\",\"added\":26,\"at\":\"2026-12-06T02:39:32.297Z\"}}"
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "picture.margin.possibleBillPayments",
+     "after": 0
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "generated",
+     "before": "2026-12-06T02:12:40.928Z",
+     "after": "2026-12-06T02:39:32.392Z"
+    }
+   ]
+  },
+  {
+   "scenario": "September statement + bill \"Netwave Internet\" 64.99 due 12",
+   "valuesCompared": 989,
+   "differences": 5,
+   "diffs": [
+    {
+     "endpoint": "/api/picture",
+     "field": "spending.possibleBillPayments.monthly",
+     "after": 0
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "margin.possibleBillPayments",
+     "after": 0
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "profile.doc_outcomes.value",
+     "before": "{\"98\":{\"shape\":{\"pages\":2,\"lines\":44,\"dated\":26},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":26,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"26 new of 26 rows, reconciled to its own totals\",\"added\":26,\"at\":\"2026-12-06T02:12:40.962Z\"}}",
+     "after": "{\"98\":{\"shape\":{\"pages\":2,\"lines\":44,\"dated\":26},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":26,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"26 new of 26 rows, reconciled to its own totals\",\"added\":26,\"at\":\"2026-12-06T02:39:32.429Z\"}}"
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "picture.margin.possibleBillPayments",
+     "after": 0
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "generated",
+     "before": "2026-12-06T02:12:41.026Z",
+     "after": "2026-12-06T02:39:32.513Z"
+    }
+   ]
+  },
+  {
+   "scenario": "September statement + bill \"Market Street Parking\" 45 due 1",
+   "valuesCompared": 1022,
+   "differences": 5,
+   "diffs": [
+    {
+     "endpoint": "/api/picture",
+     "field": "spending.possibleBillPayments.monthly",
+     "after": 0
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "margin.possibleBillPayments",
+     "after": 0
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "profile.doc_outcomes.value",
+     "before": "{\"99\":{\"shape\":{\"pages\":2,\"lines\":44,\"dated\":26},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":26,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"26 new of 26 rows, reconciled to its own totals\",\"added\":26,\"at\":\"2026-12-06T02:12:41.059Z\"}}",
+     "after": "{\"99\":{\"shape\":{\"pages\":2,\"lines\":44,\"dated\":26},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":26,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"26 new of 26 rows, reconciled to its own totals\",\"added\":26,\"at\":\"2026-12-06T02:39:32.554Z\"}}"
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "picture.margin.possibleBillPayments",
+     "after": 0
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "generated",
+     "before": "2026-12-06T02:12:41.123Z",
+     "after": "2026-12-06T02:39:32.639Z"
+    }
+   ]
+  },
+  {
+   "scenario": "September statement + bill \"Harbor Electric\" 110 due 15",
+   "valuesCompared": 996,
+   "differences": 5,
+   "diffs": [
+    {
+     "endpoint": "/api/picture",
+     "field": "spending.possibleBillPayments.monthly",
+     "after": 0
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "margin.possibleBillPayments",
+     "after": 0
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "profile.doc_outcomes.value",
+     "before": "{\"100\":{\"shape\":{\"pages\":2,\"lines\":44,\"dated\":26},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":26,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"26 new of 26 rows, reconciled to its own totals\",\"added\":26,\"at\":\"2026-12-06T02:12:41.156Z\"}}",
+     "after": "{\"100\":{\"shape\":{\"pages\":2,\"lines\":44,\"dated\":26},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":26,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"26 new of 26 rows, reconciled to its own totals\",\"added\":26,\"at\":\"2026-12-06T02:39:32.678Z\"}}"
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "picture.margin.possibleBillPayments",
+     "after": 0
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "generated",
+     "before": "2026-12-06T02:12:41.221Z",
+     "after": "2026-12-06T02:39:32.763Z"
+    }
+   ]
+  },
+  {
+   "scenario": "September statement + bill \"Depot Self Storage\" 60 due 10",
+   "valuesCompared": 1005,
+   "differences": 5,
+   "diffs": [
+    {
+     "endpoint": "/api/picture",
+     "field": "spending.possibleBillPayments.monthly",
+     "after": 0
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "margin.possibleBillPayments",
+     "after": 0
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "profile.doc_outcomes.value",
+     "before": "{\"101\":{\"shape\":{\"pages\":2,\"lines\":44,\"dated\":26},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":26,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"26 new of 26 rows, reconciled to its own totals\",\"added\":26,\"at\":\"2026-12-06T02:12:41.260Z\"}}",
+     "after": "{\"101\":{\"shape\":{\"pages\":2,\"lines\":44,\"dated\":26},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":26,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"26 new of 26 rows, reconciled to its own totals\",\"added\":26,\"at\":\"2026-12-06T02:39:32.803Z\"}}"
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "picture.margin.possibleBillPayments",
+     "after": 0
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "generated",
+     "before": "2026-12-06T02:12:41.323Z",
+     "after": "2026-12-06T02:39:32.885Z"
+    }
+   ]
+  },
+  {
+   "scenario": "September statement + bill \"Home Insurance\" 80 due 14",
+   "valuesCompared": 996,
+   "differences": 5,
+   "diffs": [
+    {
+     "endpoint": "/api/picture",
+     "field": "spending.possibleBillPayments.monthly",
+     "after": 0
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "margin.possibleBillPayments",
+     "after": 0
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "profile.doc_outcomes.value",
+     "before": "{\"102\":{\"shape\":{\"pages\":2,\"lines\":44,\"dated\":26},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":26,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"26 new of 26 rows, reconciled to its own totals\",\"added\":26,\"at\":\"2026-12-06T02:12:41.356Z\"}}",
+     "after": "{\"102\":{\"shape\":{\"pages\":2,\"lines\":44,\"dated\":26},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":26,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"26 new of 26 rows, reconciled to its own totals\",\"added\":26,\"at\":\"2026-12-06T02:39:32.921Z\"}}"
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "picture.margin.possibleBillPayments",
+     "after": 0
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "generated",
+     "before": "2026-12-06T02:12:41.418Z",
+     "after": "2026-12-06T02:39:33.001Z"
+    }
+   ]
+  },
+  {
+   "scenario": "September statement + bill \"Pronto Gym\" 41 due 7",
+   "valuesCompared": 1013,
+   "differences": 5,
+   "diffs": [
+    {
+     "endpoint": "/api/picture",
+     "field": "spending.possibleBillPayments.monthly",
+     "after": 0
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "margin.possibleBillPayments",
+     "after": 0
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "profile.doc_outcomes.value",
+     "before": "{\"103\":{\"shape\":{\"pages\":2,\"lines\":44,\"dated\":26},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":26,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"26 new of 26 rows, reconciled to its own totals\",\"added\":26,\"at\":\"2026-12-06T02:12:41.451Z\"}}",
+     "after": "{\"103\":{\"shape\":{\"pages\":2,\"lines\":44,\"dated\":26},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":26,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"26 new of 26 rows, reconciled to its own totals\",\"added\":26,\"at\":\"2026-12-06T02:39:33.043Z\"}}"
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "picture.margin.possibleBillPayments",
+     "after": 0
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "generated",
+     "before": "2026-12-06T02:12:41.516Z",
+     "after": "2026-12-06T02:39:33.126Z"
+    }
+   ]
+  },
+  {
+   "scenario": "September statement + bill \"Water Softener Rental\" 41.5 due 7",
+   "valuesCompared": 996,
+   "differences": 5,
+   "diffs": [
+    {
+     "endpoint": "/api/picture",
+     "field": "spending.possibleBillPayments.monthly",
+     "after": 0
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "margin.possibleBillPayments",
+     "after": 0
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "profile.doc_outcomes.value",
+     "before": "{\"104\":{\"shape\":{\"pages\":2,\"lines\":44,\"dated\":26},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":26,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"26 new of 26 rows, reconciled to its own totals\",\"added\":26,\"at\":\"2026-12-06T02:12:41.555Z\"}}",
+     "after": "{\"104\":{\"shape\":{\"pages\":2,\"lines\":44,\"dated\":26},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":26,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"26 new of 26 rows, reconciled to its own totals\",\"added\":26,\"at\":\"2026-12-06T02:39:33.164Z\"}}"
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "picture.margin.possibleBillPayments",
+     "after": 0
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "generated",
+     "before": "2026-12-06T02:12:41.618Z",
+     "after": "2026-12-06T02:39:33.246Z"
+    }
+   ]
+  },
+  {
+   "scenario": "September statement + bill \"Kestrel Lawn Care\" 86 due 10",
+   "valuesCompared": 997,
+   "differences": 122,
+   "diffs": [
+    {
+     "endpoint": "/api/picture",
+     "field": "obligations.billRowIds.0",
+     "before": 760
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "spending.moneyBack.notMatched.0.date",
+     "before": "2026-09-22"
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "spending.moneyBack.notMatched.0.description",
+     "before": "ALDER RIDGE EXPENSE REIMBURSEMENT"
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "spending.moneyBack.notMatched.0.amount",
+     "before": 86.5
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "questions.1.text",
+     "before": "OFFICE DEPOT SUPPLIES 0193 (86.50 on 2026-09-10) is counted as your \"Kestrel Lawn Care\" bill because of its amount and date, not its name. Is it that bill?",
+     "after": "OFFICE DEPOT SUPPLIES 0193 (86.50 on 2026-09-10) costs about your \"Kestrel Lawn Care\" bill and was paid near its due day, but its name does not show it is that bill. It is counted as spending until you say. Is it that bill?"
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "spending.moneyBack.counted.2.date",
+     "after": "2026-09-22"
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "spending.moneyBack.counted.2.description",
+     "after": "ALDER RIDGE EXPENSE REIMBURSEMENT"
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "spending.moneyBack.counted.2.amount",
+     "after": 86.5
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "spending.moneyBack.counted.2.category",
+     "after": "Other"
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "spending.moneyBack.counted.2.returns",
+     "after": 760
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "spending.possibleBillPayments.monthly",
+     "after": 0
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "margin.possibleBillPayments",
+     "after": 0
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "profile.doc_outcomes.value",
+     "before": "{\"105\":{\"shape\":{\"pages\":2,\"lines\":44,\"dated\":26},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":26,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"26 new of 26 rows, reconciled to its own totals\",\"added\":26,\"at\":\"2026-12-06T02:12:41.651Z\"}}",
+     "after": "{\"105\":{\"shape\":{\"pages\":2,\"lines\":44,\"dated\":26},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":26,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"26 new of 26 rows, reconciled to its own totals\",\"added\":26,\"at\":\"2026-12-06T02:39:33.286Z\"}}"
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "flexAvg",
+     "before": 601.49,
+     "after": 687.99
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "picture.margin.possibleBillPayments",
+     "after": 0
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "generated",
+     "before": "2026-12-06T02:12:41.714Z",
+     "after": "2026-12-06T02:39:33.369Z"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.10.value",
+     "before": 104,
+     "after": 190.5
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.10.source",
+     "before": "2 matched to an earlier purchase (same merchant, or a reimbursement of exactly that amount)",
+     "after": "3 matched to an earlier purchase (same merchant, or a reimbursement of exactly that amount)"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.11.label",
+     "before": "Money back not matched to a purchase",
+     "after": "All essential costs per month (bills + minimums + essential spending)"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.11.value",
+     "before": 86.5,
+     "after": 799.42
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.11.status",
+     "before": "estimate",
+     "after": "calculated"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.11.source",
+     "before": "counted as neither income nor spending",
+     "after": "used by Payday and the emergency-fund target"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.11.formula",
+     "before": null,
+     "after": "bills + debt minimums + essential spending"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.11.evidence.0.date",
+     "before": "2026-09-22"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.11.evidence.0.description",
+     "before": "ALDER RIDGE EXPENSE REIMBURSEMENT"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.11.evidence.0.amount",
+     "before": 86.5
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.11.evidence.0.document",
+     "before": "sc-b-checking-2026-09.pdf"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.11.evidence.0.account",
+     "before": "BRIGHTWATER FEDERAL BANK checking"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.11.review",
+     "before": "1 refund or reimbursement row(s) match no purchase on file. They are not counted as income or as lower spending. Check what each one repaid."
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.12.group",
+     "before": "Spending",
+     "after": "Plan"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.12.label",
+     "before": "All essential costs per month (bills + minimums + essential spending)",
+     "after": "Monthly financial margin"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.12.value",
+     "before": 799.42,
+     "after": 1256.73
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.12.source",
+     "before": "used by Payday and the emergency-fund target",
+     "after": "range 1256.73 to 1256.73 (your lowest and highest spending month)"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.12.formula",
+     "before": "bills + debt minimums + essential spending",
+     "after": "income - bills - loan and card minimums - flexible spending (range: your highest and lowest month)"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.13.label",
+     "before": "Monthly financial margin",
+     "after": "Safe to spend until 2027-01-05"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.13.value",
+     "before": 1256.73,
+     "after": null
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.13.status",
+     "before": "calculated",
+     "after": "unknown"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.13.source",
+     "before": "range 1256.73 to 1256.73 (your lowest and highest spending month)",
+     "after": "Your newest cash data is from 2026-09-30 (67 days old). Balances, paychecks and payments since then are unknown, so \"safe to spend now\" is not shown. Enter today's balances to bring it up to date. Balances are 67 days old for BRIGHTWATER FEDERAL BANK checking. That is too old to plan spending on - add a current balance."
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.13.formula",
+     "before": "income - bills - loan and card minimums - flexible spending (range: your highest and lowest month)",
+     "after": "lowest forecast cash balance from today to the next payday after it, after every bill, minimum and essential; minus the reserve"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.14.label",
+     "before": "Safe to spend until 2027-01-05",
+     "after": "Debt-free date (avalanche)"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.14.value",
+     "before": null
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.14.source",
+     "before": "Your newest cash data is from 2026-09-30 (67 days old). Balances, paychecks and payments since then are unknown, so \"safe to spend now\" is not shown. Enter today's balances to bring it up to date. Balances are 67 days old for BRIGHTWATER FEDERAL BANK checking. That is too old to plan spending on - add a current balance.",
+     "after": "0 months, total interest 0"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.14.formula",
+     "before": "lowest forecast cash balance from today to the next payday after it, after every bill, minimum and essential; minus the reserve",
+     "after": "monthly budget 0 = minimums 0 + extra 0"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.14.assumptions.0",
+     "before": "Bills, minimums and paychecks arrive on their usual dates and amounts.",
+     "after": "Interest follows each debt's own method: monthly = APR/12; daily = APR/365 x the days in each month. Where the method is not set, APR/12 is used and that debt's dates are estimates."
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.14.assumptions.1",
+     "before": "Essential spending continues at your average.",
+     "after": "Deferred-interest promotions add all built-up interest at once if a balance remains when they end."
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.14.gate.level",
+     "before": "blocked"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.14.gate.notes.0",
+     "before": "Your newest cash data is from 2026-09-30 (67 days old). Balances, paychecks and payments since then are unknown, so \"safe to spend now\" is not shown. Enter today's balances to bring it up to date."
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.14.gate.notes.1",
+     "before": "Balances are 67 days old for BRIGHTWATER FEDERAL BANK checking. That is too old to plan spending on - add a current balance."
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.14.gate.oldestDays",
+     "before": 67
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.14.gate.integrity",
+     "before": "limited"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.15.group",
+     "before": "Plan",
+     "after": "Financial MRI"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.15.label",
+     "before": "Debt-free date (avalanche)",
+     "after": "Income stability"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.15.source",
+     "before": "0 months, total interest 0",
+     "after": "not known yet: needs 3 months of income"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.15.formula",
+     "before": "monthly budget 0 = minimums 0 + extra 0",
+     "after": "100 - 2 x month-to-month variation of income (%)"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.15.assumptions.0",
+     "before": "Interest follows each debt's own method: monthly = APR/12; daily = APR/365 x the days in each month. Where the method is not set, APR/12 is used and that debt's dates are estimates."
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.15.assumptions.1",
+     "before": "Deferred-interest promotions add all built-up interest at once if a balance remains when they end."
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.15.assumptions.2",
+     "before": "Payments are made once a month; minimums stay constant."
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.15.assumptions.3",
+     "before": "Annual fees are added every 12th month from today."
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.15.assumptions.4",
+     "before": "Promotional APRs apply until their end date, then the regular APR."
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.15.assumptions.5",
+     "before": "No new purchases on these accounts."
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.15.held",
+     "before": false
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.16.label",
+     "before": "Income stability",
+     "after": "Cash-flow management"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.16.source",
+     "before": "not known yet: needs 3 months of income",
+     "after": "not known yet: needs 2 months of statements"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.16.formula",
+     "before": "100 - 2 x month-to-month variation of income (%)",
+     "after": "share of months where money in covered money out x 100, minus 20 if a shortage is forecast"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.17.label",
+     "before": "Cash-flow management",
+     "after": "Debt management"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.17.value",
+     "before": null,
+     "after": 100
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.17.status",
+     "before": "unknown",
+     "after": "calculated"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.17.source",
+     "before": "not known yet: needs 2 months of statements",
+     "after": "your own statements and confirmed figures"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.17.formula",
+     "before": "share of months where money in covered money out x 100, minus 20 if a shortage is forecast",
+     "after": "no debt"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.18.label",
+     "before": "Debt management",
+     "after": "Emergency preparedness"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.18.value",
+     "before": 100,
+     "after": 0
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.18.formula",
+     "before": "no debt",
+     "after": "months of essential costs covered by savings / 3 months x 100 (a ratio of your own costs)"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.19.label",
+     "before": "Emergency preparedness",
+     "after": "Spending consistency"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.19.value",
+     "before": 0,
+     "after": null
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.19.status",
+     "before": "calculated",
+     "after": "unknown"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.19.source",
+     "before": "your own statements and confirmed figures",
+     "after": "not known yet: needs 3 months"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.19.formula",
+     "before": "months of essential costs covered by savings / 3 months x 100 (a ratio of your own costs)",
+     "after": "100 - 2 x month-to-month variation of spending (%)"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.20.label",
+     "before": "Spending consistency",
+     "after": "Savings consistency"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.20.source",
+     "before": "not known yet: needs 3 months",
+     "after": "not known yet: needs 3 months and a savings account"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.20.formula",
+     "before": "100 - 2 x month-to-month variation of spending (%)",
+     "after": "months with money put into savings / months x 100"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.21.label",
+     "before": "Savings consistency",
+     "after": "Financial knowledge"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.21.source",
+     "before": "not known yet: needs 3 months and a savings account",
+     "after": "not known yet: needs the knowledge check"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.21.formula",
+     "before": "months with money put into savings / months x 100",
+     "after": "your latest knowledge-check score (never from spending)"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.22.label",
+     "before": "Financial knowledge",
+     "after": "Goal readiness"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.22.source",
+     "before": "not known yet: needs the knowledge check",
+     "after": "not known yet: needs at least one goal"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.22.formula",
+     "before": "your latest knowledge-check score (never from spending)",
+     "after": "goals with a target date and a monthly amount that fits your plan / all goals x 100"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.23.label",
+     "before": "Goal readiness",
+     "after": "Overall (Recovering)"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.23.value",
+     "before": null,
+     "after": 50
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.23.status",
+     "before": "unknown",
+     "after": "calculated"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.23.source",
+     "before": "not known yet: needs at least one goal",
+     "after": "the average of the 2 areas with enough evidence"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.23.formula",
+     "before": "goals with a target date and a monthly amount that fits your plan / all goals x 100",
+     "after": "average of the areas with enough evidence; areas without it are left out, not scored"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.24.group",
+     "before": "Financial MRI"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.24.label",
+     "before": "Overall (Recovering)"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.24.value",
+     "before": 50
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.24.status",
+     "before": "calculated"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.24.source",
+     "before": "the average of the 2 areas with enough evidence"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.24.formula",
+     "before": "average of the areas with enough evidence; areas without it are left out, not scored"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "confirm.1",
+     "before": "1 refund or reimbursement row(s) match no purchase on file. They are not counted as income or as lower spending. Check what each one repaid.",
+     "after": "Your newest cash data is from 2026-09-30 (67 days old). Balances, paychecks and payments since then are unknown, so \"safe to spend now\" is not shown. Enter today's balances to bring it up to date."
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "confirm.2",
+     "before": "Money back not matched to a purchase: an estimate (counted as neither income nor spending).",
+     "after": "2 transfers name a savings account ending 5539 that has no statements here. If it is yours, add it: these rows then count as moving your own money (never spending or income). Its balance stays unknown until you enter it or upload a statement."
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "confirm.3",
+     "before": "Your newest cash data is from 2026-09-30 (67 days old). Balances, paychecks and payments since then are unknown, so \"safe to spend now\" is not shown. Enter today's balances to bring it up to date.",
+     "after": "OFFICE DEPOT SUPPLIES 0193 (86.50 on 2026-09-10) costs about your \"Kestrel Lawn Care\" bill and was paid near its due day, but its name does not show it is that bill. It is counted as spending until you say. Is it that bill?"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "confirm.4",
+     "before": "2 transfers name a savings account ending 5539 that has no statements here. If it is yours, add it: these rows then count as moving your own money (never spending or income). Its balance stays unknown until you enter it or upload a statement."
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "confirm.5",
+     "before": "OFFICE DEPOT SUPPLIES 0193 (86.50 on 2026-09-10) is counted as your \"Kestrel Lawn Care\" bill because of its amount and date, not its name. Is it that bill?"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.10.evidence.2.date",
+     "after": "2026-09-22"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.10.evidence.2.description",
+     "after": "ALDER RIDGE EXPENSE REIMBURSEMENT"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.10.evidence.2.amount",
+     "after": 86.5
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.10.evidence.2.category",
+     "after": "Other"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.10.evidence.2.returns",
+     "after": 760
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.10.evidence.2.document",
+     "after": "sc-b-checking-2026-09.pdf"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.10.evidence.2.account",
+     "after": "BRIGHTWATER FEDERAL BANK checking"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.13.assumptions.0",
+     "after": "Bills, minimums and paychecks arrive on their usual dates and amounts."
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.13.assumptions.1",
+     "after": "Essential spending continues at your average."
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.13.gate.level",
+     "after": "blocked"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.13.gate.notes.0",
+     "after": "Your newest cash data is from 2026-09-30 (67 days old). Balances, paychecks and payments since then are unknown, so \"safe to spend now\" is not shown. Enter today's balances to bring it up to date."
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.13.gate.notes.1",
+     "after": "Balances are 67 days old for BRIGHTWATER FEDERAL BANK checking. That is too old to plan spending on - add a current balance."
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.13.gate.oldestDays",
+     "after": 67
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.13.gate.integrity",
+     "after": "limited"
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.14.assumptions.2",
+     "after": "Payments are made once a month; minimums stay constant."
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.14.assumptions.3",
+     "after": "Annual fees are added every 12th month from today."
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.14.assumptions.4",
+     "after": "Promotional APRs apply until their end date, then the regular APR."
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.14.assumptions.5",
+     "after": "No new purchases on these accounts."
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.14.held",
+     "after": false
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "figures.15.value",
+     "after": null
+    }
+   ]
+  },
+  {
+   "scenario": "September statement + bill \"Kestrel Lawn Care\" 41.5 due 7",
+   "valuesCompared": 987,
+   "differences": 5,
+   "diffs": [
+    {
+     "endpoint": "/api/picture",
+     "field": "spending.possibleBillPayments.monthly",
+     "after": 0
+    },
+    {
+     "endpoint": "/api/picture",
+     "field": "margin.possibleBillPayments",
+     "after": 0
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "profile.doc_outcomes.value",
+     "before": "{\"106\":{\"shape\":{\"pages\":2,\"lines\":44,\"dated\":26},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":26,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"26 new of 26 rows, reconciled to its own totals\",\"added\":26,\"at\":\"2026-12-06T02:12:41.748Z\"}}",
+     "after": "{\"106\":{\"shape\":{\"pages\":2,\"lines\":44,\"dated\":26},\"kind\":\"bank_statement\",\"reconciles\":true,\"found\":26,\"multipleAccounts\":null,\"status\":\"filed\",\"what\":\"bank statement from BRIGHTWATER FEDERAL BANK ending 5521\",\"note\":\"26 new of 26 rows, reconciled to its own totals\",\"added\":26,\"at\":\"2026-12-06T02:39:33.406Z\"}}"
+    },
+    {
+     "endpoint": "/api/state",
+     "field": "picture.margin.possibleBillPayments",
+     "after": 0
+    },
+    {
+     "endpoint": "/api/evidence",
+     "field": "generated",
+     "before": "2026-12-06T02:12:41.812Z",
+     "after": "2026-12-06T02:39:33.487Z"
+    }
+   ]
+  }
+ ]
+}
