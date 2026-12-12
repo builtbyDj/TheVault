@@ -1,0 +1,16 @@
+PEBBLEPAY
+Account Statement
+Jordan Q. Tester
+Statement period: Oct 1, 2026 - Oct 31, 2026
+Starting balance         Total in        Total out      Ending balance
+$42.17                        $1,240.00      $1,161.61          $120.56
+Activity
+Date          Description                             Amount          Balance
+10/01/2026    From JORDAN Q TESTER                          $640.00          $682.17
+10/02/2026    To LANTERN PROPERTY MGMT                      -$575.00         $107.17
+10/05/2026    Card purchase CORNER MARKET 18                 -$23.41          $83.76
+10/09/2026    To SKYLINE WIRELESS                            -$65.00          $18.76
+10/15/2026    From JORDAN Q TESTER                          $600.00          $618.76
+10/16/2026    To RIVERBEND AUTO LENDING                     -$310.00         $308.76
+10/21/2026    Cash out to bank ****0471                     -$150.00         $158.76
+10/27/2026    Card purchase NORTHGATE FUEL 7                 -$38.20         $120.56

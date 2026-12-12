@@ -1,0 +1,19 @@
+WILLOWCREST BANK
+Jordan Q. Tester
+Account ending in 2288
+Oct 21, 2026 - Nov 19, 2026
+Payment Information
+New Balance          Minimum Payment Due         Payment Due Date
+$703.13                                  $40.00  Dec 14, 2026
+Account Summary
+Previous Balance      Payments     Other Credits    Purchases     Fees Charged    Interest Charged     New Balance
+$640.10                   -$50.00          -$12.00       +$84.61         +$29.00              +$11.42         =$703.13
+Credit Limit $1,500.00
+Transactions
+Trans Date     Post Date     Description                        Amount
+Oct 24         Oct 24        PAYMENT - THANK YOU                       -$50.00
+Oct 29         Oct 29        CORNER MARKET 18                          $23.41
+Nov 6          Nov 6         NORTHGATE FUEL 7                          $61.20
+Nov 10         Nov 10        RETURN CORNER MARKET 18                   -$12.00
+Nov 19         Nov 19        LATE FEE                                  $29.00
+Nov 19         Nov 19        INTEREST CHARGE ON PURCHASES              $11.42

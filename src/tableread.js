@@ -22,7 +22,7 @@ function readLaid(text, kind) {
   // the summary balances, found by position
   const D = '\\s+(?:on|as of)\\s+[A-Za-z]{3,9}\\.?\\s+\\d{1,2},?\\s+\\d{4}';
   let beginning = null, ending = null; const evidence = [];
-  if (card) { const p = L.field(M, /previous\s+balance/, 'money', { below: true }), n = L.field(M, /new\s+balance/, 'money', { below: true }) || L.field(M, /statement\s+balance/, 'money', { below: true }); if (p) { beginning = r2(-p.value.signed); evidence.push(p.text); } if (n) { ending = r2(-n.value.signed); evidence.push(n.text); } }
+  if (card) { const p = L.field(M, /previous\s+(?:statement\s+)?balance/, 'money', { below: true }), n = L.field(M, /new\s+balance/, 'money', { below: true }) || L.field(M, /statement\s+balance/, 'money', { below: true }); if (p) { beginning = r2(-p.value.signed); evidence.push(p.text); } if (n) { ending = r2(-n.value.signed); evidence.push(n.text); } }
   else {
     const yr = (per.end || per.start || '').slice(0, 4); /* "Balance on Sep 1" without a year takes the statement's year */
     const on = L.field(M, /balance\s+on\s+([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:,?\s+(\d{4}))?\b/, 'money', { all: true }).map(f => ({ ...f, date: (f.groups[2] || yr) ? L.dateValue(`${f.groups[0]} ${f.groups[1]}, ${f.groups[2] || yr}`) : null })).filter(f => f.date).sort((a, b) => a.date.localeCompare(b.date));

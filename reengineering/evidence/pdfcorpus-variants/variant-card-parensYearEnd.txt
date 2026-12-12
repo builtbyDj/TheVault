@@ -1,0 +1,15 @@
+WILLOWCREST BANK
+Jordan Q. Tester
+Account ending in 2288
+Billing Period: Oct 21 - Nov 19, 2026
+Previous Statement Balance $640.10
+Statement Balance $703.13
+Minimum Payment Due $40.00
+Payment Due Date 12/14/2026
+Date      Description                             Amount
+Oct 24    PAYMENT - THANK YOU                           (50.00)
+Oct 29    CORNER MARKET 18                               23.41
+Nov 6     NORTHGATE FUEL 7                               61.20
+Nov 10    RETURN CORNER MARKET 18                       (12.00)
+Nov 19    LATE FEE                                       29.00
+Nov 19    INTEREST CHARGE ON PURCHASES                   11.42

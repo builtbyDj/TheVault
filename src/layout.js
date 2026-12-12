@@ -122,13 +122,13 @@ function table(M) {
   let cols = null, section = null, last = null, pendingRow = null; const out = []; let beginningRow = null, endingRow = null;
   const nearest = c => { if (!cols) return null; const mid = (c.x0 + c.x1) / 2; let best = null, bd = 1e9; for (const h of cols) { const d = Math.min(Math.abs(c.x1 - h.x1), Math.abs(c.x0 - h.x0), Math.abs(mid - (h.x0 + h.x1) / 2)); if (d < bd) { bd = d; best = h; } } return best; };
   for (let ri = 0; ri < M.rows.length; ri++) {
-    const row = M.rows[ri]; const h = headerOf(row); if (h) { cols = h; last = null; continue; }
+    const row = M.rows[ri]; const h = headerOf(row); if (h) { cols = h; last = null; section = null; continue; } /* a new table heading starts a new table: an earlier section no longer applies */
     const first = row.cells[0]; const ld = leadDate(first.text);
     const datedRow = ld && (!cols || first.x0 <= Math.min(...cols.map(c => c.x0)) + 3 || cols.some(c => (c.kind === 'date' || c.kind === 'post') && Math.abs(c.x0 - first.x0) <= 3));
     if (!datedRow) {
       const anyMoney = row.cells.some(c => money(c.text)); const txt = row.cells.map(c => c.text).join(' ');
       if (!anyMoney && pendingRow == null && !TOTAL.test(txt) && !NOISE.test(txt)) {
-        if (row.cells.length === 1 && txt.length <= 60 && (/^[A-Z0-9 &()'.,/-]+$/.test(txt) || /\(continued\)$/i.test(txt) || !last || last.row.i !== row.i - 1)) { section = txt.replace(/\s*\(continued\)$/i, ''); last = null; continue; }
+        if (row.cells.length === 1 && txt.length <= 60 && !/\d[\d,]*\.\d{2}\b/.test(txt) && (/^[A-Z0-9 &()'.,/-]+$/.test(txt) || /\(continued\)$/i.test(txt) || !last || last.row.i !== row.i - 1)) { section = txt.replace(/\s*\(continued\)$/i, ''); last = null; continue; }
         // a wrapped description: directly under the row above, inside the description column, on the same page
         if (last && last.row.i === row.i - 1 && last.row.page === row.page && cols) { const numX = Math.min(...cols.filter(c => NUMERIC.includes(c.kind)).map(c => c.x0)); const descX = last.descX;
           if (row.cells.every(c => c.x0 >= descX - 3 && c.x1 <= numX + 2)) { last.tx.detail = (last.tx.detail ? last.tx.detail + ' ' : '') + txt; last.row = row; continue; } }
@@ -173,7 +173,9 @@ function periodOf(text) {
   /* day-first ranges ("1 August 2026 to 31 August 2026") and a statement month printed on its own ("September 2026") (held-out set 2) */
   const DN = '(\\d{1,2})\\s+([A-Za-z]{3,9})\\.?,?\\s+(\\d{4})';
   if ((m = t.match(new RegExp(DN + '\\s*(?:-|–|to|through|thru)\\s*' + DN, 'i'))) && monNo(m[2]) && monNo(m[5])) return { start: iso(+m[3], monNo(m[2]), +m[1]), end: iso(+m[6], monNo(m[5]), +m[4]) };
-  if ((m = t.match(/(?:closing|ending|statement)\s+date[:\s]+(\d{1,2})[/-](\d{1,2})[/-](\d{4}|\d{2})/i))) return { start: null, end: iso(m[3].length === 2 ? 2000 + +m[3] : +m[3], +m[1], +m[2]) };
+  if ((m = t.match(/(?:closing|ending|statement)\s+date[:\s]+(\d{1,2})[/-](\d{1,2})[/-](\d{4}|\d{2})/i))) { const end = iso(m[3].length === 2 ? 2000 + +m[3] : +m[3], +m[1], +m[2]);
+    /* a closing date with the number of days in the billing cycle gives the start too */
+    const days = (t.match(/days in (?:the )?billing (?:cycle|period)[:\s]+(\d{2})\b/i) || [])[1]; const start = end && days && +days >= 20 && +days <= 35 ? new Date(Date.parse(end + 'T00:00:00Z') - (+days - 1) * 864e5).toISOString().slice(0, 10) : null; return { start, end }; }
   if ((m = t.match(/^\s*(?:statement (?:for|month)[:\s]+)?([A-Za-z]{3,9})\s+(\d{4})(?:\s{2,}|\s*$)/im)) && monNo(m[1])) { const y = +m[2], mo = monNo(m[1]); return { start: iso(y, mo, 1), end: iso(y, mo, new Date(Date.UTC(y, mo, 0)).getUTCDate()) }; }
   return { start: null, end: null };
 }

@@ -1,0 +1,15 @@
+PEBBLEPAY
+Statement
+Jordan Q. Tester
+October 1 - October 31, 2026
+Opening balance $42.17
+Closing balance $120.56
+Date      Description                               Money in      Money out
+Oct 1     From JORDAN Q TESTER                             $640.00
+Oct 2     To LANTERN PROPERTY MGMT                                      $575.00
+Oct 5     Card purchase CORNER MARKET 18                                 $23.41
+Oct 9     To SKYLINE WIRELESS                                            $65.00
+Oct 15    From JORDAN Q TESTER                             $600.00
+Oct 16    To RIVERBEND AUTO LENDING                                     $310.00
+Oct 21    Cash out to bank ****0471                                     $150.00
+Oct 27    Card purchase NORTHGATE FUEL 7                                 $38.20

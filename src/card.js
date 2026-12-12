@@ -27,7 +27,7 @@ function parseCard(text) {
   if (!(/minimum payment/i.test(t) && /new balance|previous balance|credit limit|payment due date/i.test(t))) return null;
   /* a balance is read next to its label, or under it when the summary is a table (labels on one row, values below: finding 15) */
   const M = L.model(t); const under = re => { const f = L.field(M, re, 'money', { below: true }); return f ? f.value.signed : null; };
-  let previous = grabMoney(t, new RegExp('previous balance[^\\d$(\\-\\n]{0,25}' + MONEY, 'i')); if (previous == null) previous = under(/previous balance|balance last statement|beginning balance/);
+  let previous = grabMoney(t, new RegExp('previous (?:statement )?balance[^\\d$(\\-\\n]{0,25}' + MONEY, 'i')); if (previous == null) previous = under(/previous (?:statement )?balance|balance last statement|beginning balance/);
   let newBal = grabMoney(t, new RegExp('new balance[^\\d$(\\-\\n]{0,25}' + MONEY, 'i')); if (newBal == null) newBal = under(/new balance|statement balance|ending balance/);
   // statement dates: "closing date 10/31/2026" or a period "09/18/2026 - 10/17/2026"
   let end = null, start = null, periodBasis = 'printed'; const yr = y => (String(y).length === 2 ? 2000 + Number(y) : Number(y));

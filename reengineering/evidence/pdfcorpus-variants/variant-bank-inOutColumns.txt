@@ -1,0 +1,14 @@
+LAKESHORE COMMUNITY BANK
+Jordan Q. Tester
+Checking Account ending in 6610
+Statement Period: Oct 1, 2026 - Oct 31, 2026
+Opening Balance $318.55
+Closing Balance $2,275.94
+Date       Description                                      Deposits      Withdrawals     Balance
+10/2       PAYROLL DIRECT DEP NORTHWIND LOGISTICS                              $1,702.44          $2,020.99
+10/3       LANTERN PROPERTY MGMT RENT                                          $1,150.00           $870.99
+10/7       CITY WATER UTILITY                                                    $48.12            $822.87
+10/12      CORNER MARKET 18 DEBIT CARD                                           $84.37            $738.50
+10/16      PAYROLL DIRECT DEP NORTHWIND LOGISTICS                              $1,702.44          $2,440.94
+10/20      SKYLINE WIRELESS AUTOPAY                                              $65.00           $2,375.94
+10/27      ATM WITHDRAWAL 7TH ST                                                $100.00           $2,275.94

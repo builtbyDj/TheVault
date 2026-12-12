@@ -1,0 +1,1037 @@
+[
+  {
+    "doc": "variant-wallet-balanceOn.pdf",
+    "expectKind": "wallet_statement",
+    "textChars": 975,
+    "kind": "wallet_statement",
+    "institution": "PEBBLEPAY",
+    "last4": null,
+    "missing": [],
+    "extra": [],
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "wallet_statement",
+        "want": "wallet_statement or bank_statement"
+      },
+      {
+        "label": "period",
+        "good": true,
+        "got": {
+          "start": "2026-10-01",
+          "end": "2026-10-31"
+        },
+        "want": {
+          "start": "2026-10-01",
+          "end": "2026-10-31"
+        }
+      },
+      {
+        "label": "institution",
+        "good": true,
+        "got": "PEBBLEPAY",
+        "want": "PEBBLEPAY"
+      },
+      {
+        "label": "last four",
+        "good": true,
+        "got": null,
+        "want": null
+      },
+      {
+        "label": "opening balance",
+        "good": true,
+        "got": 42.17,
+        "want": 42.17
+      },
+      {
+        "label": "closing balance",
+        "good": true,
+        "got": 120.56,
+        "want": 120.56
+      },
+      {
+        "label": "transactions",
+        "good": true,
+        "got": "8/8 matched, 0 extra",
+        "want": "8/8"
+      },
+      {
+        "label": "reconciles",
+        "good": true,
+        "got": true,
+        "want": true
+      }
+    ],
+    "passed": 8,
+    "total": 8,
+    "verdict": "pass"
+  },
+  {
+    "doc": "variant-wallet-summaryTable.pdf",
+    "expectKind": "wallet_statement",
+    "textChars": 999,
+    "kind": "bank_statement",
+    "institution": "PEBBLEPAY",
+    "last4": null,
+    "missing": [],
+    "extra": [],
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "bank_statement",
+        "want": "wallet_statement or bank_statement"
+      },
+      {
+        "label": "period",
+        "good": true,
+        "got": {
+          "start": "2026-10-01",
+          "end": "2026-10-31"
+        },
+        "want": {
+          "start": "2026-10-01",
+          "end": "2026-10-31"
+        }
+      },
+      {
+        "label": "institution",
+        "good": true,
+        "got": "PEBBLEPAY",
+        "want": "PEBBLEPAY"
+      },
+      {
+        "label": "last four",
+        "good": true,
+        "got": null,
+        "want": null
+      },
+      {
+        "label": "opening balance",
+        "good": true,
+        "got": 42.17,
+        "want": 42.17
+      },
+      {
+        "label": "closing balance",
+        "good": true,
+        "got": 120.56,
+        "want": 120.56
+      },
+      {
+        "label": "transactions",
+        "good": true,
+        "got": "8/8 matched, 0 extra",
+        "want": "8/8"
+      },
+      {
+        "label": "reconciles",
+        "good": true,
+        "got": true,
+        "want": true
+      }
+    ],
+    "passed": 8,
+    "total": 8,
+    "verdict": "pass"
+  },
+  {
+    "doc": "variant-wallet-inOutColumns.pdf",
+    "expectKind": "wallet_statement",
+    "textChars": 802,
+    "kind": "bank_statement",
+    "institution": "PEBBLEPAY",
+    "last4": null,
+    "missing": [],
+    "extra": [],
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "bank_statement",
+        "want": "wallet_statement or bank_statement"
+      },
+      {
+        "label": "period",
+        "good": true,
+        "got": {
+          "start": "2026-10-01",
+          "end": "2026-10-31"
+        },
+        "want": {
+          "start": "2026-10-01",
+          "end": "2026-10-31"
+        }
+      },
+      {
+        "label": "institution",
+        "good": true,
+        "got": "PEBBLEPAY",
+        "want": "PEBBLEPAY"
+      },
+      {
+        "label": "last four",
+        "good": true,
+        "got": null,
+        "want": null
+      },
+      {
+        "label": "opening balance",
+        "good": true,
+        "got": 42.17,
+        "want": 42.17
+      },
+      {
+        "label": "closing balance",
+        "good": true,
+        "got": 120.56,
+        "want": 120.56
+      },
+      {
+        "label": "transactions",
+        "good": true,
+        "got": "8/8 matched, 0 extra",
+        "want": "8/8"
+      },
+      {
+        "label": "reconciles",
+        "good": true,
+        "got": true,
+        "want": true
+      }
+    ],
+    "passed": 8,
+    "total": 8,
+    "verdict": "pass"
+  },
+  {
+    "doc": "variant-wallet-typedWrapped.pdf",
+    "expectKind": "wallet_statement",
+    "textChars": 803,
+    "kind": "bank_statement",
+    "institution": "PEBBLEPAY",
+    "last4": null,
+    "missing": [],
+    "extra": [],
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "bank_statement",
+        "want": "wallet_statement or bank_statement"
+      },
+      {
+        "label": "period",
+        "good": true,
+        "got": {
+          "start": "2026-10-01",
+          "end": "2026-10-31"
+        },
+        "want": {
+          "start": "2026-10-01",
+          "end": "2026-10-31"
+        }
+      },
+      {
+        "label": "institution",
+        "good": true,
+        "got": "PEBBLEPAY",
+        "want": "PEBBLEPAY"
+      },
+      {
+        "label": "last four",
+        "good": true,
+        "got": null,
+        "want": null
+      },
+      {
+        "label": "opening balance",
+        "good": true,
+        "got": 42.17,
+        "want": 42.17
+      },
+      {
+        "label": "closing balance",
+        "good": true,
+        "got": 120.56,
+        "want": 120.56
+      },
+      {
+        "label": "transactions",
+        "good": true,
+        "got": "8/8 matched, 0 extra",
+        "want": "8/8"
+      },
+      {
+        "label": "reconciles",
+        "good": true,
+        "got": true,
+        "want": true
+      }
+    ],
+    "passed": 8,
+    "total": 8,
+    "verdict": "pass"
+  },
+  {
+    "doc": "variant-wallet-newestFirstDayFirst.pdf",
+    "expectKind": "wallet_statement",
+    "textChars": 816,
+    "kind": "bank_statement",
+    "institution": "PEBBLEPAY",
+    "last4": null,
+    "missing": [],
+    "extra": [],
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "bank_statement",
+        "want": "wallet_statement or bank_statement"
+      },
+      {
+        "label": "period",
+        "good": true,
+        "got": {
+          "start": "2026-10-01",
+          "end": "2026-10-31"
+        },
+        "want": {
+          "start": "2026-10-01",
+          "end": "2026-10-31"
+        }
+      },
+      {
+        "label": "institution",
+        "good": true,
+        "got": "PEBBLEPAY",
+        "want": "PEBBLEPAY"
+      },
+      {
+        "label": "last four",
+        "good": true,
+        "got": null,
+        "want": null
+      },
+      {
+        "label": "opening balance",
+        "good": true,
+        "got": 42.17,
+        "want": 42.17
+      },
+      {
+        "label": "closing balance",
+        "good": true,
+        "got": 120.56,
+        "want": 120.56
+      },
+      {
+        "label": "transactions",
+        "good": true,
+        "got": "8/8 matched, 0 extra",
+        "want": "8/8"
+      },
+      {
+        "label": "reconciles",
+        "good": true,
+        "got": true,
+        "want": true
+      }
+    ],
+    "passed": 8,
+    "total": 8,
+    "verdict": "pass"
+  },
+  {
+    "doc": "variant-card-sameLine.pdf",
+    "expectKind": "card_statement",
+    "textChars": 662,
+    "kind": "card_statement",
+    "institution": "WILLOWCREST BANK",
+    "last4": "2288",
+    "missing": [],
+    "extra": [],
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "card_statement",
+        "want": "card_statement"
+      },
+      {
+        "label": "period",
+        "good": true,
+        "got": {
+          "start": "2026-10-21",
+          "end": "2026-11-19"
+        },
+        "want": {
+          "start": "2026-10-21",
+          "end": "2026-11-19"
+        }
+      },
+      {
+        "label": "institution",
+        "good": true,
+        "got": "WILLOWCREST BANK",
+        "want": "WILLOWCREST BANK"
+      },
+      {
+        "label": "last four",
+        "good": true,
+        "got": "2288",
+        "want": "2288"
+      },
+      {
+        "label": "opening balance",
+        "good": true,
+        "got": -640.1,
+        "want": -640.1
+      },
+      {
+        "label": "closing balance",
+        "good": true,
+        "got": -703.13,
+        "want": -703.13
+      },
+      {
+        "label": "transactions",
+        "good": true,
+        "got": "6/6 matched, 0 extra",
+        "want": "6/6"
+      },
+      {
+        "label": "reconciles",
+        "good": true,
+        "got": true,
+        "want": true
+      }
+    ],
+    "passed": 8,
+    "total": 8,
+    "verdict": "pass"
+  },
+  {
+    "doc": "variant-card-summaryTable.pdf",
+    "expectKind": "card_statement",
+    "textChars": 1059,
+    "kind": "card_statement",
+    "institution": "WILLOWCREST BANK",
+    "last4": "2288",
+    "missing": [],
+    "extra": [],
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "card_statement",
+        "want": "card_statement"
+      },
+      {
+        "label": "period",
+        "good": true,
+        "got": {
+          "start": "2026-10-21",
+          "end": "2026-11-19"
+        },
+        "want": {
+          "start": "2026-10-21",
+          "end": "2026-11-19"
+        }
+      },
+      {
+        "label": "institution",
+        "good": true,
+        "got": "WILLOWCREST BANK",
+        "want": "WILLOWCREST BANK"
+      },
+      {
+        "label": "last four",
+        "good": true,
+        "got": "2288",
+        "want": "2288"
+      },
+      {
+        "label": "opening balance",
+        "good": true,
+        "got": -640.1,
+        "want": -640.1
+      },
+      {
+        "label": "closing balance",
+        "good": true,
+        "got": -703.13,
+        "want": -703.13
+      },
+      {
+        "label": "transactions",
+        "good": true,
+        "got": "6/6 matched, 0 extra",
+        "want": "6/6"
+      },
+      {
+        "label": "reconciles",
+        "good": true,
+        "got": true,
+        "want": true
+      }
+    ],
+    "passed": 8,
+    "total": 8,
+    "verdict": "pass"
+  },
+  {
+    "doc": "variant-card-sections.pdf",
+    "expectKind": "card_statement",
+    "textChars": 697,
+    "kind": "card_statement",
+    "institution": "WILLOWCREST BANK",
+    "last4": "2288",
+    "missing": [],
+    "extra": [],
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "card_statement",
+        "want": "card_statement"
+      },
+      {
+        "label": "period",
+        "good": true,
+        "got": {
+          "start": "2026-10-21",
+          "end": "2026-11-19"
+        },
+        "want": {
+          "start": "2026-10-21",
+          "end": "2026-11-19"
+        }
+      },
+      {
+        "label": "institution",
+        "good": true,
+        "got": "WILLOWCREST BANK",
+        "want": "WILLOWCREST BANK"
+      },
+      {
+        "label": "last four",
+        "good": true,
+        "got": "2288",
+        "want": "2288"
+      },
+      {
+        "label": "opening balance",
+        "good": true,
+        "got": -640.1,
+        "want": -640.1
+      },
+      {
+        "label": "closing balance",
+        "good": true,
+        "got": -703.13,
+        "want": -703.13
+      },
+      {
+        "label": "transactions",
+        "good": true,
+        "got": "6/6 matched, 0 extra",
+        "want": "6/6"
+      },
+      {
+        "label": "reconciles",
+        "good": true,
+        "got": true,
+        "want": true
+      }
+    ],
+    "passed": 8,
+    "total": 8,
+    "verdict": "pass"
+  },
+  {
+    "doc": "variant-card-creditMarkCycle.pdf",
+    "expectKind": "card_statement",
+    "textChars": 654,
+    "kind": "card_statement",
+    "institution": "WILLOWCREST BANK",
+    "last4": "2288",
+    "missing": [],
+    "extra": [],
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "card_statement",
+        "want": "card_statement"
+      },
+      {
+        "label": "period",
+        "good": true,
+        "got": {
+          "start": "2026-10-21",
+          "end": "2026-11-19"
+        },
+        "want": {
+          "start": "2026-10-21",
+          "end": "2026-11-19"
+        }
+      },
+      {
+        "label": "institution",
+        "good": true,
+        "got": "WILLOWCREST BANK",
+        "want": "WILLOWCREST BANK"
+      },
+      {
+        "label": "last four",
+        "good": true,
+        "got": "2288",
+        "want": "2288"
+      },
+      {
+        "label": "opening balance",
+        "good": true,
+        "got": -640.1,
+        "want": -640.1
+      },
+      {
+        "label": "closing balance",
+        "good": true,
+        "got": -703.13,
+        "want": -703.13
+      },
+      {
+        "label": "transactions",
+        "good": true,
+        "got": "6/6 matched, 0 extra",
+        "want": "6/6"
+      },
+      {
+        "label": "reconciles",
+        "good": true,
+        "got": true,
+        "want": true
+      }
+    ],
+    "passed": 8,
+    "total": 8,
+    "verdict": "pass"
+  },
+  {
+    "doc": "variant-card-parensYearEnd.pdf",
+    "expectKind": "card_statement",
+    "textChars": 647,
+    "kind": "card_statement",
+    "institution": "WILLOWCREST BANK",
+    "last4": "2288",
+    "missing": [],
+    "extra": [],
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "card_statement",
+        "want": "card_statement"
+      },
+      {
+        "label": "period",
+        "good": true,
+        "got": {
+          "start": "2026-10-21",
+          "end": "2026-11-19"
+        },
+        "want": {
+          "start": "2026-10-21",
+          "end": "2026-11-19"
+        }
+      },
+      {
+        "label": "institution",
+        "good": true,
+        "got": "WILLOWCREST BANK",
+        "want": "WILLOWCREST BANK"
+      },
+      {
+        "label": "last four",
+        "good": true,
+        "got": "2288",
+        "want": "2288"
+      },
+      {
+        "label": "opening balance",
+        "good": true,
+        "got": -640.1,
+        "want": -640.1
+      },
+      {
+        "label": "closing balance",
+        "good": true,
+        "got": -703.13,
+        "want": -703.13
+      },
+      {
+        "label": "transactions",
+        "good": true,
+        "got": "6/6 matched, 0 extra",
+        "want": "6/6"
+      },
+      {
+        "label": "reconciles",
+        "good": true,
+        "got": true,
+        "want": true
+      }
+    ],
+    "passed": 8,
+    "total": 8,
+    "verdict": "pass"
+  },
+  {
+    "doc": "variant-bank-signedRunning.pdf",
+    "expectKind": "bank_statement",
+    "textChars": 935,
+    "kind": "bank_statement",
+    "institution": "LAKESHORE COMMUNITY BANK",
+    "last4": "6610",
+    "missing": [],
+    "extra": [],
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "bank_statement",
+        "want": "bank_statement"
+      },
+      {
+        "label": "period",
+        "good": true,
+        "got": {
+          "start": "2026-10-01",
+          "end": "2026-10-31"
+        },
+        "want": {
+          "start": "2026-10-01",
+          "end": "2026-10-31"
+        }
+      },
+      {
+        "label": "institution",
+        "good": true,
+        "got": "LAKESHORE COMMUNITY BANK",
+        "want": "LAKESHORE COMMUNITY BANK"
+      },
+      {
+        "label": "last four",
+        "good": true,
+        "got": "6610",
+        "want": "6610"
+      },
+      {
+        "label": "opening balance",
+        "good": true,
+        "got": 318.55,
+        "want": 318.55
+      },
+      {
+        "label": "closing balance",
+        "good": true,
+        "got": 2275.94,
+        "want": 2275.94
+      },
+      {
+        "label": "transactions",
+        "good": true,
+        "got": "7/7 matched, 0 extra",
+        "want": "7/7"
+      },
+      {
+        "label": "reconciles",
+        "good": true,
+        "got": true,
+        "want": true
+      }
+    ],
+    "passed": 8,
+    "total": 8,
+    "verdict": "pass"
+  },
+  {
+    "doc": "variant-bank-sections.pdf",
+    "expectKind": "bank_statement",
+    "textChars": 851,
+    "kind": "bank_statement",
+    "institution": "LAKESHORE COMMUNITY BANK",
+    "last4": "6610",
+    "missing": [],
+    "extra": [],
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "bank_statement",
+        "want": "bank_statement"
+      },
+      {
+        "label": "period",
+        "good": true,
+        "got": {
+          "start": "2026-10-01",
+          "end": "2026-10-31"
+        },
+        "want": {
+          "start": "2026-10-01",
+          "end": "2026-10-31"
+        }
+      },
+      {
+        "label": "institution",
+        "good": true,
+        "got": "LAKESHORE COMMUNITY BANK",
+        "want": "LAKESHORE COMMUNITY BANK"
+      },
+      {
+        "label": "last four",
+        "good": true,
+        "got": "6610",
+        "want": "6610"
+      },
+      {
+        "label": "opening balance",
+        "good": true,
+        "got": 318.55,
+        "want": 318.55
+      },
+      {
+        "label": "closing balance",
+        "good": true,
+        "got": 2275.94,
+        "want": 2275.94
+      },
+      {
+        "label": "transactions",
+        "good": true,
+        "got": "7/7 matched, 0 extra",
+        "want": "7/7"
+      },
+      {
+        "label": "reconciles",
+        "good": true,
+        "got": true,
+        "want": true
+      }
+    ],
+    "passed": 8,
+    "total": 8,
+    "verdict": "pass"
+  },
+  {
+    "doc": "variant-bank-inOutColumns.pdf",
+    "expectKind": "bank_statement",
+    "textChars": 1019,
+    "kind": "bank_statement",
+    "institution": "LAKESHORE COMMUNITY BANK",
+    "last4": "6610",
+    "missing": [],
+    "extra": [],
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "bank_statement",
+        "want": "bank_statement"
+      },
+      {
+        "label": "period",
+        "good": true,
+        "got": {
+          "start": "2026-10-01",
+          "end": "2026-10-31"
+        },
+        "want": {
+          "start": "2026-10-01",
+          "end": "2026-10-31"
+        }
+      },
+      {
+        "label": "institution",
+        "good": true,
+        "got": "LAKESHORE COMMUNITY BANK",
+        "want": "LAKESHORE COMMUNITY BANK"
+      },
+      {
+        "label": "last four",
+        "good": true,
+        "got": "6610",
+        "want": "6610"
+      },
+      {
+        "label": "opening balance",
+        "good": true,
+        "got": 318.55,
+        "want": 318.55
+      },
+      {
+        "label": "closing balance",
+        "good": true,
+        "got": 2275.94,
+        "want": 2275.94
+      },
+      {
+        "label": "transactions",
+        "good": true,
+        "got": "7/7 matched, 0 extra",
+        "want": "7/7"
+      },
+      {
+        "label": "reconciles",
+        "good": true,
+        "got": true,
+        "want": true
+      }
+    ],
+    "passed": 8,
+    "total": 8,
+    "verdict": "pass"
+  },
+  {
+    "doc": "variant-bank-summaryTable.pdf",
+    "expectKind": "bank_statement",
+    "textChars": 962,
+    "kind": "bank_statement",
+    "institution": "LAKESHORE COMMUNITY BANK",
+    "last4": "6610",
+    "missing": [],
+    "extra": [],
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "bank_statement",
+        "want": "bank_statement"
+      },
+      {
+        "label": "period",
+        "good": true,
+        "got": {
+          "start": "2026-10-01",
+          "end": "2026-10-31"
+        },
+        "want": {
+          "start": "2026-10-01",
+          "end": "2026-10-31"
+        }
+      },
+      {
+        "label": "institution",
+        "good": true,
+        "got": "LAKESHORE COMMUNITY BANK",
+        "want": "LAKESHORE COMMUNITY BANK"
+      },
+      {
+        "label": "last four",
+        "good": true,
+        "got": "6610",
+        "want": "6610"
+      },
+      {
+        "label": "opening balance",
+        "good": true,
+        "got": 318.55,
+        "want": 318.55
+      },
+      {
+        "label": "closing balance",
+        "good": true,
+        "got": 2275.94,
+        "want": 2275.94
+      },
+      {
+        "label": "transactions",
+        "good": true,
+        "got": "7/7 matched, 0 extra",
+        "want": "7/7"
+      },
+      {
+        "label": "reconciles",
+        "good": true,
+        "got": true,
+        "want": true
+      }
+    ],
+    "passed": 8,
+    "total": 8,
+    "verdict": "pass"
+  },
+  {
+    "doc": "variant-bank-wrappedBalanceRows.pdf",
+    "expectKind": "bank_statement",
+    "textChars": 960,
+    "kind": "bank_statement",
+    "institution": "LAKESHORE COMMUNITY BANK",
+    "last4": "6610",
+    "missing": [],
+    "extra": [],
+    "checks": [
+      {
+        "label": "kind",
+        "good": true,
+        "got": "bank_statement",
+        "want": "bank_statement"
+      },
+      {
+        "label": "period",
+        "good": true,
+        "got": {
+          "start": "2026-10-01",
+          "end": "2026-10-31"
+        },
+        "want": {
+          "start": "2026-10-01",
+          "end": "2026-10-31"
+        }
+      },
+      {
+        "label": "institution",
+        "good": true,
+        "got": "LAKESHORE COMMUNITY BANK",
+        "want": "LAKESHORE COMMUNITY BANK"
+      },
+      {
+        "label": "last four",
+        "good": true,
+        "got": "6610",
+        "want": "6610"
+      },
+      {
+        "label": "opening balance",
+        "good": true,
+        "got": 318.55,
+        "want": 318.55
+      },
+      {
+        "label": "closing balance",
+        "good": true,
+        "got": 2275.94,
+        "want": 2275.94
+      },
+      {
+        "label": "transactions",
+        "good": true,
+        "got": "7/7 matched, 0 extra",
+        "want": "7/7"
+      },
+      {
+        "label": "reconciles",
+        "good": true,
+        "got": true,
+        "want": true
+      }
+    ],
+    "passed": 8,
+    "total": 8,
+    "verdict": "pass"
+  }
+]

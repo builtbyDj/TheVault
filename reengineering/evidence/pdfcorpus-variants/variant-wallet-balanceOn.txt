@@ -1,0 +1,16 @@
+PEBBLEPAY
+Monthly Statement
+Jordan Q. Tester
+Balance on Oct 1, 2026              $42.17
+Money in              +$1,240.00
+Money out              -$1,161.61
+Balance on Oct 31, 2026              $120.56
+Date      Description                             Details      Fee       Amount
+Oct 1     From JORDAN Q TESTER                    Received        $0.00       +$640.00
+Oct 2     To LANTERN PROPERTY MGMT                Sent            $0.00        $575.00
+Oct 5     Card purchase CORNER MARKET 18          Card            $0.00         $23.41
+Oct 9     To SKYLINE WIRELESS                     Sent            $0.00         $65.00
+Oct 15    From JORDAN Q TESTER                    Received        $0.00       +$600.00
+Oct 16    To RIVERBEND AUTO LENDING               Sent            $0.00        $310.00
+Oct 21    Cash out to bank ****0471               Cash out        $0.00        $150.00
+Oct 27    Card purchase NORTHGATE FUEL 7          Card            $0.00         $38.20
