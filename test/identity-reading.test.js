@@ -67,8 +67,26 @@ test('B-2 the API files an ambiguous group only after the person confirms it is 
     assert.equal(cards.length, 1, JSON.stringify(plan.groups.map(g => [g.institution, g.last4, g.files.length])));
     const grp = cards[0]; const body = ok => ({ groups: [{ files: grp.files.map(f => ({ docId: f.docId, text: ids.find(x => x.docId === f.docId).text })), confirmedSame: ok, accountId: null, newAccount: { name: grp.suggestedName, type: grp.type, institution: grp.institution, last4: grp.last4 } }] });
     assert.match(grp.needsConfirmation || '', /issuer is printed as/, 'the issuer read two ways must be confirmed');
-    { const no = (await c('/api/upload/confirm', 'POST', body(false))).j; assert.ok(no.results.every(x => x.status === 'not filed'), JSON.stringify(no.results)); assert.equal(((await c('/api/accounts')).j.accounts || (await c('/api/accounts')).j).filter(a => a.type === 'credit card').length, 0, 'no account is made without confirmation'); }
+    { const no = (await c('/api/upload/confirm', 'POST', body(false))).j; assert.ok(no.results.every(x => x.status === 'not filed'), JSON.stringify(no.results)); assert.deepEqual(no.results.map(x => x.name).sort(), ['card-0.pdf', 'card-1.pdf', 'card-2.pdf'], 'each refused statement is named, so the screen can say which one waits'); assert.equal(((await c('/api/accounts')).j.accounts || (await c('/api/accounts')).j).filter(a => a.type === 'credit card').length, 0, 'no account is made without confirmation'); }
     const yes = (await c('/api/upload/confirm', 'POST', body(true))).j; assert.equal(yes.results.filter(x => x.status === 'filed').length, 3, JSON.stringify(yes.results));
     const accts = (await c('/api/accounts')).j; const list = accts.accounts || accts; assert.equal(list.filter(a => a.type === 'credit card').length, 1, 'one card account');
+  } finally { srv.close(); }
+});
+
+test('B-31 a statement read as money you hold, whose type the statement does not say, is never filed by itself; the person chooses its type', async () => {
+  const Lw = require('./system/layouts');
+  const db = D.open(':memory:'); const srv = createApp(db).server; await new Promise(r => srv.listen(0, '127.0.0.1', r)); const base = 'http://127.0.0.1:' + srv.address().port;
+  const call = t => async (p, m = 'GET', b) => { const r = await fetch(base + p, { method: m, headers: { 'content-type': 'application/json', ...(t ? { authorization: 'Bearer ' + t } : {}) }, body: b ? JSON.stringify(b) : undefined }); return { status: r.status, j: await r.json().catch(() => null) }; };
+  try {
+    const t = (await call()('/api/signup', 'POST', { name: 'Open Type Tester', password: 'system-test-pass-1' })).j.token; const c = call(t);
+    const txt = Lw.WALLET.newestFirstDayFirst(Lw.walletTruth());
+    const up = await c('/api/upload', 'POST', { name: 'wallet.pdf', mime: 'application/pdf', data: Buffer.from('%PDF w').toString('base64'), text: txt });
+    assert.notEqual(up.status, 200, 'not filed at upload: ' + JSON.stringify(up.j && { found: up.j.found, added: up.j.added }));
+    assert.equal(((await c('/api/accounts')).j.accounts || (await c('/api/accounts')).j).reduce((s, a) => s + (a.txCount || 0), 0), 0, 'no rows filed into the starting account');
+    const plan = (await c('/api/upload/plan', 'POST', { docs: [{ docId: up.j.docId, text: txt }] })).j; const g = plan.groups[0];
+    assert.equal(g.typeOpen, true, 'the plan says the type is open');
+    const yes = (await c('/api/upload/confirm', 'POST', { groups: [{ files: [{ docId: up.j.docId, text: txt }], accountId: null, newAccount: { name: 'Pebble wallet', type: 'wallet', institution: g.institution, last4: g.last4 } }] })).j;
+    assert.equal(yes.results[0].status, 'filed', JSON.stringify(yes.results));
+    const list = (await c('/api/accounts')).j; assert.equal((list.accounts || list).filter(a => a.type === 'wallet').length, 1, 'filed into the wallet the person chose');
   } finally { srv.close(); }
 });

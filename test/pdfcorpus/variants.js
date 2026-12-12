@@ -29,4 +29,4 @@ function variants() {
   }
   return docs.map(d => ({ ...d, html: H.html(d.pages) }));
 }
-module.exports = { variants };
+module.exports = { variants, draw };

@@ -1,0 +1,282 @@
+{
+ "build": "hosted",
+ "errors": [],
+ "external": [],
+ "checks": [
+  {
+   "what": "the two card statements are offered as one group",
+   "got": 2,
+   "want": 2,
+   "ok": true
+  },
+  {
+   "what": "that group asks the person to confirm it is one account",
+   "got": true,
+   "want": true,
+   "ok": true
+  },
+  {
+   "what": "the box \"These statements are the same account\" is on screen",
+   "got": 1,
+   "want": 1,
+   "ok": true
+  },
+  {
+   "what": "every statement reconciles with its printed period",
+   "got": true,
+   "want": true,
+   "ok": true
+  },
+  {
+   "what": "the wallet is not filed at upload: it waits for the person",
+   "got": "needs your confirmation",
+   "want": "needs your confirmation",
+   "ok": true
+  },
+  {
+   "what": "its type is open, and the screen offers the type",
+   "got": [
+    true,
+    1
+   ],
+   "want": [
+    true,
+    1
+   ],
+   "ok": true
+  },
+  {
+   "what": "the card that prints only a closing date has its full period",
+   "got": [
+    "2026-10-21",
+    "2026-11-19"
+   ],
+   "want": [
+    "2026-10-21",
+    "2026-11-19"
+   ],
+   "ok": true
+  },
+  {
+   "what": "unticked: the card statements are not filed",
+   "got": [
+    "not filed",
+    "not filed"
+   ],
+   "want": [
+    "not filed",
+    "not filed"
+   ],
+   "ok": true
+  },
+  {
+   "what": "the bank statement, whose type it prints, files into the untouched starting account at upload",
+   "got": "filed",
+   "want": "filed",
+   "ok": true
+  },
+  {
+   "what": "unticked: the wallet is filed",
+   "got": [
+    "filed"
+   ],
+   "want": [
+    "filed"
+   ],
+   "ok": true
+  },
+  {
+   "what": "the wallet is filed as the wallet the person chose",
+   "got": 1,
+   "want": 1,
+   "ok": true
+  },
+  {
+   "what": "unticked: no card account was made",
+   "got": 0,
+   "want": 0,
+   "ok": true
+  },
+  {
+   "what": "Documents headline: 4 stored, 2 filed, 2 waiting",
+   "got": "4 stored: 2 filed, 2 read and waiting for you, 0 not read.",
+   "want": "4 stored: 2 filed, 2 read and waiting for you, 0 not read.",
+   "ok": true
+  },
+  {
+   "what": "the screen shows the same headline and the rows waiting",
+   "got": true,
+   "want": true,
+   "ok": true
+  },
+  {
+   "what": "ticked: both card statements are filed",
+   "got": [
+    "filed",
+    "filed"
+   ],
+   "want": [
+    "filed",
+    "filed"
+   ],
+   "ok": true
+  },
+  {
+   "what": "ticked: one card account holds them",
+   "got": 1,
+   "want": 1,
+   "ok": true
+  },
+  {
+   "what": "Documents headline: all four filed",
+   "got": [
+    "4 stored: 4 filed, 0 read and waiting for you, 0 not read.",
+    true
+   ],
+   "want": [
+    "4 stored: 4 filed, 0 read and waiting for you, 0 not read.",
+    true
+   ],
+   "ok": true
+  }
+ ],
+ "uploads": [
+  {
+   "label": "four PDFs",
+   "files": 4,
+   "ms": 1299,
+   "lines": 4,
+   "pending": 3
+  },
+  {
+   "label": "read the stored files",
+   "files": null,
+   "ms": 755,
+   "lines": 2,
+   "pending": 2
+  }
+ ],
+ "lines": [
+  {
+   "name": "variant-wallet-newestFirstDayFirst.pdf",
+   "status": "needs your confirmation",
+   "what": "bank statement from PEBBLEPAY",
+   "note": "8 rows read, not filed until you confirm the account (your only account - please confirm, or choose \"new account\")"
+  },
+  {
+   "name": "variant-bank-summaryTable.pdf",
+   "status": "filed",
+   "what": "bank statement from LAKESHORE COMMUNITY BANK ending 6610",
+   "note": "7 new of 7 rows, reconciled to its own totals"
+  },
+  {
+   "name": "variant-card-creditMarkCycle.pdf",
+   "status": "needs your confirmation",
+   "what": "card statement from WILLOWCREST BANK ending 2288",
+   "note": "6 rows read, not filed until you confirm the account (this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account)"
+  },
+  {
+   "name": "variant-card-next-cycle.pdf",
+   "status": "needs your confirmation",
+   "what": "card statement from WILLOWCREST CARD SERVICES ending 2288",
+   "note": "6 rows read, not filed until you confirm the account (this looks like a card or loan statement, and none of your accounts is that kind - it needs a new account)"
+  }
+ ],
+ "plan": [
+  {
+   "kind": "card_statement",
+   "files": [
+    "variant-card-creditMarkCycle.pdf",
+    "variant-card-next-cycle.pdf"
+   ],
+   "period": [
+    [
+     "2026-10-21",
+     "2026-11-19"
+    ],
+    [
+     "2026-11-20",
+     "2026-12-19"
+    ]
+   ],
+   "reconciles": [
+    true,
+    true
+   ],
+   "last4": "2288",
+   "needsConfirmation": "Confirm these statements are the same account before filing: the issuer is printed as \"WILLOWCREST BANK\" and \"WILLOWCREST CARD SERVICES\". Nothing is put together on the last four digits or matching balances alone."
+  },
+  {
+   "kind": "bank_statement",
+   "files": [
+    "variant-wallet-newestFirstDayFirst.pdf"
+   ],
+   "period": [
+    [
+     "2026-10-01",
+     "2026-10-31"
+    ]
+   ],
+   "reconciles": [
+    true
+   ],
+   "last4": null,
+   "needsConfirmation": null
+  }
+ ],
+ "filing": [
+  {
+   "label": "unticked",
+   "clicks": 1,
+   "ms": 587,
+   "failed": 0,
+   "filed": true,
+   "results": 3
+  },
+  {
+   "label": "ticked",
+   "clicks": 1,
+   "ms": 598,
+   "failed": 0,
+   "filed": true,
+   "results": 2
+  }
+ ],
+ "firstFiling": [
+  {
+   "name": "variant-card-creditMarkCycle.pdf",
+   "status": "not filed"
+  },
+  {
+   "name": "variant-card-next-cycle.pdf",
+   "status": "not filed"
+  },
+  {
+   "name": "variant-wallet-newestFirstDayFirst.pdf",
+   "status": "filed",
+   "added": 8
+  }
+ ],
+ "statusAfterUnticked": {
+  "headline": "4 stored: 2 filed, 2 read and waiting for you, 0 not read.",
+  "rowsWaiting": 12
+ },
+ "secondFiling": [
+  {
+   "name": "variant-card-creditMarkCycle.pdf",
+   "status": "filed",
+   "added": 6
+  },
+  {
+   "name": "variant-card-next-cycle.pdf",
+   "status": "filed",
+   "added": 6
+  }
+ ],
+ "statusAfterTicked": {
+  "headline": "4 stored: 4 filed, 0 read and waiting for you, 0 not read.",
+  "rowsWaiting": 0
+ },
+ "passed": 17,
+ "failed": []
+}
