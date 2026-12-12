@@ -1,5 +1,5 @@
 'use strict';
-const INT = require('./integrity'); const EVD = require('./evidence');
+const INT = require('./integrity'); const FIG = require('./figure'); const EVD = require('./evidence');
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const SAFETY = require('./safety'); const TR = require('./transform'), L = require('./learn'), X = require('./extract'), I = require('./intel'), DB = require('./debt'), PD = require('./payday'), E = require('./engine');
 const D = require('./db'), { compute, subKey } = require('./brain'), { parseStatement, categorize } = require('./parse');
@@ -437,8 +437,8 @@ function createApp(db, opts = {}) {
     const st = compute(db, uid), ds = debtSetup(uid), today = todayStr(); const P = st.profile; const v = k => P[k]?.value; const nv = k => v(k) != null && v(k) !== '' ? Number(v(k)) : null;
     const txs = db.prepare(`SELECT date,description,amount,category FROM transactions WHERE user_id=? AND ${NOTX} ORDER BY date`).all(uid);
     const integ = INT.forUser(db, uid, today); /* re-engineering Phase 0: a surplus from records that contradict themselves is unknown, not a number */
-    const surplus = integ.suspend.margins ? null : st.flow ? st.flow.remaining : st.observed ? st.observed.netAvg : null; /* savings from a filed savings statement win over the number typed in the profile, as in every other engine */ const saved = st.savingsVerified != null ? st.savingsVerified : Number(v('emergency_saved') ?? 0);
-    const essentials = st.essentials || 0; const emergencyMonths = essentials ? E.r2(saved / essentials) : 0;
+    const surplus = integ.suspend.margins ? null : st.flow ? st.flow.remaining : st.observed ? st.observed.netAvg : null; /* savings from a filed savings statement win over the number typed in the profile, as in every other engine */ const savedKnown = st.savingsVerified != null || (v('emergency_saved') != null && v('emergency_saved') !== ''); const saved = st.savingsVerified != null ? st.savingsVerified : Number(v('emergency_saved') ?? 0);
+    const essentials = st.essentials || 0; const emergencyMonths = essentials && savedKnown ? E.r2(saved / essentials) : null;
     const goals = st.goals.map(g => ({ id: g.id, name: g.name, target: g.target, saved: g.saved || 0, targetDate: g.target_date, priority: g.priority ?? 5 }));
     const salary = nv('salary_annual'); const ret = salary ? TR.retirement({ salary, contribPct: nv('k401_pct') || 0, matchCapPct: nv('match_cap_pct') || 0, matchRatePct: nv('match_rate_pct') ?? 100, balance: nv('retirement_balance') || 0, vestedPct: nv('vested_pct') ?? 100, returnPct: nv('return_pct') ?? 6 }, !(surplus != null && surplus < 0)) : null;
     const entries = db.prepare('SELECT * FROM income_entries WHERE user_id=?').all(uid); const streams = I.incomeStreams(entries, [], { today }).streams;
@@ -452,7 +452,7 @@ function createApp(db, opts = {}) {
     const util = DB.utilizationOpportunities(ds.debts); const cmp = DB.compareAll(ds.debts, ds.budget, { startYM: today.slice(0, 7) }); const cur = cmp.results[ds.strategy] || cmp.results.avalanche;
     const sim = (x) => { const b = DB.simulate(ds.debts, ds.budget, ds.strategy, { startYM: today.slice(0, 7) }), a = DB.simulate(ds.debts, ds.budget + x, ds.strategy, { startYM: today.slice(0, 7) }); return b.feasible && a.feasible && !b.empty ? { before: b, after: a, interestSaved: E.r2(b.totalInterest - a.totalInterest) } : null; };
     const minOnly = DB.simulate(ds.debts, ds.mins, 'avalanche', { startYM: today.slice(0, 7) });
-    const c = { today, st, ds, startYM: today.slice(0, 7), debts: ds.debts, saved, essentials, emergencyMonths, surplus, flowShortfall: surplus != null && surplus < 0 ? E.r2(-surplus) : 0, incomeMonthly: st.income.monthly, goals, retirement: ret, util: util.overall != null ? { overall: util.overall } : null, utilGap: util.toReachOverallTarget, streams, streamCount: streams.length, hasSideIncome: entries.length > 0, monthlyNets, trackedDays: txs.length ? I.daysBetween(txs[0].date, txs[txs.length - 1].date) : 0, txDates: [...new Set(txs.map(t => t.date))], monthlySavings: Object.keys(byMonth).sort().map(k => byMonth[k]), confirmedChecks: confirmed.length, onTimeChecks: onTime, payday: { emergencyPerCheck: nextEmerg ? nextEmerg.amount : null }, plans: g.plans, insuranceSoon: dueSoon, spending: patterns, convenienceMonthly: patterns?.convenienceMonthly ?? null, missing: st.missingPrompts.filter(x => /APR|take-home income|savings/.test(x)), allMissing: st.missingPrompts, scenarioExtra: sim, interestSavedIfExtra: x => { const r = sim(x); return r ? r.interestSaved : null; },
+    const c = { today, st, ds, startYM: today.slice(0, 7), debts: ds.debts, saved, essentials, emergencyMonths, surplus, savedKnown, surplusHeld: !!integ.suspend.margins, surplusWhy: integ.suspend.margins ? FIG.holdText(integ.suspend.margins) : surplus == null ? 'What is left each month is not known yet: your take-home pay, bills or day-to-day spending are missing.' : null, flowShortfall: surplus != null && surplus < 0 ? E.r2(-surplus) : 0, incomeMonthly: st.income.monthly, goals, retirement: ret, util: util.overall != null ? { overall: util.overall } : null, utilGap: util.toReachOverallTarget, streams, streamCount: streams.length, hasSideIncome: entries.length > 0, monthlyNets, trackedDays: txs.length ? I.daysBetween(txs[0].date, txs[txs.length - 1].date) : 0, txDates: [...new Set(txs.map(t => t.date))], monthlySavings: Object.keys(byMonth).sort().map(k => byMonth[k]), confirmedChecks: confirmed.length, onTimeChecks: onTime, payday: { emergencyPerCheck: nextEmerg ? nextEmerg.amount : null }, plans: g.plans, insuranceSoon: dueSoon, spending: patterns, convenienceMonthly: patterns?.convenienceMonthly ?? null, missing: st.missingPrompts.filter(x => /APR|take-home income|savings/.test(x)), allMissing: st.missingPrompts, scenarioExtra: sim, interestSavedIfExtra: x => { const r = sim(x); return r ? r.interestSaved : null; },
       payoffNote: cmp.explanation && cmp.cheapest ? `For you, ${cmp.cheapest} is cheapest; the priciest option costs ${TR.money(Math.max(...Object.values(cmp.extraCostVsCheapest || { x: 0 })))} more.` : null, minOnlyNote: minOnly.feasible && !minOnly.empty ? `Paying only minimums, you would pay about ${TR.money(minOnly.totalInterest)} in interest and take ${minOnly.months} months.` : null,
       debtFree: !integ.suspend.projections && cur && cur.feasible && !cur.empty ? { date: cur.debtFreeDate, interest: cur.totalInterest, betterNote: cmp.cheapest && cmp.cheapest !== ds.strategy ? `${cmp.cheapest} would be cheaper.` : '' } : null, cmp, apy: nv('savings_apy') || 0, strategy: ds.strategy, saveRate: nextEmerg ? E.r2(nextEmerg.amount * (PPY[v('pay_schedule')] || 26) / 12) : 0 };
     c.integrity = integ;
@@ -765,6 +765,9 @@ function createApp(db, opts = {}) {
 
     if (p === '/api/extract/apply' && m === 'POST') {
       const b = await body(req); const f = b.fields || {}; const n = k => (f[k] == null || f[k] === '') ? null : Number(f[k]);
+      /* the document whose values were reviewed is recorded as reviewed here, on the server, so it never stays "waiting" (and its
+         card or loan never stays "not on file") because a caller skipped a second request */
+      const markReviewed = () => { if (b.docId == null) return; const row = db.prepare('SELECT id FROM documents WHERE id=? AND user_id=?').get(Number(b.docId), uid); if (!row) return; const prev = outcomes(uid)[row.id] || {}; noteOutcome(uid, row.id, { ...prev, status: 'reviewed', note: 'Its values were reviewed and saved.' }); };
       if (b.type === 'card_statement') {
         if (!b.name) return json(res, 400, { error: 'Name this account (e.g. Capital One).' });
         const dueDay = f.payment_due_date ? Number(String(f.payment_due_date).slice(8, 10)) || null : n('due_day'), closeDay = f.closing_date ? Number(String(f.closing_date).slice(8, 10)) || null : n('closing_day');
@@ -777,18 +780,18 @@ function createApp(db, opts = {}) {
           if (vals.apr != null && !conflicts.includes('apr')) db.prepare("UPDATE debts SET prov_apr='verified' WHERE id=? AND user_id=?").run(ex.id, uid); }
         else { db.prepare('INSERT INTO debts(user_id,name,balance,apr,min_payment,due_day,card_limit,annual_fee,promo_apr,promo_ends,closing_day,prov_balance,prov_apr,balance_date) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(uid, b.name, vals.balance, vals.apr, vals.min_payment, vals.due_day, vals.card_limit, vals.annual_fee, vals.promo_apr, vals.promo_ends, vals.closing_day, 'verified', vals.apr != null ? 'verified' : 'missing', vals.balance != null ? asOf : null);
           const did = Number(db.prepare('SELECT max(id) n FROM debts WHERE user_id=?').get(uid).n); for (const k of Object.keys(vals).filter(k => vals[k] != null)) P1.logField(uid, 'debt', did, k, vals[k], asOf, 'card statement'); if (vals.balance != null) rebaseDiscovered(uid, did); }
-        D.audit(db, uid, 'extract_apply_card', b.name); return json(res, 200, { ...snapshot(uid), conflicts: conflicts.length ? conflicts : undefined });
+        markReviewed(); D.audit(db, uid, 'extract_apply_card', b.name); return json(res, 200, { ...snapshot(uid), conflicts: conflicts.length ? conflicts : undefined });
       }
       if (b.type === 'loan_statement') { const nm = String(b.name || '').trim(); if (!nm) return json(res, 400, { error: 'Name this loan (e.g. the lender).' });
         const lt = ['auto_loan', 'student_loan'].includes(b.loanType) ? b.loanType : 'auto_loan'; const f2 = { ...f }; if (f2.balance != null && f2.payoff == null) f2.payoff = f2.balance;
-        try { P2.applyReader(uid, lt, f2, nm); } catch (e2) { return json(res, 400, { error: e2.message }); } D.audit(db, uid, 'extract_apply_loan', nm); return json(res, 200, snapshot(uid)); }
+        try { P2.applyReader(uid, lt, f2, nm); } catch (e2) { return json(res, 400, { error: e2.message }); } markReviewed(); D.audit(db, uid, 'extract_apply_loan', nm); return json(res, 200, snapshot(uid)); }
       if (b.type === 'paystub') {
         if (n('net_pay') == null) return json(res, 400, { error: 'Net pay is required.' });
         const payAsOf = /^\d{4}-\d{2}-\d{2}$/.test(String(f.pay_date || '')) ? f.pay_date : todayStr(); const pc = P1.applyField(uid, 'profile', 0, 'paycheck_amount', n('net_pay'), payAsOf, 'paystub confirmed by user');
         if (pc === 'applied' || pc === 'same') db.prepare("UPDATE profile SET source='paystub confirmed by user', provenance='verified' WHERE user_id=? AND key='paycheck_amount'").run(uid);
         if (f.pay_frequency_guess) setProfile(uid, 'pay_schedule', f.pay_frequency_guess, 'verified', 'paystub confirmed by user');
         const step = { weekly: 7, biweekly: 14 }[f.pay_frequency_guess]; if (f.pay_date && step) { let nx = PD.addDays(f.pay_date, step); while (nx < todayStr()) nx = PD.addDays(nx, step); setProfile(uid, 'next_payday', nx, 'estimated', 'projected from paystub pay date'); }
-        D.audit(db, uid, 'extract_apply_paystub'); return json(res, 200, snapshot(uid));
+        markReviewed(); D.audit(db, uid, 'extract_apply_paystub'); return json(res, 200, snapshot(uid));
       }
       return json(res, 400, { error: 'Unknown document type.' });
     }

@@ -5,7 +5,7 @@
 // (printed on a document or entered or confirmed by you), CALCULATED (plain arithmetic on verified figures), an ESTIMATE
 // (depends on an assumption no document shows) or UNKNOWN (missing; never filled in by a guess).
 const r2 = n => Math.round(n * 100) / 100; const sum = a => a.reduce((x, y) => x + y, 0);
-const VERIFIED = 'verified', CALC = 'calculated', EST = 'estimate', UNK = 'unknown';
+const VERIFIED = 'verified', CALC = 'calculated', EST = 'estimate', UNK = 'unknown', HELD = 'held'; const FIG = require('./figure');
 const OWN = t => (t.pair_id && ['auto', 'yes', 'mark'].includes(t.xfer)) || ['yes', 'mark'].includes(t.xfer);
 const dayAfter = d => new Date(Date.parse(d + 'T00:00:00Z') + 864e5).toISOString().slice(0, 10);
 const words = s => String(s || '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length >= 4 && !['bill', 'payment', 'monthly', 'autopay', 'card'].includes(w));
@@ -58,7 +58,8 @@ function build(c) {
 
   /* 3. figures, each with its status, source, formula and evidence */
   const figures = [];
-  const fig = (key, group, label, value, status, source, formula, evidence = [], extra = {}) => figures.push({ key, group, label, value, status, source, formula, evidence, ...extra });
+  /* the data contract (Phase A): a held or unknown figure carries no number, and a figure with no number is unknown (or held) */
+  const fig = (key, group, label, value, status, source, formula, evidence = [], extra = {}) => { const st = status === HELD || status === UNK ? status : value == null ? UNK : status; figures.push({ key, group, label, value: st === HELD || st === UNK ? null : value, status: st, source, formula, evidence, ...extra }); };
 
   /* balances and available cash */
   for (const a of (pic.accounts || [])) { const ch = chains.find(x => x.accountId === a.id); const last = ch && ch.statements[ch.statements.length - 1];
@@ -106,7 +107,8 @@ function build(c) {
   const sp = pic.spending || {}; const ess = sp.essentials || {}; const flex = sp.byCategory || {}; const disc = Object.fromEntries(Object.entries(flex).filter(([k]) => !(k in ess)));
   fig('spend:essential', 'Spending', 'Essential spending per month (groceries, gas, medical and similar)', sp.essentialsMonthly ?? null, sp.flexibleMonthly == null ? UNK : CALC, `average of ${(pic.monthsCovered || []).length} month(s): ${(pic.monthsCovered || []).join(', ')}`, Object.entries(ess).map(([k, v]) => `${k} ${v.toFixed(2)}`).join(' + ') || null);
   fig('spend:discretionary', 'Spending', 'Discretionary spending per month', sp.flexibleMonthly == null ? null : r2(sp.flexibleMonthly - (sp.essentialsMonthly || 0)), sp.flexibleMonthly == null ? UNK : CALC, sp.basis || '', Object.entries(disc).map(([k, v]) => `${k} ${v.toFixed(2)}`).join(' + ') || null, [], { byMonth: sp.flexByMonth || null });
-  fig('spend:cards', 'Spending', 'Purchases on credit cards per month', sp.cardChargesMonthly ?? null, sp.cardChargesMonthly == null ? UNK : CALC, 'rows on your card statements, other than payments, interest and fees', 'not added to the spending above: they are paid off through your card payments, and the cards\' minimums are in your obligations');
+  const ds = pic.debtState || { complete: true, waitingDocuments: [] }; const cardsWaiting = (ds.waitingDocuments || []).length;
+  fig('spend:cards', 'Spending', 'Purchases on credit cards per month', sp.cardChargesMonthly ?? null, cardsWaiting || sp.cardChargesMonthly == null ? UNK : CALC, cardsWaiting ? `${cardsWaiting} card or loan statement(s) are waiting to be filed, so card purchases are not known yet` : 'rows on your card statements, other than payments, interest and fees', obl.debtMinimums != null ? 'not added to the spending above: they are paid off through your card payments, and the cards\' minimums are in your obligations' : 'not added to the spending above: they are paid off through your card payments; the cards\' minimums are not known yet');
   const mb = sp.moneyBack || { counted: [], notMatched: [] };
   if (mb.counted.length) fig('spend:moneyback', 'Spending', 'Refunds, reversals and reimbursements counted against the purchase they return', r2(sum(mb.counted.map(t => t.amount))), CALC, `${mb.counted.length} matched to an earlier purchase (same merchant, or a reimbursement of exactly that amount)`, 'subtracted from spending in the month the money came back, in the category of the purchase it returns', mb.counted.map(t => ({ ...t, document: docName((txs.find(x => x.id === t.id) || {}).doc_id), account: (acctOf((txs.find(x => x.id === t.id) || {}).account_id) || {}).name || null })));
   if (mb.notMatched.length) fig('spend:moneyback-unmatched', 'Spending', 'Money back not matched to a purchase', r2(sum(mb.notMatched.map(t => t.amount))), EST, 'counted as neither income nor spending', null, mb.notMatched.map(t => ({ ...t, document: docName((txs.find(x => x.id === t.id) || {}).doc_id), account: (acctOf((txs.find(x => x.id === t.id) || {}).account_id) || {}).name || null })), { review: `${mb.notMatched.length} refund or reimbursement row(s) match no purchase on file. They are not counted as income or as lower spending. Check what each one repaid.` });
@@ -114,11 +116,13 @@ function build(c) {
 
   /* margin, safe to spend, payoff */
   const mg = pic.margin || {};
-  fig('margin', 'Plan', 'Monthly financial margin', mg.monthly ?? null, mg.monthly == null ? UNK : mg.flexibleUnknown ? EST : CALC, mg.held ? `held: ${mg.held}` : `range ${mg.low ?? '?'} to ${mg.high ?? '?'} (your lowest and highest spending month)`, mg.basis || null, [], { missing: mg.missing || [] });
+  const mgHeld = mg.held && [].concat(mg.held).some(c => c !== 'MISSING_INPUTS');
+  fig('margin', 'Plan', 'Monthly financial margin', mg.monthly ?? null, mgHeld ? HELD : mg.monthly == null ? UNK : mg.flexibleUnknown ? EST : CALC, mgHeld ? FIG.holdText(mg.held) : mg.monthly == null ? `Not known yet: needs ${(mg.missing || []).join(', ') || 'more information'}.` : `range ${mg.low ?? '?'} to ${mg.high ?? '?'} (your lowest and highest spending month)`, mg.basis || null, [], { missing: mg.missing || [] });
   const sts = fc.safeToSpend || {};
   fig('safe', 'Plan', `Safe to spend until ${sts.through || fc.through || '?'}`, sts.status === 'ok' ? sts.amount : null, sts.status === 'ok' ? EST : UNK, sts.limitedBy ? `limited by ${sts.limitedBy.event} on ${sts.limitedBy.date}` : (sts.notes || []).join(' ') || sts.status || '', 'lowest forecast cash balance from today to the next payday after it, after every bill, minimum and essential; minus the reserve', [], { assumptions: ['Bills, minimums and paychecks arrive on their usual dates and amounts.', 'Essential spending continues at your average.'], gate: fc.gate || null, notCounted: fc.notCounted || [] });
   const res0 = (plan.results || {})[plan.strategy] || null;
-  fig('payoff', 'Plan', `Debt-free date (${plan.strategy || 'no strategy'})`, res0 ? res0.debtFreeDate : null, res0 && res0.debtFreeDate ? EST : UNK, res0 ? `${res0.months} months, total interest ${res0.totalInterest}` : 'no debts with known balances', `monthly budget ${plan.budget ?? '?'} = minimums ${plan.minimums ?? '?'} + extra ${plan.extra ?? 0}`, [], { assumptions: plan.assumptions || [], perDebt: res0 ? res0.perDebt : null, held: !!(res0 && res0.held), issues: plan.issues || [] });
+  const payoffKnown = !!(res0 && res0.debtFreeDate) && ds.complete !== false;
+  fig('payoff', 'Plan', `Debt-free date (${plan.strategy || 'no strategy'})`, payoffKnown ? res0.debtFreeDate : null, payoffKnown ? EST : UNK, ds.complete === false ? 'Not known: cards or loans shown in your documents are not on file yet.' : res0 && res0.debtFreeDate ? `${res0.months} months, total interest ${res0.totalInterest}` : 'no debts with known balances', `monthly budget ${plan.budget ?? '?'} = minimums ${plan.minimums ?? '?'} + extra ${plan.extra ?? 0}`, [], { assumptions: plan.assumptions || [], perDebt: res0 ? res0.perDebt : null, held: !!(res0 && res0.held), issues: plan.issues || [] });
 
   /* Financial MRI and DNA */
   const mri = dna.mri || {};
@@ -141,7 +145,7 @@ function build(c) {
 
   /* 5. missing information, assumptions, and figures to confirm by hand */
   const missing = [], confirm = [], assumptions = [];
-  for (const f of figures) { if (f.status === UNK) missing.push(`${f.label}: unknown. ${f.source || ''}`.trim()); if (f.apr && f.apr.status === UNK) missing.push(`${f.label}: APR unknown. It is not estimated; interest and the payoff date for it are held until you enter it.`); if (f.minPayment && f.minPayment.status === UNK) missing.push(`${f.label}: minimum payment unknown.`); if (f.limit && f.limit.status === UNK) missing.push(`${f.label}: credit limit unknown, so utilization cannot be worked out.`); if (f.review) confirm.push(f.review); if (f.status === EST) confirm.push(`${f.label}: an estimate (${f.formula || f.source}).`); }
+  for (const f of figures) { if (f.status === UNK) missing.push(`${f.label}: unknown. ${f.source || ''}`.trim()); if (f.status === HELD) confirm.push(`${f.label}: ${f.source || 'held until you answer.'}`); if (f.apr && f.apr.status === UNK) missing.push(`${f.label}: APR unknown. It is not estimated; interest and the payoff date for it are held until you enter it.`); if (f.minPayment && f.minPayment.status === UNK) missing.push(`${f.label}: minimum payment unknown.`); if (f.limit && f.limit.status === UNK) missing.push(`${f.label}: credit limit unknown, so utilization cannot be worked out.`); if (f.review) confirm.push(f.review); if (f.status === EST) confirm.push(`${f.label}: an estimate (${f.formula || f.source}).`); }
   for (const c0 of chains) for (const i of c0.issues) (i.kind === 'gap' ? missing : confirm).push(`${c0.account}: ${i.text}`);
   for (const i of (pic.integrity && pic.integrity.issues) || []) confirm.push(i.text);
   for (const q of pic.questions || []) confirm.push(q.text || q.question || String(q));
@@ -151,7 +155,7 @@ function build(c) {
   for (const a of (plan.assumptions || [])) assumptions.push(a); assumptions.push('Transfers are matched only when the same amount leaves one of your accounts and arrives in another within a few days, or when you confirm it.');
   assumptions.push('A row is stored once per account: the same date, description and amount in two overlapping statements is the same transaction.'); assumptions.push('Averages use only the months covered by your statements: ' + ((pic.monthsCovered || []).join(', ') || 'none') + '.');
 
-  return { generated: new Date().toISOString(), asOf: today, statusKey: { verified: 'printed on a document, or entered or confirmed by you', calculated: 'plain arithmetic on verified figures; the formula is shown', estimate: 'depends on an assumption that no document shows', unknown: 'missing; never filled in by a guess' },
+  return { generated: new Date().toISOString(), asOf: today, statusKey: { held: 'could be worked out, but waits for your answer or for a record to be confirmed; no number is shown until then', verified: 'printed on a document, or entered or confirmed by you', calculated: 'plain arithmetic on verified figures; the formula is shown', estimate: 'depends on an assumption that no document shows', unknown: 'missing; never filled in by a guess' },
     documents: docRows, documentSummary: docSummary, statementChains: chains, verification, figures, transfers: { pairs: transfers, toAccountsWithoutStatements: oneSided, waitingForYou: waiting, debtPayments: debtPays },
     dna: { primary: dna.primary || null, secondary: dna.secondary || null, profiles: prof, strengths: dna.strengths || [], rootCause: dna.rootCause || null, confidence: dna.confidence || null, note: dna.note || null },
     debtPlan: { strategy: plan.strategy || null, budget: plan.budget ?? null, minimums: plan.minimums ?? null, extra: plan.extra ?? null, results: plan.results || null, cheapest: plan.cheapest || null, held: plan.integrity ? plan.integrity.held || [] : [] },

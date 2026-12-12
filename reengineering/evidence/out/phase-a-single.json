@@ -1,0 +1,109 @@
+{
+ "build": "single",
+ "errors": [],
+ "external": [],
+ "checks": [
+  {
+   "what": "the cards and lender payments are recognised as debts not on file",
+   "got": false,
+   "want": false,
+   "ok": true
+  },
+  {
+   "what": "debt minimums are unknown, not $0",
+   "got": null,
+   "want": null,
+   "ok": true
+  },
+  {
+   "what": "no margin number while held or unknown",
+   "got": [
+    null,
+    null,
+    null
+   ],
+   "want": [
+    null,
+    null,
+    null
+   ],
+   "ok": true
+  },
+  {
+   "what": "\"Left each month\" is not shown as a number",
+   "got": false,
+   "want": false,
+   "ok": true
+  },
+  {
+   "what": "What if says held with the reason, never \"$0.00/month available\"",
+   "got": true,
+   "want": true,
+   "ok": true
+  },
+  {
+   "what": "Future does not conclude \"No monthly surplus... closing the gap\"",
+   "got": false,
+   "want": false,
+   "ok": true
+  },
+  {
+   "what": "Evidence Center margin: no number, plain reason",
+   "got": [
+    null,
+    false
+   ],
+   "want": [
+    null,
+    false
+   ],
+   "ok": true
+  }
+ ],
+ "uploads": [
+  {
+   "label": "statements",
+   "files": 7,
+   "ms": 1099,
+   "lines": 7,
+   "pending": 4
+  }
+ ],
+ "debtState": {
+  "onFile": 0,
+  "complete": false,
+  "waitingDocuments": [
+   {
+    "docId": 4,
+    "what": "card statement from NORTHSTAR BANK ending 5031"
+   },
+   {
+    "docId": 5,
+    "what": "card statement from NORTHSTAR BANK ending 5031"
+   },
+   {
+    "docId": 6,
+    "what": "card statement from Secured Visa Credit ending 9421"
+   },
+   {
+    "docId": 7,
+    "what": "card statement ending 3135"
+   }
+  ],
+  "unlinkedPayments": {
+   "count": 3,
+   "payees": [
+    {
+     "label": "NORTHSTAR BANK CARD PAYMENT",
+     "count": 3,
+     "total": 111
+    }
+   ]
+  },
+  "state": "incomplete"
+ },
+ "pictureText": "Your money picture\nRebuilt from your statements and what you confirmed, every time you open it. Months covered: 2026-08, 2026-09, 2026-10.\nNORTHWIND MOBILE BANKING checking checking, as of 2026-10-31\n$988.82\nTake-home a month\nALDERWOOD HEALTH PAYROLL DIR DEP: 7 paychecks, paid every 14 days, always on the same weekday; $1814.81 on average x 26 a year / 12\n$3,932.09\nNext payday\nfrom when your pay has been landing (Fridays)\n2026-12-25\nBills and minimums a month\nunknown\nDay-to-day spending a month\nMoney that left your cash accounts, other than transfers between your own accounts, debt payments and obligations.\n$2,870.70\nLeft each month\nincome - bills - loan and card minimums - flexible spending (range: your highest and lowest month)\nheld\nHeld until this is answered: Your newest cash data is from 2026-10-31 (42 days old). Balances, paychecks and payments since then are unknown, so \"safe to spend now\" is not shown. Enter today's balances to bring it up to date. Your statements show 6 regular payments that are not in your plan (MERIDIAN AUTO CREDIT DIRECT DEBIT about $584.13 a month; SUNBELT INSURANCE PREMIUM about $204.18 a month; VALLEY POWER CO about $120.00 a month; COPPERLINE CARD ONLINE PMT about $40.00 a month; ...). Until you confirm or dismiss them, monthly margins and free-to-spend are not shown. Your documents show cards or loans that are not on file: 4 card or loan statements are waiting to be filed, and 3 payments to a lender (NORTHSTAR BANK CARD PAYMENT) match no debt",
+ "whatIf": "What if…? (live)\nWhat is left each month: held. Held: regular payments found in your statements are not confirmed yet; cards or loans shown in your documents are not on file yet. Nothing is projected until it is known.\nExtra toward debt / month\n$0\nExtra to savings / month\n$0\nIncome change / month (take-home)\n$0\nCut expenses / month\n$0\nHeld: Held: regular payments found in your statements are not confirmed yet; ca",
+ "passed": 7,
+ "failed": []
+}

@@ -19,7 +19,7 @@ const call = t => async (p, m = 'GET', b) => { const r = await fetch(base + p, {
 const fresh = async () => call((await call()('/api/signup', 'POST', { name: 'Scenario ' + (++n), password: 'scenario-pass-1' })).j.token);
 const money = (got, want, what) => assert.ok(near(got, want), `${what}: got ${got}, want ${want}`);
 /* the values review and the regular-payments confirmation, as the screens do them */
-async function finish(c, F) { for (const x of F.review) { const fields = Object.fromEntries(Object.entries(x.fields).map(([k, v]) => [k, v.value])); await c('/api/extract/apply', 'POST', { type: x.type, loanType: x.loanType, name: x.issuerGuess || undefined, fields }); }
+async function finish(c, F) { for (const x of F.review) { const fields = Object.fromEntries(Object.entries(x.fields).map(([k, v]) => [k, v.value])); await c('/api/extract/apply', 'POST', { type: x.type, loanType: x.loanType, name: x.issuerGuess || undefined, fields, docId: x._docId }); }
   const pr = (await c('/api/obligations')).j.proposals; if (pr.length) await c('/api/obligations/confirm', 'POST', { confirm: pr.map(p => ({ key: p.key })) }); }
 async function household(c, order, only) { const F = await PF.fileAll(c, only, order); await finish(c, F); return F; }
 /* every figure the plan rests on, compared with the hand-worked household */

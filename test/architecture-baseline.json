@@ -1,0 +1,61 @@
+{
+ "note": "Ratchet for test/architecture.test.js. Counts may only go down; lower them in the same change that removes a bypass. Target: zero outside each allow-list (Phase D gate).",
+ "allow": {
+  "profile-pay-income": [
+   "picture.js",
+   "db.js"
+  ],
+  "derivations": [
+   "picture.js",
+   "income.js",
+   "engine.js",
+   "billmatch.js",
+   "obligations.js",
+   "integrity.js"
+  ],
+  "income-sums": [
+   "picture.js",
+   "income.js",
+   "engine.js"
+  ],
+  "debt-presence": [
+   "picture.js"
+  ]
+ },
+ "target": {
+  "profile-pay-income": 0,
+  "derivations": 0,
+  "income-sums": 0,
+  "debt-presence": 0
+ },
+ "counts": {
+  "income-sums": {
+   "behaviour.js": 1,
+   "intake.js": 1,
+   "intel.js": 1,
+   "phase6.js": 1,
+   "server.js": 1
+  },
+  "profile-pay-income": {
+   "brain.js": 8,
+   "changes.js": 8,
+   "coachskills.js": 1,
+   "intake.js": 1,
+   "phase1.js": 3,
+   "phase2.js": 16,
+   "phase3.js": 1,
+   "phase4.js": 1,
+   "phase6.js": 2,
+   "phase7.js": 3,
+   "phase8.js": 3,
+   "server.js": 43
+  },
+  "derivations": {
+   "brain.js": 4
+  },
+  "debt-presence": {
+   "dna.js": 2,
+   "phase2.js": 1
+  }
+ }
+}

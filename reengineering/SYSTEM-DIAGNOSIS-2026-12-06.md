@@ -489,6 +489,7 @@ Status:
 - **Code**: the file and line producing it were read.
 - **Report**: traced to its root cause from the owner's report and the shared mechanism. The exact line is confirmed when its phase starts.
 - **Layout**: needs the owner's format skeleton to confirm.
+- **Fixed (phase)** / **Part fixed (phase)**: a test that failed before the change now passes. See `reengineering/CORRECTIVE-PROGRESS-2026-12.md`.
 
 | # | Sev | Finding (short) | Root cause | Phase | Status | Test |
 |---|---|---|---|---|---|---|
@@ -496,14 +497,14 @@ Status:
 | 2 | S1 | Card 5031 split into "Available Credit" group | R2 | B | Layout | T5 |
 | 3 | S1 | Every card row "duplicate" with no card account | R3 | B | Repro | T4 |
 | 4 | S1 | Card 5031 "1 read" per statement, not 3/10/2 | R1, R3 | B | Layout | T5 |
-| 5 | S1 | Margin number shown while held | R6 | A | Repro | T1 |
-| 6 | S1 | What if: "$0.00/month available" while held | R5, R6 | A | Report | T1 |
+| 5 | S1 | Margin number shown while held | R6 | A | Fixed (A) | T1 |
+| 6 | S1 | What if: "$0.00/month available" while held | R5, R6 | A | Fixed (A) | T1 |
 | 7 | S1 | MRI Debt 100 "no debt" with cards and a car loan | R5 | E | Repro | T4, T7 |
 | 8 | S1 | DNA "covers $525.93 of needs and minimums" | R1, R5, R6 | E | Report | T4 |
 | 9 | S1 | "No fees or interest charges" | R5 | E | Repro | T7 |
 | 10 | S1 | Payday budgets essentials before bills and minimums | R6, R7 | D, E | Repro | T2, T4 |
-| 11 | S1 | Card purchases, obligations, debt-free and interest shown as $0 | R5 | A | Report | T1 |
-| 12 | S1 | Coach Learn "You have $0.00 saved" | R5 | A | Report | T7 |
+| 11 | S1 | Card purchases, obligations, debt-free and interest shown as $0 | R5 | A | Part fixed (A) | T1 |
+| 12 | S1 | Coach Learn "You have $0.00 saved" | R5 | A | Fixed (A) | T7 |
 | 13 | S1 | Shortage dated today, from a 10/31 balance | R8 | G | Code | T2 |
 | 14 | S2 | Wallet statements "not read" | R1 | B | Layout | T5 |
 | 15 | S2 | Card 5031 "did NOT reconcile" though it adds up | R1 | B | Layout | T5 |
@@ -515,7 +516,7 @@ Status:
 | 21 | S2 | Own wallet not asked about as own account | R4 | C | Repro | T6 |
 | 22 | S2 | Coach does not understand basic questions | R9 | F | Repro | Coach set |
 | 23 | S2 | Before I Buy says pay not set | R7 | D | Repro | T2 |
-| 24 | S2 | Future concludes "no surplus" while held | R6 | E | Report | T4 |
+| 24 | S2 | Future concludes "no surplus" while held | R6 | E | Fixed (A) | T4 |
 | 25 | S2 | Average paycheck shown as exact | R7 | D | Report | T2 |
 | 26 | S2 | Achievements awarded on day 1 | R6 | E | Repro | T4, T7 |
 | 27 | S3 | Card 9421 periods = first fee date | R1 | B | Repro | T5 |
@@ -541,11 +542,11 @@ Status:
 | 47 | S2 | Plan & numbers shows take-home, balance, schedule missing | R7 | D | Report | T2 |
 | 48 | S2 | "Add one if you have a card" after 9 card statements | R5, R7 | E | Code | T7 |
 | 49 | S2 | "92% of spending in the first 3 days" | R4 | C | Report | T6 |
-| 50 | S2 | "Minimums are in your obligations" while minimums $0 | R5 | A | Report | T1 |
+| 50 | S2 | "Minimums are in your obligations" while minimums $0 | R5 | A | Fixed (A) | T1 |
 | 51 | S3 | "7 deposits" but 9 rows behind the figure | R4 | C | Report | T3 |
 | 52 | S3 | Assessment "not enough history" for savings pattern shown elsewhere | R7 | D | Report | T2 |
 | 53 | S3 | "Spent $X of $Y planned" with no plan set | R6 | E | Report | T4 |
-| 54 | S3 | Margin formula mentions a range that is not shown | R6 | A | Report | T1 |
+| 54 | S3 | Margin formula mentions a range that is not shown | R6 | A | Fixed (A) | T1 |
 | 55 | S3 | Red "over" amounts and spikes | R10 | owner | Report | decision |
 | 56 | S3 | "Screenshot reading arrives in Phase 2" | R10 | G | Code | unit |
 | 57 | S3 | Assessment confidence says "add your latest month" with 4 months counted | R7, R8 | C | Report | T2 |

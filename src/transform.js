@@ -9,12 +9,14 @@ const HORIZONS = [1, 3, 6, 9, 12, 24, 60, 120];
 // ---- baseline ---------------------------------------------------------------
 function makeBaseline(c) {
   return { ts: c.today, totalDebt: r2(sum(c.debts.map(d => d.balance || 0))), debtCount: c.debts.filter(d => d.balance > 0).length, highAprDebt: r2(sum(c.debts.filter(d => (d.apr ?? 0) >= 15).map(d => d.balance || 0))),
-    monthlyInterest: r2(sum(c.debts.filter(d => d.apr != null).map(d => d.balance * d.apr / 1200))), savings: r2(c.saved), income: c.incomeMonthly, essentials: c.essentials, surplus: c.surplus,
-    emergencyMonths: c.essentials ? r2(c.saved / c.essentials) : null, utilization: c.util ? c.util.overall : null, retirementPct: c.retirement?.contribPct ?? null, incomeSources: 1 + (c.streamCount || 0), convenienceMonthly: c.convenienceMonthly ?? null };
+    monthlyInterest: r2(sum(c.debts.filter(d => d.apr != null).map(d => d.balance * d.apr / 1200))), savings: c.savedKnown === false ? null : r2(c.saved), income: c.incomeMonthly, essentials: c.essentials, surplus: c.surplus, surplusWhy: c.surplusWhy || null,
+    emergencyMonths: c.essentials && c.savedKnown !== false ? r2(c.saved / c.essentials) : null, utilization: c.util ? c.util.overall : null, retirementPct: c.retirement?.contribPct ?? null, incomeSources: 1 + (c.streamCount || 0), convenienceMonthly: c.convenienceMonthly ?? null };
 }
 // ---- projection --------------------------------------------------------------
 // ctx: {debts[], saved, surplus, essentials, startYM, strategy, apy}; scen: {extraDebt, extraSave, incomeDelta, expenseCut}
 function project(ctx, scen = {}, horizons = HORIZONS) {
+  /* the data contract (Phase A): with no known monthly margin there is nothing to project from - never a $0 surplus */
+  if (ctx.surplus == null) return { held: true, status: ctx.surplusHeld ? 'held' : 'unknown', why: ctx.surplusWhy || 'What is left each month is not known yet.', scenario: { extraDebt: scen.extraDebt || 0, extraSave: scen.extraSave || 0, incomeDelta: scen.incomeDelta || 0, expenseCut: scen.expenseCut || 0 }, capped: false, availablePerMonth: null, fundingGap: null, debtFreeDate: null, debtFreeMonths: null, totalInterest: null, emergencyTarget: null, emergencyFullDate: null, rows: [], assumptions: ['Nothing is projected until what is left each month is known.'], infeasible: null };
   const a = [`Debt interest compounds monthly at each APR; minimum payments are always paid.`, `Savings earn ${ctx.apy || 0}% APY (set by you; default 0%).`, 'Once a debt is paid off, its freed payment is added to savings.', 'Income and expenses stay constant except for the changes you choose here.', 'These are projections from your numbers, not guarantees.'];
   const cash = r2((scen.incomeDelta || 0) + (scen.expenseCut || 0)); const base = ctx.surplus ?? 0; const available = Math.max(0, r2(base + cash));
   let xd = Math.max(0, scen.extraDebt || 0), xs = Math.max(0, scen.extraSave || 0), capped = false;
@@ -32,7 +34,8 @@ function project(ctx, scen = {}, horizons = HORIZONS) {
 }
 // What the engine would do with your available money. Deterministic ladder, never invents surplus.
 function recommend(ctx) {
-  const avail = Math.max(0, ctx.surplus ?? 0); if (avail <= 0) return { extraDebt: 0, extraSave: 0, note: 'No monthly surplus to allocate. The first move is closing the gap.' };
+  if (ctx.surplus == null) return { extraDebt: null, extraSave: null, held: true, note: 'Not worked out yet. ' + (ctx.surplusWhy || 'What is left each month is not known yet.') };
+  const avail = Math.max(0, ctx.surplus); if (avail <= 0) return { extraDebt: 0, extraSave: 0, note: 'No monthly surplus to allocate. The first move is closing the gap.' };
   const highApr = ctx.debts.some(d => (d.apr ?? 0) >= 15 && d.balance > 0);
   let ds, ss; if (ctx.saved < 1000) { ss = 0.7; ds = 0.3; } else if (highApr) { ds = 0.7; ss = 0.3; } else { ds = 0.3; ss = 0.7; }
   const keep = r2(avail * 0.1); const use = avail - keep; return { extraDebt: ctx.debts.length ? r2(use * ds) : 0, extraSave: r2(use * (ctx.debts.length ? ss : 1)), keepAsBuffer: keep, note: ctx.saved < 1000 ? 'Starter fund first, then debt.' : highApr ? 'High-APR debt first; savings keeps growing.' : 'No expensive debt: build savings.' };

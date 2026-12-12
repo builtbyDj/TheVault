@@ -4,7 +4,7 @@
 // schedule, obligations (bills and loan payments you confirmed, plus what statements show that is not on file yet),
 // debts, flexible spending, transfers between your own accounts, the monthly margin as a range, the integrity checks and
 // the open questions. Every figure says where it came from. Unknown is never zero: an unknown figure is null with a reason.
-const AC = require('./accounts'); const INC = require('./income'); const OBL = require('./obligations'); const RC = require('./reconcile'); const INT = require('./integrity'); const BH = require('./behaviour'); const BMATCH = require('./billmatch');
+const AC = require('./accounts'); const INC = require('./income'); const OBL = require('./obligations'); const RC = require('./reconcile'); const INT = require('./integrity'); const BH = require('./behaviour'); const BMATCH = require('./billmatch'); const FIG = require('./figure');
 const r2 = n => Math.round(n * 100) / 100; const sum = a => a.reduce((x, y) => x + y, 0);
 const PER_YEAR = { weekly: 52, biweekly: 26, semimonthly: 24, 'semi-monthly': 24, monthly: 12, quarterly: 4, semiannual: 2, yearly: 1, once: 0 };
 const FINANCING = ['Debt payment', 'Car loan', 'Card payment'];
@@ -22,7 +22,14 @@ function build(db, uid, asOf = new Date().toISOString().slice(0, 10)) {
   // own-account transfers (paired, confirmed, or waiting for your answer) are never spending or income
   const own = t => t.pair_id && ['auto', 'yes', 'mark'].includes(t.xfer) || ['yes', 'maybe', 'mark'].includes(t.xfer);
   const live = all.filter(t => !own(t)); const cashRows = live.filter(t => isCash(t.account_id));
-  const mc = {}; for (const t of (cashRows.length ? cashRows : live)) { const k = t.date.slice(0, 7); mc[k] = (mc[k] || 0) + 1; } const months = Object.keys(mc).filter(k => mc[k] >= 10).sort(); const nM = months.length;
+  /* months covered come from the statement periods of your cash accounts: a calendar month counts when statements cover at least
+     25 of its days, however few transactions it has. A row dated just before a period (posted late) never adds a month. Only
+     with no statement periods on file (rows typed or imported from a list) does a month count by its rows (10 or more). */
+  const cashPeriods = statements.filter(x => isCash(x.account_id) && x.period_start && x.period_end);
+  const monthsFromPeriods = () => { const days = {}; for (const x of cashPeriods) { for (let d = Date.parse(x.period_start + 'T00:00:00Z'), e = Date.parse(x.period_end + 'T00:00:00Z'); d <= e; d += 864e5) { const iso = new Date(d).toISOString().slice(0, 10); (days[iso.slice(0, 7)] ||= new Set()).add(iso); } }
+    return Object.keys(days).filter(k => days[k].size >= 25).sort(); };
+  const mc = {}; for (const t of (cashRows.length ? cashRows : live)) { const k = t.date.slice(0, 7); mc[k] = (mc[k] || 0) + 1; }
+  const months = cashPeriods.length ? monthsFromPeriods().filter(k => mc[k] > 0) : Object.keys(mc).filter(k => mc[k] >= 10).sort(); const nM = months.length;
 
   // accounts and balances, each with its date and source
   const bal = AC.balances(accounts, statements, debts);
@@ -46,7 +53,9 @@ function build(db, uid, asOf = new Date().toISOString().slice(0, 10)) {
   const monthlyOf = b => b.amount * (PER_YEAR[b.frequency || 'monthly'] ?? 12) / 12;
   const billLines = bills.filter(b => b.amount != null).map(b => ({ name: b.name, monthly: r2(monthlyOf(b)), dueDay: b.due_day, frequency: b.frequency || 'monthly', source: b.prov === 'verified' ? 'confirmed from your statements' : 'you entered it' }));
   const debtLines = debts.map(d => ({ id: d.id, name: d.name, balance: d.balance, apr: d.apr, minPayment: d.min_payment, limit: d.card_limit, dueDay: d.due_day, asOf: d.source_date || d.balance_date || null, source: d.source_doc ? 'newest statement' : d.prov_balance === 'missing' ? 'balance unknown' : 'you entered it' }));
-  const minimums = debts.some(d => d.min_payment == null && (d.balance == null || d.balance > 0)) ? null : r2(sum(debts.map(d => d.min_payment || 0)));
+  // integrity first: cards and loans the documents show but that are not on file make every debt minimum unknown (never zero)
+  const integrity = INT.forUser(db, uid, asOf); const debtEv = integrity.debtEvidence || { complete: true, waitingDocuments: [], unlinkedPayments: { count: 0, ids: [], payees: [] } };
+  const minimums = !debtEv.complete || debts.some(d => d.min_payment == null && (d.balance == null || d.balance > 0)) ? null : r2(sum(debts.map(d => d.min_payment || 0)));
   const billsMonthly = r2(sum(billLines.map(b => b.monthly)));
   const obligations = { state: OBL.state({ billCount: bills.length, noBills: nb, proposals }), bills: billLines, billsMonthly, debtMinimums: minimums, proposals, pendingMonthly: r2(sum(proposals.map(p => p.monthly ?? p.amount))),
     monthly: minimums == null ? null : r2(billsMonthly + minimums) };
@@ -106,13 +115,15 @@ function build(db, uid, asOf = new Date().toISOString().slice(0, 10)) {
   const transfers = { ownPairs, waitingForYou: all.filter(t => t.xfer === 'maybe').length, mentioned: RC.mentionedAccounts(all.filter(t => t.xfer !== 'yes'), accounts).map(m => ({ key: m.key, type: m.type, last4: m.last4, rows: m.rows.length, note: m.note })) };
 
   // integrity, then the margin as a range; held (null with the reason) whenever a check suspends margins
-  const integrity = INT.forUser(db, uid, asOf);
   // with no statements, day-to-day spending is unknown: the margin is then an upper bound (income less obligations), labelled so
   const can = income.monthly != null && obligations.monthly != null; const base = can ? income.monthly - obligations.monthly - obligations.pendingMonthly : null; const flexKnown = nM > 0;
   const margin = { monthly: can ? r2(base - (flexKnown ? spending.flexibleMonthly : 0)) : null, low: can && flexKnown ? r2(base - spending.high) : null, high: can ? r2(base - (flexKnown ? spending.low : 0)) : null, flexibleUnknown: !flexKnown,
     held: integrity.suspend.margins || (can ? null : ['MISSING_INPUTS']), basis: flexKnown ? 'income - bills - loan and card minimums - flexible spending (range: your highest and lowest month)' : 'income - bills - loan and card minimums; day-to-day spending is not known yet (no statements), so this is the most it could be',
     missing: [income.monthly == null ? 'income' : null, obligations.monthly == null ? 'a minimum payment' : null, !nM ? 'a full month of statements' : null].filter(Boolean),
     possibleBillPayments: possibleMonthly };
+  /* the data contract: a held margin carries no number (its reasons and what it needs are kept), so no screen can show it or reason from it */
+  if (margin.held) { margin.monthly = null; margin.low = null; margin.high = null; margin.heldText = FIG.holdText(margin.held); }
+  if (!debtEv.complete) margin.missing.push('the cards and loans shown in your documents (balances and minimum payments)');
   if (possibleMonthly > 0 && margin.monthly != null) margin.basis += '. About $' + possibleMonthly.toFixed(2) + " a month of spending may really be your bills' payments, already counted in your bills; if you confirm them, up to that much more is left";
 
   const questions = [];
@@ -124,7 +135,21 @@ function build(db, uid, asOf = new Date().toISOString().slice(0, 10)) {
   if (!cashKnown.length && acctOut.some(a => AC.CASH_TYPES.includes(a.type || 'checking'))) questions.push({ id: 'cash_balance', text: 'What are your account balances today?' });
   // behaviour on the same evidence (Phase 3, RE-19): overdraft use, short-term borrowing, saving and taking it back out
   const behaviour = BH.analyse({ txs: all, accounts, statements, payDates: sched.primary ? sched.primary.dates : [] });
-  return { asOf, monthsCovered: months, essentialsMonthly, behaviour, accounts: acctOut, income, obligations, debts: debtLines, spending, transfers, margin, integrity: { level: integrity.level, issues: integrity.issues.map(i => ({ code: i.code, level: i.level, text: i.text })), suspend: integrity.suspend }, questions,
+  /* debts: what is on file, and what the documents show that is not (so "no debt" can never come from missing records) */
+  const debtState = { onFile: debts.length, complete: debtEv.complete, waitingDocuments: debtEv.waitingDocuments, unlinkedPayments: { count: debtEv.unlinkedPayments.count, payees: debtEv.unlinkedPayments.payees },
+    state: !debtEv.complete ? 'incomplete' : debts.length ? 'on file' : nM ? 'none seen in your statements' : 'unknown' };
+  if (!debtEv.complete) for (const d of debtEv.waitingDocuments) questions.push({ id: 'debt_doc:' + d.docId, text: `${d.what} is waiting to be filed. Until it is, its balance and minimum payment are unknown.` });
+  /* the figures every screen reads (Phase A contract: held and unknown carry no number) */
+  const H = integrity.suspend || {}; const marginHolds = margin.held && margin.held !== true ? [].concat(margin.held).filter(c => c !== 'MISSING_INPUTS') : [];
+  const figures = {
+    income: FIG.figure({ key: 'income.monthly', value: income.monthly, status: income.monthly == null ? 'unknown' : stated != null ? 'verified' : sched.monthly != null ? 'calculated' : 'estimated', meaning: 'take-home pay per month', source: income.source, basis: income.basis, asOf, missing: income.monthly == null ? ['income'] : [] }),
+    obligations: FIG.figure({ key: 'obligations.monthly', value: obligations.monthly, status: obligations.monthly == null ? 'unknown' : 'calculated', meaning: 'bills and minimum debt payments per month', basis: 'confirmed bills + every debt\'s minimum payment', missing: [obligations.monthly == null ? (debtEv.complete ? 'a minimum payment' : 'the cards and loans in your documents') : null].filter(Boolean), holds: (H.margins || []).filter(c => ['OBLIGATIONS_INCOMPLETE', 'OBLIGATIONS_UNKNOWN', 'BILL_PAYMENT_UNCONFIRMED'].includes(c)) }),
+    flexible: FIG.figure({ key: 'spending.flexibleMonthly', value: spending.flexibleMonthly, status: spending.flexibleMonthly == null ? 'unknown' : 'calculated', meaning: 'day-to-day spending per month', basis: spending.basis, period: months.length ? { start: months[0], end: months[months.length - 1] } : null, missing: spending.flexibleMonthly == null ? ['a full month of statements'] : [] }),
+    margin: FIG.figure({ key: 'margin.monthly', value: margin.monthly, status: margin.monthly == null && !marginHolds.length ? 'unknown' : flexKnown ? 'calculated' : 'estimated', meaning: 'left each month after bills, minimums and day-to-day spending', basis: margin.basis, missing: margin.missing, holds: marginHolds }),
+    cash: FIG.figure({ key: 'cash.known', value: cashKnown.length ? r2(sum(cashKnown.map(a => a.balance))) : null, status: cashKnown.length ? 'verified' : 'unknown', meaning: 'balances of your bank, savings and wallet accounts', asOf: cashKnown.length ? cashKnown.map(a => a.balanceDate).filter(Boolean).sort().slice(-1)[0] || null : null, missing: cashKnown.length ? [] : ['a balance'] }),
+    debtMinimums: FIG.figure({ key: 'obligations.debtMinimums', value: minimums, status: minimums == null ? 'unknown' : debts.length ? 'calculated' : 'calculated', meaning: 'minimum payments on every card and loan per month', missing: minimums == null ? [debtEv.complete ? 'a minimum payment' : 'the cards and loans in your documents'] : [] })
+  };
+  return { asOf, monthsCovered: months, essentialsMonthly, debtState, figures, behaviour, accounts: acctOut, income, obligations, debts: debtLines, spending, transfers, margin, integrity: { level: integrity.level, issues: integrity.issues.map(i => ({ code: i.code, level: i.level, text: i.text })), suspend: integrity.suspend }, questions,
     cash: { known: cashKnown.length ? r2(sum(cashKnown.map(a => a.balance))) : null, asOf: cashKnown.length ? cashKnown.map(a => a.balanceDate).filter(Boolean).sort().slice(-1)[0] || null : null } };
 }
 module.exports = { build, NOT_SPENDING, FINANCING };

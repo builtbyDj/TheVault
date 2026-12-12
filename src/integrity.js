@@ -21,7 +21,20 @@ const money = n => (n < 0 ? '-$' : '$') + Math.abs(Number(n)).toLocaleString('en
 const CASH_LEDGER_FORMATS = ['chime', 'wallet'];
 
 // input: plain records, so the rules can be tested without a database
-function check({ today, accounts = [], statements = [], txAgg = {}, debts = [], billCount = 0, noBills = false, openConflicts = 0, balances = [], debtAges = [], proposals = [], possibleBills = [] }) {
+/* cards and loans the documents show that are not on file (system corrective plan, Phase A): a card or loan statement still
+   waiting to be filed, or payments to a lender that match no debt on file. While any exists, debt minimums are unknown - never
+   zero - so obligations, margins and anything built on them are held. Generic: lenders are recognised only by the payment's
+   category and by matching its words against the debts on file, never by a name list. */
+const GENERIC_PAYEE = /^(payment|payments|online|debit|direct|credit|card|cards|auto|autopay|loan|loans|bank|transfer|visa|mastercard|ach|pmt|epay|bill|billpay|mobile|recurring|withdrawal|purchase|financial|services|servicing|account|thank|from|with|ending)$/;
+const payeeWords = s => String(s || '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length >= 4 && !/^\d+$/.test(w) && !GENERIC_PAYEE.test(w));
+function debtEvidence({ debts = [], waitingDocs = [], cashRows = [] }) {
+  const known = debts.flatMap(d => payeeWords(d.name));
+  const unlinked = cashRows.filter(t => t.amount < 0 && !t.debt_id && ['Debt payment', 'Car loan', 'Card payment'].includes(t.category)).filter(t => { const w = payeeWords(t.description); return !w.length ? !debts.length : !w.some(x => known.includes(x)); });
+  const payees = {}; for (const t of unlinked) { const k = payeeWords(t.description).slice(0, 3).join(' ') || 'a lender'; (payees[k] ||= { label: t.description, count: 0, total: 0 }); payees[k].count++; payees[k].total = Math.round((payees[k].total - t.amount) * 100) / 100; }
+  return { complete: !waitingDocs.length && !unlinked.length, waitingDocuments: waitingDocs, unlinkedPayments: { count: unlinked.length, ids: unlinked.map(t => t.id), payees: Object.values(payees) } };
+}
+
+function check({ today, accounts = [], statements = [], txAgg = {}, debts = [], billCount = 0, noBills = false, openConflicts = 0, balances = [], debtAges = [], proposals = [], possibleBills = [], debtEv = null }) {
   const issues = []; const add = (code, level, text, fix, suspends) => issues.push({ code, level, text, fix, suspends });
   const act = accounts.filter(a => a.active !== 0 && !a.alias_of); const cash = act.filter(a => AC.CASH_TYPES.includes(a.type || 'checking')); const liab = act.filter(a => AC.LIAB_TYPES.includes(a.type));
   const ALL = ['safeToSpend', 'freeToSpend', 'margins', 'projections', 'recommendations'];
@@ -55,10 +68,12 @@ function check({ today, accounts = [], statements = [], txAgg = {}, debts = [], 
   // 7. debts with missing values: unknown, not zero
   for (const d of debts) { const bal = d.balance == null, mn = d.min_payment == null && (d.balance == null || Number(d.balance) > 0);
     if (bal || mn) add('DEBT_VALUE_UNKNOWN', 'warning', `${d.name}: ${[bal ? 'balance' : null, mn ? 'minimum payment' : null].filter(Boolean).join(' and ')} not known. It is counted as unknown, not as $0${bal ? ' - payoff dates and projections that include it are not shown' : ''}.`, { go: 'debtX', label: `Add ${d.name}'s details` }, [...(mn ? ['freeToSpend'] : []), ...(bal ? ['projections'] : [])]); }
+  if (debtEv && !debtEv.complete) { const w = debtEv.waitingDocuments, u = debtEv.unlinkedPayments; const parts = [w.length ? `${w.length} card or loan statement${w.length === 1 ? ' is' : 's are'} waiting to be filed` : null, u.count ? `${u.count} payment${u.count === 1 ? '' : 's'} to ${u.payees.length === 1 ? 'a lender' : u.payees.length + ' lenders'} (${u.payees.slice(0, 3).map(p => p.label).join('; ')}) match no debt on file` : null].filter(Boolean);
+    add('DEBTS_INCOMPLETE', 'warning', `Your documents show cards or loans that are not on file: ${parts.join(', and ')}. Their balances and minimum payments are unknown - not $0 - so monthly obligations, margins, payoff dates and debt scores are not shown until they are added.`, w.length ? { go: 'docs', label: 'File the waiting statements' } : { go: 'debtX', label: 'Add these debts' }, ['freeToSpend', 'margins', 'projections', 'recommendations']); }
   if (openConflicts) add('CONFLICTS', 'warning', `${openConflicts} document value${openConflicts === 1 ? '' : 's'} disagree with what is on file. Results that use them are limited until resolved.`, { go: 'conflicts', label: 'Resolve conflicts' }, ['recommendations']);
   const suspend = {}; for (const k of ALL) { const by = issues.filter(i => i.suspends.includes(k)); suspend[k] = by.length ? by.map(i => i.code) : null; }
   const level = issues.some(i => i.level === 'critical') ? 'critical' : issues.some(i => i.level === 'warning') ? 'limited' : 'ok';
-  return { level, issues, suspend, freshness: FRESHNESS, billsState: OBL.state({ billCount, noBills, proposals }), proposals: proposals.length, newestCashDate: newest, ageDays: age, staleAfterDays: STALE_DAYS, lastKnownCash: lastKnown == null ? null : Math.round(lastKnown * 100) / 100, overdrawn: over.map(b => ({ id: b.id, name: b.name, amount: Math.round(-b.balance * 100) / 100, date: b.balanceDate || null })), asOf: today,
+  return { level, issues, suspend, debtEvidence: debtEv, freshness: FRESHNESS, billsState: OBL.state({ billCount, noBills, proposals }), proposals: proposals.length, newestCashDate: newest, ageDays: age, staleAfterDays: STALE_DAYS, lastKnownCash: lastKnown == null ? null : Math.round(lastKnown * 100) / 100, overdrawn: over.map(b => ({ id: b.id, name: b.name, amount: Math.round(-b.balance * 100) / 100, date: b.balanceDate || null })), asOf: today,
     note: level === 'ok' ? 'Your records pass the integrity checks.' : 'Some advice is held back until these are resolved. Nothing was deleted or changed.' };
 }
 
@@ -81,6 +96,13 @@ function forUser(db, uid, today) {
     const rows = db.prepare('SELECT id, account_id, date, amount, description, category, pair_id, xfer, debt_id FROM transactions WHERE user_id=? ORDER BY date').all(uid).filter(t => cashIds.has(t.account_id) && !own(t) && !t.debt_id);
     const lr = db.prepare("SELECT value FROM profile WHERE user_id=? AND key='bill_links' ORDER BY rowid DESC LIMIT 1").get(uid);
     possibleBills = BMATCH.unanswered({ bills: db.prepare('SELECT * FROM bills WHERE user_id=?').all(uid), rows, links: BMATCH.readLinks(lr && lr.value) }); } catch {}
-  return check({ today, accounts, statements, txAgg, debts, billCount, noBills, openConflicts, balances, debtAges, proposals, possibleBills });
+  let debtEv = null; try { const fullDebts = db.prepare('SELECT id, name FROM debts WHERE user_id=?').all(uid);
+    const r = db.prepare("SELECT value FROM profile WHERE user_id=? AND key='doc_outcomes'").get(uid); let outcomes = {}; try { outcomes = r ? JSON.parse(r.value) || {} : {}; } catch {}
+    const existing = new Set(db.prepare('SELECT id FROM documents WHERE user_id=?').all(uid).map(x => x.id)); const used = new Set([...db.prepare('SELECT DISTINCT doc_id FROM transactions WHERE user_id=? AND doc_id IS NOT NULL').all(uid), ...db.prepare('SELECT DISTINCT doc_id FROM statements WHERE user_id=? AND doc_id IS NOT NULL').all(uid), ...db.prepare('SELECT DISTINCT source_doc AS doc_id FROM debts WHERE user_id=? AND source_doc IS NOT NULL').all(uid)].map(x => x.doc_id));
+    const waitingDocs = Object.entries(outcomes).filter(([id, o]) => o && ['card_statement', 'loan_statement'].includes(o.kind) && existing.has(Number(id)) && !used.has(Number(id)) && !['filed', 'set aside', 'reviewed'].includes(o.status)).map(([id, o]) => ({ docId: Number(id), what: o.what || o.kind }));
+    const cashIds = new Set(accounts.filter(a => a.active !== 0 && AC.CASH_TYPES.includes(a.type || 'checking')).map(a => a.id));
+    const cashRows = db.prepare("SELECT id, account_id, amount, description, category, debt_id FROM transactions WHERE user_id=? AND amount < 0 AND coalesce(xfer,'') NOT IN ('auto','yes','maybe','mark')").all(uid).filter(t => cashIds.has(t.account_id));
+    debtEv = debtEvidence({ debts: fullDebts, waitingDocs, cashRows }); } catch (e) { debtEv = null; }
+  return check({ today, accounts, statements, txAgg, debts, billCount, noBills, openConflicts, balances, debtAges, proposals, possibleBills, debtEv });
 }
-module.exports = { check, forUser, STALE_DAYS, FRESHNESS };
+module.exports = { check, forUser, debtEvidence, STALE_DAYS, FRESHNESS };

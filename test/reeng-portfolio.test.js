@@ -18,7 +18,7 @@ test.before(async () => {
   const t = (await call()('/api/signup', 'POST', { name: 'Household portfolio', password: 'household-pass-1' })).j.token; c = call(t);
   F = await PF.fileAll(c);
   R.applied = [];
-  for (const x of F.review) { const fields = Object.fromEntries(Object.entries(x.fields).map(([k, v]) => [k, v.value])); R.applied.push([x._file, x.type, (await c('/api/extract/apply', 'POST', { type: x.type, loanType: x.loanType, name: x.issuerGuess || undefined, fields })).status]); }
+  for (const x of F.review) { const fields = Object.fromEntries(Object.entries(x.fields).map(([k, v]) => [k, v.value])); R.applied.push([x._file, x.type, (await c('/api/extract/apply', 'POST', { type: x.type, loanType: x.loanType, name: x.issuerGuess || undefined, fields, docId: x._docId })).status]); }
   R.proposals = (await c('/api/obligations')).j.proposals; R.confirmed = (await c('/api/obligations/confirm', 'POST', { confirm: R.proposals.map(p => ({ key: p.key })) })).j;
   R.accounts = (await c('/api/accounts')).j; R.accounts = R.accounts.accounts || R.accounts; R.state = (await c('/api/state')).j; R.pic = (await c('/api/picture')).j;
   R.dna = (await c('/api/dna')).j; R.pay = (await c('/api/payday')).j; R.plan = (await c('/api/debt/plan')).j; R.fc = (await c('/api/forecast?days=30')).j;
