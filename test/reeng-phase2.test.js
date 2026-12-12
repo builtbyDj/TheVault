@@ -18,7 +18,7 @@ const FILES = () => [...S.checking.map((t, i) => ['checking-' + i + '.txt', t]),
 async function load(Pp, files = FILES()) { const res = []; for (const [name, text] of files) res.push({ name, text, r: await Pp.up(name, text) });
   const pending = res.filter(x => x.r.status === 409 && x.r.j.docId).map(x => ({ docId: x.r.j.docId, text: x.text })); if (!pending.length) return res;
   const plan = (await Pp.c('/api/upload/plan', 'POST', { docs: pending })).j; const texts = Object.fromEntries(pending.map(p => [p.docId, p.text]));
-  const groups = plan.groups.map(g => ({ files: g.files.map(f => ({ docId: f.docId, text: texts[f.docId] })), accountId: g.existing && g.existing.confidence === 'high' ? g.existing.id : null, newAccount: g.existing && g.existing.confidence === 'high' ? null : { name: g.suggestedName, type: g.type, institution: g.institution, last4: g.last4 } }));
+  const groups = plan.groups.map(g => ({ files: g.files.map(f => ({ docId: f.docId, text: texts[f.docId] })), confirmedSame: !!g.needsConfirmation, accountId: g.existing && g.existing.confidence === 'high' ? g.existing.id : null, newAccount: g.existing && g.existing.confidence === 'high' ? null : { name: g.suggestedName, type: g.type, institution: g.institution, last4: g.last4 } }));
   const conf = (await Pp.c('/api/upload/confirm', 'POST', { groups })).j; assert.ok(conf.results.every(x => x.status === 'filed'), JSON.stringify(conf.results)); return res; }
 
 const { HAND } = require('./replica-hand'); // worked out by hand from the replica's own lists, never by the app's code

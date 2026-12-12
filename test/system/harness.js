@@ -15,7 +15,7 @@ async function start(cust, { fileWaiting = cust.fileCards !== false } = {}) {
     if (r.status === 409 && r.j.needsAccount && r.j.docId) pending.push({ docId: r.j.docId, text: d.text }); else if (r.j && r.j.extraction && r.j.extraction.type !== 'unknown') review.push({ ...r.j.extraction, _docId: r.j.docId }); }
   let plan = null, confirm = null;
   if (pending.length && fileWaiting) { plan = (await c('/api/upload/plan', 'POST', { docs: pending })).j; const texts = Object.fromEntries(pending.map(x => [x.docId, x.text]));
-    const groups = plan.groups.map(g => { const acc = g.existing && g.existing.confidence === 'high' ? g.existing.id : null; return { files: g.files.map(f => ({ docId: f.docId, text: texts[f.docId] })), accountId: acc, newAccount: acc ? null : { name: g.suggestedName, type: g.type, institution: g.institution, last4: g.last4 } }; });
+    const groups = plan.groups.map(g => { const acc = g.existing && g.existing.confidence === 'high' ? g.existing.id : null; return { files: g.files.map(f => ({ docId: f.docId, text: texts[f.docId] })), confirmedSame: !!g.needsConfirmation, accountId: acc, newAccount: acc ? null : { name: g.suggestedName, type: g.type, institution: g.institution, last4: g.last4 } }; });
     confirm = (await c('/api/upload/confirm', 'POST', { groups })).j; }
   for (const x of review) { const fields = Object.fromEntries(Object.entries(x.fields).map(([k, v]) => [k, v.value])); await c('/api/extract/apply', 'POST', { type: x.type, loanType: x.loanType, name: x.issuerGuess || undefined, fields, docId: x._docId }); }
   return { db, srv, c, log, pending, plan, confirm, stop: () => srv.close() };

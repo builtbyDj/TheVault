@@ -135,7 +135,9 @@ test('P0-12 repair needs a backup, then restores checking, creates the cards, mo
   await P.c('/api/goals', 'POST', { name: 'Pay off the card', target: 400, saved: 0 }); db.prepare('UPDATE goals SET debt_id=? WHERE user_id=?').run(debtId, P.uid);
   const before = dump(P.uid); assert.equal((await P.c('/api/repair/apply', 'POST', {})).status, 400, 'no backup, no repair');
   const sc = (await P.c('/api/repair/scan')).j; const g = sc.items[0].cards;
-  const r = (await P.c('/api/repair/apply', 'POST', { backupConfirmed: true, overrides: { [g[0].key]: { name: 'Northwind card', apr: 28.24 }, [g[1].key]: { name: 'Lumen secured card' } } })).j; assert.ok(r.id);
+  const r = (await P.c('/api/repair/apply', 'POST', { backupConfirmed: true, overrides: { [g[0].key]: { name: 'Northwind card', apr: 28.24, confirmed: true }, [g[1].key]: { name: 'Lumen secured card', confirmed: true } } })).j; assert.ok(r.id);
+  /* Phase B: these statements print neither a card number nor an issuer the repair can read, so only their balances tie them together; the person confirms each group (the repair screen's checkbox) */
+  assert.ok(g.every(x => /only their balances tie them together/.test(x.needsConfirmation || '')));
   const ac = accounts(P.uid); assert.equal(ac.find(a => a.id === chk.id).type, 'checking'); const cards = ac.filter(a => a.type === 'credit card'); assert.deepEqual(cards.map(a => a.name).sort(), ['Lumen secured card', 'Northwind card']);
   assert.equal(db.prepare('SELECT count(*) n FROM transactions WHERE account_id=?').get(chk.id).n, 25); const ds = debts(P.uid); assert.equal(ds.length, 2); assert.ok(!ds.some(d => d.id === debtId));
   const nw = ds.find(d => d.name === 'Northwind card'); assert.equal(nw.balance, 590.25); assert.equal(nw.apr, 28.24, 'the value the person assigned'); const lu = ds.find(d => d.name === 'Lumen secured card'); assert.equal(lu.apr, null);
@@ -158,7 +160,7 @@ test('P0-13 guided re-import keeps goals, budgets, bills and typed data, clears 
 // ---------- privacy and invariants ----------
 test('P0-14 privacy: the repair log is part of the profile (deleted with it, never exported); stored documents stay encrypted', async () => {
   const P = await person({ bills: [['Rent', 1180, dom(20)]] }); for (const t of S.checking) await P.up('chk-' + t.length + '.txt', t); damage(P.uid);
-  const sc = (await P.c('/api/repair/scan')).j; await P.c('/api/repair/apply', 'POST', { backupConfirmed: true }); assert.ok(sc.items.length);
+  const sc = (await P.c('/api/repair/scan')).j; await P.c('/api/repair/apply', 'POST', { backupConfirmed: true, overrides: Object.fromEntries(sc.items.flatMap(it => it.cards).map(x => [x.key, { confirmed: true }])) }); assert.ok(sc.items.length);
   const ex = (await P.c('/api/export')).j; assert.equal(ex.repair_log, undefined, 'not in exports');
   const raw = db.prepare('SELECT data FROM documents WHERE user_id=? AND data IS NOT NULL LIMIT 1').get(P.uid); assert.ok(raw && !Buffer.from(raw.data).toString('utf8').includes('Payroll Deposit'), 'document bytes are encrypted');
   assert.ok(db.prepare('SELECT count(*) n FROM repair_log WHERE user_id=?').get(P.uid).n >= 1); await P.c('/api/account', 'DELETE', { password: 'replica-test-password' }); assert.equal(db.prepare('SELECT count(*) n FROM repair_log WHERE user_id=?').get(P.uid).n, 0, 'deleted with the profile');

@@ -4,8 +4,9 @@
 // So the account balance is minus what you owe: previous -500, purchase -100, payment +200 -> -400 (you owe $400).
 // Purchases are spending. Fees and interest are a cost of borrowing (their own category). A cash advance is borrowed
 // cash, not spending. A payment is money moving from checking to the card - it reduces the debt and is never spending.
+const L = require('./layout');
 const r2 = n => Math.round((n + Number.EPSILON) * 100) / 100;
-const MONEY = '(-?\\s?\\(?\\$?\\s?-?[\\d,]+\\.\\d{2}\\)?-?)';
+const MONEY = '(-?[ \\t]?\\(?\\$?[ \\t]?-?[\\d,]+\\.\\d{2}\\)?-?)'; /* never across a line break */
 const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, sept: 9, oct: 10, nov: 11, dec: 12 }; const monNo = s => MON[String(s).toLowerCase().replace(/\.$/, '').slice(0, 4)] || MON[String(s).toLowerCase().slice(0, 3)];
 const toNum = s => { const raw = String(s).trim(); const neg = /^-|-$|^\(.*\)$/.test(raw) || /^\$?\s?-/.test(raw.replace(/^\(/, '')); const v = Number(raw.replace(/[()$,\s-]/g, '')); return neg ? -v : v; };
 const grabMoney = (text, re) => { const m = text.match(re); return m ? toNum(m[1]) : null; };
@@ -24,14 +25,17 @@ const CAT = { Payment: 'Card payment', Refund: 'Refund', Interest: 'Fees & inter
 function parseCard(text) {
   const t = String(text || '');
   if (!(/minimum payment/i.test(t) && /new balance|previous balance|credit limit|payment due date/i.test(t))) return null;
-  const previous = grabMoney(t, new RegExp('previous balance[^\\d$(\\-\\n]{0,25}' + MONEY, 'i'));
-  const newBal = grabMoney(t, new RegExp('new balance[^\\d$(\\-\\n]{0,25}' + MONEY, 'i'));
+  /* a balance is read next to its label, or under it when the summary is a table (labels on one row, values below: finding 15) */
+  const M = L.model(t); const under = re => { const f = L.field(M, re, 'money', { below: true }); return f ? f.value.signed : null; };
+  let previous = grabMoney(t, new RegExp('previous balance[^\\d$(\\-\\n]{0,25}' + MONEY, 'i')); if (previous == null) previous = under(/previous balance|balance last statement|beginning balance/);
+  let newBal = grabMoney(t, new RegExp('new balance[^\\d$(\\-\\n]{0,25}' + MONEY, 'i')); if (newBal == null) newBal = under(/new balance|statement balance|ending balance/);
   // statement dates: "closing date 10/31/2026" or a period "09/18/2026 - 10/17/2026"
-  let end = null, start = null; const yr = y => (String(y).length === 2 ? 2000 + Number(y) : Number(y));
+  let end = null, start = null, periodBasis = 'printed'; const yr = y => (String(y).length === 2 ? 2000 + Number(y) : Number(y));
   let m = t.match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})\s*(?:-|to|through)\s*(\d{1,2})\/(\d{1,2})\/(\d{2,4})/); // a period "09/18/26 - 10/17/26" wins
   if (m) { start = iso(+m[1], +m[2], yr(m[3])); end = iso(+m[4], +m[5], yr(m[6])); }
   else if ((m = t.match(/([A-Za-z]{3,9})\.?\s+(\d{1,2}),?\s+(\d{4})\s*(?:-|–|to|through)\s*([A-Za-z]{3,9})\.?\s+(\d{1,2}),?\s+(\d{4})/)) && monNo(m[1]) && monNo(m[4])) { start = iso(monNo(m[1]), +m[2], +m[3]); end = iso(monNo(m[4]), +m[5], +m[6]); } // a period written with month names: "Sep 20, 2026 - Oct 20, 2026"
   else if ((m = t.match(/(?:statement\s+)?closing date[:\s]*(\d{1,2})\/(\d{1,2})\/(\d{2,4})/i))) end = iso(+m[1], +m[2], yr(m[3]));
+  if (!start || !end) { const per = L.periodOf(t); if (per.start && per.end) { start = per.start; end = per.end; } else if (!end && per.end) end = per.end; }
   const endY = end ? Number(end.slice(0, 4)) : new Date().getUTCFullYear(), endM = end ? Number(end.slice(5, 7)) : 12;
   const txs = []; const lineRe = new RegExp('^\\s*(\\d{1,2})\\/(\\d{1,2})(?:\\/(\\d{2,4}))?\\s+(?:\\d{1,2}\\/\\d{1,2}(?:\\/\\d{2,4})?\\s+)?(.+?)\\s+' + MONEY + '\\s*$');
   // rows written with numeric dates ("9/14") or month names ("Sep 14  Sep 15  Description  $12.34", credits as "- $40.00")
@@ -49,6 +53,7 @@ function parseCard(text) {
   const warnings = []; if (reconciles === false) warnings.push(`Previous balance + charges - payments = ${-computedEnding}, but the statement says the new balance is ${-ending}. Check the rows.`);
   if (reconciles === null) warnings.push('I could not find both the previous and the new balance, so I could not double-check this card statement.');
   const ds = txs.map(x => x.date).sort();
-  return { format: 'card', bank: null, period: { start: start || ds[0], end: end || ds[ds.length - 1] }, beginning, ending, computedEnding, reconciles, transactions: txs, warnings, card: { previous, newBalance: newBal } };
+  if (!start || !end) { periodBasis = 'rows'; warnings.push(`The statement period is not printed in a form I know, so the period shown is the first and last row date (${start || ds[0]} to ${end || ds[ds.length - 1]}).`); }
+  return { format: 'card', bank: null, periodBasis, period: { start: start || ds[0], end: end || ds[ds.length - 1] }, beginning, ending, computedEnding, reconciles, transactions: txs, warnings, card: { previous, newBalance: newBal } };
 }
 module.exports = { parseCard, kindOf };

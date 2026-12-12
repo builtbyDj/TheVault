@@ -14,13 +14,28 @@ const DEBT_REF_TABLES = [['transactions', 'debt_id'], ['goals', 'debt_id'], ['vf
 const r2 = n => Math.round(n * 100) / 100;
 const dom = d => Number(String(d).slice(8, 10));
 
+/* Account identity (Phase B, root cause R2). One issuer printed two ways ("Credit One Bank" and "CREDIT ONE BANK, N.A.") is the
+   same issuer. Statements are never put together on the last four digits or matching balances alone: when the identity
+   evidence is incomplete or disagrees, the person confirms, and the API refuses to file the group until they do. */
+const normInst = s => { const t = String(s || '').toLowerCase().replace(/[.,'’]/g, ' ').replace(/\b(?:n ?a|inc|corp(?:oration)?|co|the|llc)\b/g, ' ').replace(/\s+/g, ' ').trim(); return t || null; };
+function sameAccountDoubt(ids) {
+  if (!ids || ids.length < 2) return null; const uniq = a => [...new Set(a)]; ids = ids.map(i => ({ ...i, institution: i.institution || i.issuer || null })); /* the issuer a card reader found counts as the institution */
+  const l4 = uniq(ids.map(i => i.last4).filter(Boolean)); if (l4.length > 1) return { block: true, text: `These statements print different account numbers (ending ${l4.join(' and ')}). They are never filed into one account.` };
+  const kinds = uniq(ids.map(i => i.kind).filter(k => k && k !== 'unknown')); if (kinds.length > 1) return { block: true, text: `These are different kinds of document (${kinds.map(k => k.replace('_', ' ')).join(' and ')}). They are never filed into one account.` };
+  const why = []; const names = uniq(ids.map(i => i.institution).filter(Boolean)); if (uniq(names.map(normInst)).length > 1) why.push(`the issuer is printed as ${names.map(n => '"' + n + '"').join(' and ')}`);
+  /* a statement is tied to the others by its number or by the same named issuer; one tied by neither joined on balances alone */
+  const common = uniq(names.map(normInst)).length === 1 ? normInst(names[0]) : null; const loose = ids.filter(i => !i.last4 && !(common && normInst(i.institution) === common)).length;
+  if (!l4.length && !names.length) why.push('none of them prints an account number or an issuer, so only their balances tie them together'); else if (loose) why.push(`${loose} of them print${loose === 1 ? 's' : ''} neither the account number nor the issuer`);
+  return why.length ? { block: false, text: `Confirm these statements are the same account before filing: ${why.join(', and ')}. Nothing is put together on the last four digits or matching balances alone.` } : null;
+}
+
 // statements: [{ id, doc_id, period_start, period_end, opening, closing, format, text? }] -> groups, one per card
 function groupCardStatements(statements, detect = () => ({})) {
   const st = [...statements].sort((a, b) => String(a.period_end).localeCompare(String(b.period_end))); const groups = [];
   for (const s of st) { const d = detect(s) || {};
     const fit = g => { const last = g.items[g.items.length - 1];
-      if (d.last4 && g.last4 && d.last4 !== g.last4) return -1; if (d.institution && g.institution && d.institution.toLowerCase() !== g.institution.toLowerCase()) return -1;
-      let score = 0; if (d.last4 && g.last4 === d.last4) score += 4; if (d.institution && g.institution && d.institution.toLowerCase() === g.institution.toLowerCase()) score += 2;
+      if (d.last4 && g.last4 && d.last4 !== g.last4) return -1; const instClash = d.institution && g.institution && normInst(d.institution) !== normInst(g.institution); if (instClash && !(d.last4 && g.last4 && d.last4 === g.last4)) return -1; /* same number, issuer read two ways: kept together, but only once you confirm */
+      let score = 0; if (d.last4 && g.last4 === d.last4) score += 4; if (d.institution && g.institution && normInst(d.institution) === normInst(g.institution)) score += 2;
       if (s.opening != null && last.closing != null && Math.abs(Number(s.opening)) >= 0.01 && Math.abs(Number(s.opening) - Number(last.closing)) < 0.005) score += 3;
       const gap = Math.abs(dom(s.period_end) - dom(last.period_end)); if (Math.min(gap, 31 - gap) <= 2) score += 1; return score; };
     // joining a card needs strong evidence: the balance carrying over (3) or the same last four (4). The same issuer (2) or closing day (1)
@@ -28,13 +43,13 @@ function groupCardStatements(statements, detect = () => ({})) {
     const cands = groups.map(g => ({ g, sc: fit(g) })).filter(x => x.sc >= 3).sort((a, b) => b.sc - a.sc); const best = cands[0];
     if (best && cands[1] && cands[1].sc === best.sc) { best.g.ambiguous = (best.g.ambiguous || 0) + 1; cands[1].g.ambiguous = (cands[1].g.ambiguous || 0) + 1; }
     const near = groups.filter(g => fit(g) >= 1 && fit(g) < 3);
-    if (best) { best.g.items.push(s); best.g.institution ||= d.institution || null; best.g.last4 ||= d.last4 || null; best.g.issuer ||= d.issuer || null; }
-    else groups.push({ items: [s], institution: d.institution || null, last4: d.last4 || null, issuer: d.issuer || null, closingDay: dom(s.period_end), possiblySameAs: near.length ? near.length : 0 }); }
+    if (best) { best.g.ids.push(d); best.g.items.push(s); best.g.institution ||= d.institution || null; best.g.last4 ||= d.last4 || null; best.g.issuer ||= d.issuer || null; }
+    else groups.push({ ids: [d], items: [s], institution: d.institution || null, last4: d.last4 || null, issuer: d.issuer || null, closingDay: dom(s.period_end), possiblySameAs: near.length ? near.length : 0 }); }
   return groups.map((g, i) => { const newest = g.items[g.items.length - 1]; const who = g.institution || g.issuer;
     return { key: 'g' + (i + 1), suggestedName: who ? `${who} card${g.last4 ? ' ending ' + g.last4 : ''}` : `Card ${i + 1} (statements close around day ${g.closingDay})`, institution: g.institution, last4: g.last4, closingDay: g.closingDay,
       statements: g.items.map(x => ({ id: x.id, docId: x.doc_id, from: x.period_start, to: x.period_end, opening: x.opening, closing: x.closing })), newest: { to: newest.period_end, closing: newest.closing, docId: newest.doc_id },
       identifiedBy: [g.last4 ? 'the last four digits it prints' : null, g.institution ? 'the issuer it names' : null, g.items.length > 1 ? 'balances that carry from one statement to the next and the same closing day' : null].filter(Boolean),
-      needsConfirmation: g.ambiguous ? 'A statement here could also continue another card. Confirm these statements belong together before applying.' : null,
+      needsConfirmation: [g.ambiguous ? 'A statement here could also continue another card. Confirm these statements belong together before applying.' : null, (sameAccountDoubt(g.ids) || {}).text || null].filter(Boolean).join(' ') || null,
       note: g.possiblySameAs ? 'This may be the same card as another group (same issuer or closing day, but no balance carries over). It is kept separate; merge it later if it is the same card.' : null }; });
 }
 
@@ -130,4 +145,4 @@ function makeRepair({ db, D, X, todayStr, applyTransfers }) {
   const log = uid => db.prepare('SELECT id, kind, created, status, undone FROM repair_log WHERE user_id=? ORDER BY id DESC').all(uid);
   return { scan, apply, reimportPlan, reimport, undo, log };
 }
-module.exports = { makeRepair, groupCardStatements };
+module.exports = { makeRepair, groupCardStatements, sameAccountDoubt, normInst };

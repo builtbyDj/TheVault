@@ -88,7 +88,7 @@ function accountNumbers(M, skip, first) {
 
 /* ---------- institution ---------- */
 const ISSUER_WORDS = /(?:bank(?:ing)?|credit union|credit|financial|finance|lending|loan servicing|wallet|pay|card services|bancorp)$/i;
-const NOT_NAME = /\b(?:statement|summary|account|page|period|date|balance|member|customer|billing|payment|transactions?|description|amount|questions?|continued|monthly|information|number|ending|total|fees?|interest|rewards card|platinum|gold|signature|earnings|gross|net|deductions|taxes|employee|hours|rate|current|ytd)\b|\d|[:@$%]/i;
+const NOT_NAME = /\b(?:statement|summary|account|page|period|date|balance|member|customer|billing|payments?|purchases?|credits?|available|activity|fees? charged|interest charged|visa|mastercard|secured|transactions?|description|amount|questions?|continued|monthly|information|number|ending|total|fees?|interest|rewards card|platinum|gold|signature|earnings|gross|net|deductions|taxes|employee|hours|rate|current|ytd)\b|\d|[:@$%]/i;
 // The institution is a name in the header: preferably one ending in an issuer word (Bank, Banking, Credit Union, Wallet,
 // Pay...), otherwise the first name-like cell of the page when the same name appears again elsewhere in the document
 // (a disclaimer, a footer, a page-2 header) - a person's name or a slogan does not repeat as a name.

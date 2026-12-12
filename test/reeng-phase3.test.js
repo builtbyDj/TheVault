@@ -16,7 +16,7 @@ test.after(() => srv.close());
 async function load(Pp, files) { const res = []; for (const [name, text] of files) res.push({ name, text, r: await Pp.up(name, text) });
   const pending = res.filter(x => x.r.status === 409 && x.r.j.docId).map(x => ({ docId: x.r.j.docId, text: x.text })); if (!pending.length) return res;
   const plan = (await Pp.c('/api/upload/plan', 'POST', { docs: pending })).j; const texts = Object.fromEntries(pending.map(p => [p.docId, p.text]));
-  const groups = plan.groups.map(g => ({ files: g.files.map(f => ({ docId: f.docId, text: texts[f.docId] })), accountId: g.existing && g.existing.confidence === 'high' ? g.existing.id : null, newAccount: g.existing && g.existing.confidence === 'high' ? null : { name: g.suggestedName, type: g.type, institution: g.institution, last4: g.last4 } }));
+  const groups = plan.groups.map(g => ({ files: g.files.map(f => ({ docId: f.docId, text: texts[f.docId] })), confirmedSame: !!g.needsConfirmation, accountId: g.existing && g.existing.confidence === 'high' ? g.existing.id : null, newAccount: g.existing && g.existing.confidence === 'high' ? null : { name: g.suggestedName, type: g.type, institution: g.institution, last4: g.last4 } }));
   const conf = (await Pp.c('/api/upload/confirm', 'POST', { groups })).j; assert.ok(conf.results.every(x => x.status === 'filed'), JSON.stringify(conf.results)); return res; }
 const HS = R.household(), CS = R.caseSet();
 const HFILES = () => [...HS.checking.map((t, i) => ['h-checking-' + i + '.txt', t]), ...HS.wallet.map((t, i) => ['h-wallet-' + i + '.txt', t]), ...HS.cardA.map((t, i) => ['h-card-a-' + i + '.txt', t]), ...HS.cardB.map((t, i) => ['h-card-b-' + i + '.txt', t])];

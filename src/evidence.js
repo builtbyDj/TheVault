@@ -10,23 +10,7 @@ const OWN = t => (t.pair_id && ['auto', 'yes', 'mark'].includes(t.xfer)) || ['ye
 const dayAfter = d => new Date(Date.parse(d + 'T00:00:00Z') + 864e5).toISOString().slice(0, 10);
 const words = s => String(s || '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length >= 4 && !['bill', 'payment', 'monthly', 'autopay', 'card'].includes(w));
 
-/* the plain status of one document, in the words of the validation plan: Uploaded, Extracted, Reviewed, Imported, Partially
-   processed, Unsupported, Unreadable, plus Duplicate, Held (several accounts) and Set aside */
-function plainStatus(d, o, imported) {
-  const found = o && o.found || 0;
-  if (o && o.status === 'set aside') return { key: 'set aside', label: 'Set aside', why: 'You set it aside. It is not counted anywhere.' };
-  if (o && o.multipleAccounts && !imported) return { key: 'held', label: 'Held: several accounts', why: `It holds ${o.multipleAccounts.length} accounts (ending ${o.multipleAccounts.join(' and ')}). One document is never read into several accounts, so nothing was taken from it. To proceed, add each account's own statement, or enter the figures by hand.` };
-  if (imported > 0 && o && o.reconciles === false) return { key: 'partial', label: 'Partially processed', why: `${imported} rows were imported, but they do not add up to the statement's own opening and closing balances. Some rows may be missing or misread. Compare it with the original before relying on it.` };
-  if (imported > 0) return { key: 'imported', label: 'Imported', why: `${imported} row${imported === 1 ? '' : 's'} imported${o && o.reconciles === true ? ' and they add up to the statement\'s own totals' : o && o.reconciles == null ? '; the statement prints no totals to check them against' : ''}.` };
-  if (d.rows === 0 && found > 0 && o && o.status === 'filed') return { key: 'duplicate', label: 'Duplicate', why: `All ${found} rows were already on file from another statement. Nothing was counted twice.` };
-  if (o && o.status === 'reviewed') return { key: 'reviewed', label: 'Reviewed', why: 'Its values (not transactions) were reviewed and saved.' };
-  if (o && o.status === 'needs your confirmation' && (!o.kind || o.kind === 'unknown')) return { key: 'unsupported', label: 'Unsupported', why: 'Its text was read, but I could not tell what this document is (it may be an investment, insurance or other statement the Vault does not file). Nothing was taken from it and no account was made for it. If it is one of your bank, card or wallet statements, choose its account on Add statements.' };
-  if (o && ['values to review', 'needs your confirmation'].includes(o.status)) return { key: 'extracted', label: 'Extracted, waiting for you', why: o.note || 'Read, and waiting for your confirmation.' };
-  if (o && o.shape && o.shape.lines === 0) return { key: 'unreadable', label: 'Unreadable', why: 'No text could be read from it. A scanned image or a photo has no text layer, so nothing was taken from it and nothing was assumed. Upload a text copy (the bank\'s own PDF or CSV), add a screenshot of each page, or enter its figures by hand.' };
-  if (o && ['not read', 'left stored'].includes(o.status)) return { key: 'unsupported', label: 'Unsupported', why: o.note || 'Its text was read, but it is not a document type the Vault files. Nothing was taken from it.' };
-  if (!o) return { key: 'uploaded', label: 'Uploaded', why: 'Stored, but no reading of it was recorded.' };
-  return { key: 'uploaded', label: 'Uploaded', why: o.note || '' };
-}
+const DR = require('./docrecord'); const plainStatus = DR.plainStatus;
 
 function build(c) {
   const { today, docs, outcomes = {}, statements = [], accounts = [], debts = [], txs = [], terms = {}, pic = {}, dna = {}, plan = {}, payday = {}, fc = {} } = c;
@@ -37,13 +21,13 @@ function build(c) {
   /* 1. every document */
   const docRows = docs.map(d => { const o = outcomes[d.id] || null; const mine = rowsOf(d.id); const st = statements.filter(s => s.doc_id === d.id); const s0 = st[0] || null; const a = s0 ? acctOf(s0.account_id) : mine[0] ? acctOf(mine[0].account_id) : null;
     const excluded = mine.filter(OWN).length, debtPay = mine.filter(t => !OWN(t) && t.debt_id).length, waiting = mine.filter(t => t.xfer === 'maybe').length; const found = o && o.found || 0;
-    const ps = plainStatus(d, o, mine.length);
+    const rec = DR.record(d, o, mine.length); const ps = rec;
     return { id: d.id, name: d.name, status: ps.label, statusKey: ps.key, statusWhy: ps.why, original: d.original, what: d.what || (o && o.what) || null,
       institution: a ? a.institution || null : null, accountType: a ? a.type : o && o.kind === 'loan_statement' ? 'loan' : null, last4: a ? a.last4 || null : null, account: a ? a.name : null,
       period: s0 ? { start: s0.period_start, end: s0.period_end } : null, opening: s0 ? s0.opening : null, closing: s0 ? s0.closing : null, reconciles: s0 ? (s0.reconciles == null ? null : !!s0.reconciles) : o ? o.reconciles ?? null : null,
-      counts: { extracted: found, imported: mine.length, duplicates: Math.max(0, found - mine.length), excludedTransfers: excluded, debtPayments: debtPay, waitingForYou: waiting, repeatUploads: o && o.duplicateUploads || 0 } }; });
+      group: rec.group, counts: { extracted: rec.counts.read, imported: mine.length, newWhenFiled: rec.counts.new, duplicates: rec.counts.duplicates, rowsWaitingToBeFiled: rec.counts.waiting, excludedTransfers: excluded, debtPayments: debtPay, waitingForYou: waiting, repeatUploads: o && o.duplicateUploads || 0 } }; });
   const count = k => docRows.filter(d => d.statusKey === k).length;
-  const docSummary = { uploaded: docRows.length, imported: count('imported'), reviewed: count('reviewed'), partial: count('partial'), duplicate: count('duplicate'), extracted: count('extracted'), unsupported: count('unsupported'), unreadable: count('unreadable'), held: count('held'), setAside: count('set aside'), notRecorded: count('uploaded') };
+  const docSummary = { ...DR.summarize(docRows.map(d => ({ group: d.group, counts: { waiting: d.counts.rowsWaitingToBeFiled } }))), uploaded: docRows.length, imported: count('imported'), reviewed: count('reviewed'), partial: count('partial'), duplicate: count('duplicate'), extracted: count('extracted'), unsupported: count('unsupported'), unreadable: count('unreadable'), held: count('held'), setAside: count('set aside'), notRecorded: count('uploaded') };
   docSummary.reconciled = docRows.filter(d => (d.statusKey === 'imported' && d.reconciles === true) || d.statusKey === 'reviewed' || d.statusKey === 'duplicate').length;
   docSummary.needsReview = docRows.filter(d => ['partial', 'extracted', 'unsupported', 'unreadable', 'held', 'uploaded'].includes(d.statusKey) || (d.statusKey === 'imported' && d.reconciles !== true)).length;
 

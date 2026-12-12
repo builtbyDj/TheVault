@@ -28,7 +28,9 @@ const KINDS = {
   paystub: { role: 'income', sig: [[/gross (?:pay|earnings|wages)|total gross/i, 2, 'gross pay'], [/net pay/i, 2, 'net pay'], [/\bytd\b|year[- ]to[- ]date/i, 1, 'year to date'], [/pay(?:ment)? date|pay period|earnings statement|pay ?stub|pay advice/i, 1, 'pay date']], need: 4, veto: [] },
 };
 // an institution is EVIDENCE, never a requirement: a line in the header that names an issuer (a bank, card or wallet provider)
-const ISSUER = /^\s*([A-Z][A-Za-z&.'\- ]{1,40}?(?:Bank|Card|Credit|Financial|Capital One|Credit Union|Federal Credit Union|Wallet|Pay|Inc\.?|N\.A\.))\b/m;
+const ISSUER = /^\s*([A-Za-z][A-Za-z&.'\- ]{1,40}?\b(?:Bank|Card|Credit|Financial|Capital One|Credit Union|Federal Credit Union|Wallet|Pay|Inc\.?|N\.A\.))(?![A-Za-z])/im;
+/* words that make a header line a label or a product description, never the issuer's name (findings 2 and 17: "Available Credit", "Payments", "Secured Visa Credit Card") */
+const NOT_ISSUER = /\b(?:available|limit|line|other|total|amount|payments?|purchases?|advances?|balance|minimum|due|new|previous|past|fees?|interest|statement|summary|account|gross|net|take[- ]home|earnings|deductions|your|please|make|send|mail|visa|mastercard|discover card|amex|secured|platinum|gold|signature|rewards|cash back|student|business|world|elite|preferred)\b/i;
 const KNOWN = [[/\bchime\b/i, 'Chime'], [/\bchase\b/i, 'Chase'], [/bank of america/i, 'Bank of America'], [/wells fargo/i, 'Wells Fargo'], [/capital one/i, 'Capital One'], [/\bciti(?:bank)?\b/i, 'Citi'], [/\bdiscover\b/i, 'Discover'], [/\bsynchrony\b/i, 'Synchrony'], [/american express|\bamex\b/i, 'American Express'], [/\bcash app\b/i, 'Cash App'], [/\bpaypal\b/i, 'PayPal'], [/\bvenmo\b/i, 'Venmo']];
 
 function identify(text, name = '') {
@@ -43,7 +45,7 @@ function identify(text, name = '') {
   // institution and account number by position (requirement 6): see src/layout.js
   const M = L.model(t); const lines = t.replace(/\r/g, '').split('\n'); const firstRow = lines.findIndex(isRow); const headEnd = firstRow < 0 ? Math.min(lines.length, 80) : firstRow;
   const laidInst = L.institution(M, headEnd);
-  let inst = (KNOWN.find(([re]) => re.test(R.head) || re.test(R.foot)) || [])[1] || (laidInst && /issuer/.test(laidInst.how) ? laidInst.name : null) || [(R.head.match(ISSUER) || [])[1]].filter(x => x && !/\b(?:gross|net|take[- ]home|earnings|deductions|total|payment|balance|statement)\b/i.test(x))[0] || (laidInst ? laidInst.name : null) || null;
+  let inst = (KNOWN.find(([re]) => re.test(R.head) || re.test(R.foot)) || [])[1] || (laidInst && /issuer/.test(laidInst.how) ? laidInst.name : null) || [...R.head.matchAll(new RegExp(ISSUER.source, 'gim'))].map(x => x[1].trim()).filter(x => !NOT_ISSUER.test(x))[0] || (laidInst ? laidInst.name : null) || null;
   if (laidInst && inst === laidInst.name) evidence.push(`institution: ${laidInst.how}`);
   // a wallet statement prints its provider's name as the first line of the header; used only when nothing else names it
   if (!inst && top && top.kind === 'wallet_statement') { const first = R.head.split('\n').map(l => l.trim()).find(Boolean) || ''; if (/^[A-Z][A-Za-z&.' -]{1,30}$/.test(first) && first.split(/\s+/).length <= 3 && !/statement|summary|account|monthly/i.test(first)) { inst = first; evidence.push('provider name: the first line of the header'); } }
