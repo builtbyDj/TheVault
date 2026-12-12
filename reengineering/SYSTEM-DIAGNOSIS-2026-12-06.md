@@ -494,9 +494,9 @@ Status:
 | # | Sev | Finding (short) | Root cause | Phase | Status | Test |
 |---|---|---|---|---|---|---|
 | 1 | S1 | Own-wallet transfers counted as discretionary spending | R4 | C | Code | T6, T2 |
-| 2 | S1 | Card 5031 split into "Available Credit" group | R2 | B | Layout | T5 |
-| 3 | S1 | Every card row "duplicate" with no card account | R3 | B | Repro | T4 |
-| 4 | S1 | Card 5031 "1 read" per statement, not 3/10/2 | R1, R3 | B | Layout | T5 |
+| 2 | S1 | Card 5031 split into "Available Credit" group | R2 | B | Fixed (B) | T5 |
+| 3 | S1 | Every card row "duplicate" with no card account | R3 | B | Fixed (B) | T4 |
+| 4 | S1 | Card 5031 "1 read" per statement, not 3/10/2 | R1, R3 | B | Part fixed (B) | T5 |
 | 5 | S1 | Margin number shown while held | R6 | A | Fixed (A) | T1 |
 | 6 | S1 | What if: "$0.00/month available" while held | R5, R6 | A | Fixed (A) | T1 |
 | 7 | S1 | MRI Debt 100 "no debt" with cards and a car loan | R5 | E | Repro | T4, T7 |
@@ -506,12 +506,12 @@ Status:
 | 11 | S1 | Card purchases, obligations, debt-free and interest shown as $0 | R5 | A | Part fixed (A) | T1 |
 | 12 | S1 | Coach Learn "You have $0.00 saved" | R5 | A | Fixed (A) | T7 |
 | 13 | S1 | Shortage dated today, from a 10/31 balance | R8 | G | Code | T2 |
-| 14 | S2 | Wallet statements "not read" | R1 | B | Layout | T5 |
-| 15 | S2 | Card 5031 "did NOT reconcile" though it adds up | R1 | B | Layout | T5 |
-| 16 | S2 | Five card statements "not checked" | R1 | B | Repro | T5 |
-| 17 | S2 | Card 9421 issuer "Payments" | R2 | B | Repro | T5 |
-| 18 | S2 | Card statements: no period, opening/closing unknown | R1, R3 | B | Code | T5 |
-| 19 | S2 | Waiting files show no new/read count | R3 | B | Report | T4 |
+| 14 | S2 | Wallet statements "not read" | R1 | B | Part fixed (B) | T5 |
+| 15 | S2 | Card 5031 "did NOT reconcile" though it adds up | R1 | B | Part fixed (B) | T5 |
+| 16 | S2 | Five card statements "not checked" | R1 | B | Fixed (B) | T5 |
+| 17 | S2 | Card 9421 issuer "Payments" | R2 | B | Fixed (B) | T5 |
+| 18 | S2 | Card statements: no period, opening/closing unknown | R1, R3 | B | Fixed (B) | T5 |
+| 19 | S2 | Waiting files show no new/read count | R3 | B | Fixed (B) | T4 |
 | 20 | S2 | Utility paid every month not proposed | R1, R4 | C | Layout | T6 |
 | 21 | S2 | Own wallet not asked about as own account | R4 | C | Repro | T6 |
 | 22 | S2 | Coach does not understand basic questions | R9 | F | Repro | Coach set |
@@ -519,8 +519,8 @@ Status:
 | 24 | S2 | Future concludes "no surplus" while held | R6 | E | Fixed (A) | T4 |
 | 25 | S2 | Average paycheck shown as exact | R7 | D | Report | T2 |
 | 26 | S2 | Achievements awarded on day 1 | R6 | E | Repro | T4, T7 |
-| 27 | S3 | Card 9421 periods = first fee date | R1 | B | Repro | T5 |
-| 28 | S3 | Upload counts disagree | R3 | B | Report | T4 |
+| 27 | S3 | Card 9421 periods = first fee date | R1 | B | Fixed (B) | T5 |
+| 28 | S3 | Upload counts disagree | R3 | B | Fixed (B) | T4 |
 | 29 | S3 | Reimbursement counted among paychecks | R4 | C | Report | T6 |
 | 30 | S3 | Description cut into nonsense | R10 | G | Report | T5 |
 | 31 | S3 | "Mostly clear" while overdrawn | R6, R10 | E | Report | T4 |

@@ -137,3 +137,118 @@ The contract test is green for every synthetic customer and partial state, in bo
 **Phase A gate: passed.**
 
 Requirement 8 is not complete. Nothing is deployed.
+
+---
+
+## Phase B. Documents, readers and account grouping
+
+### What changed
+
+**One record for every stored document (`src/docrecord.js`).**
+- Every document belongs to exactly one group: filed, read and waiting for you, not read, or set aside.
+- Its counts are read, filed, new, duplicates and waiting. A row is a duplicate only once its document is filed into an account. Rows read from a statement that waits for an account are counted as waiting, never as duplicates.
+- The document list, the Documents screen headline, the upload report and the Evidence Center all use this record. They cannot disagree because they no longer count separately.
+- A waiting document says how many rows were read from it and why it waits.
+
+**Accounts are never put together on the last four digits and the balances alone (`src/repair.js`, `/api/upload/plan`, `/api/upload/confirm`).**
+- `sameAccountDoubt` compares the identity each statement prints: issuer, last four digits and kind.
+  - Different last four digits, or a card and a bank account: never one account.
+  - The issuer printed two ways, or a statement that prints no number and no common issuer: one group, filed only after the person ticks "These statements are the same account".
+- The plan and the confirm step read identity through the same function (`docIdentity`), so they cannot disagree.
+- The rule is enforced in the API, before any account is made. An unconfirmed group is refused with its reason, and nothing is created. The screen's checkbox is not the control.
+- A statement read as money you hold whose type it does not print (a bank or a wallet) never files itself into the starting account. It waits, and the confirm step offers the account type: checking, savings or wallet.
+- Every result that is not filed names its file.
+
+**The issuer is read from the document's own header (`src/identify.js`, `src/layout.js`).**
+- It is matched in any letter case.
+- A summary label, a section header or a product name is never the issuer. Examples are "Payments", "Available Credit", "Secured Visa" and "Purchases".
+- With no issuer printed, none is invented.
+
+**The readers are general, not fitted to one provider (`src/card.js`, `src/layout.js`, `src/tableread.js`, `src/identify.js`).**
+- Balances are read beside their label or under it in a summary table.
+- Money printed on one line is never joined to a number on the next line.
+- The statement period is read in each printed form. Where only a closing date and the days in the billing cycle are printed, the start is worked out from them. It is never taken from the date of one fee.
+- "Previous Statement Balance" and "Statement Balance" wordings are read.
+- A header row ends a section, and a line holding an amount is never taken for a section heading.
+- A statement with a running balance column and a printed opening or closing balance, and no minimum payment, is read as an account you hold even when its summary uses none of the usual bank or wallet words.
+
+### Architectural enforcement added
+
+- **`test/reader-variants.test.js`.** Fifteen synthetic layouts are written from one truth per kind: five wallet, five card and five bank account (`test/system/layouts.js`).
+  - They differ in where the balances sit, how money in and out is shown (signs, separate columns, CR marks, parentheses), how rows are grouped (sections, newest first, wrapped descriptions) and how the period is printed.
+  - Each must read with its printed period, reconcile, and give back exactly the rows written.
+  - A new provider-specific shortcut that breaks another layout fails the build.
+- **The same fifteen layouts as real PDF pages (`test/pdfcorpus/variants.js`).**
+  - Every cell is placed at its own column position in a proportional font, with money right-aligned to the end of its column.
+  - The pages are read by the production pdf.js reader inside the built single-file app.
+  - Their pdf.js text is stored and re-scored by `test/reeng-pdf-layout.test.js` on every run.
+- **The scorer now checks the statement period** wherever a PDF set records it, in every set.
+- **`test/identity-reading.test.js` (B-2, B-15/16/18, B-17, B-27, B-31) and `test/docrecord.test.js` (B-R3, B-3, B-19, B-28).** These run through the real API where the finding was about the API.
+
+### Checks run
+
+| Check | Result |
+|---|---|
+| `npm test` (all suites) | 520 of 520 pass, 0 fail |
+| `test/reader-variants.test.js` | 15 of 15 layouts read correctly. Before this phase's reader changes: 13 of 15, then 15 of 15 |
+| `node test/pdfcorpus/run.js --set=variants` (real PDFs, production pdf.js) | 120 of 120 checks; 15 of 15 documents fully read |
+| Earlier PDF sets, re-run through the production reader | corpus 72 of 72; held-out 45 of 45; second held-out 62 of 62; household 167 of 167; scenarios 24 of 24. Counts rose because the period is now checked too |
+| Browser check `reengineering/evidence/scripts/phase-b-ui.js`, website build served locally | 17 of 17 checks; 0 page errors; 0 outside requests |
+| The same check on the single-file edition | 17 of 17 checks; 0 page errors; 0 outside requests |
+| B-31 with the account-matching change removed | fails ("filed at upload: 8 of 8 rows"); passes with it |
+
+How the browser check works:
+- It uploads four real synthetic PDFs through the upload screen:
+  - a wallet printed newest first with day-first dates and no opening balance;
+  - a bank statement with its balances in a summary table;
+  - a card statement that prints only a closing date and the days in its billing cycle;
+  - the same card's next statement, with its issuer printed another way.
+- It files once without ticking the box, then reads the waiting statements again and files with the box ticked.
+- Screenshots: `reengineering/evidence/screenshots/phase-b/`.
+- Outputs: `reengineering/evidence/out/phase-b-hosted.json` and `phase-b-single.json`.
+
+What the checks found and what was fixed, not loosened:
+- The wallet layout without an opening balance was read as "unknown". It is now read as an account you hold.
+- A new "running balance" signal first tipped one held-out wallet into a tie with a bank statement. The signal was moved out of the scoring and used only where no kind is recognised.
+- The browser check showed that the wallet, whose type is open, was filed into the starting account at upload without asking. That is now refused (B-31).
+- The screen promised "you choose the account type when you file it" but offered no choice. The choice now exists for those statements only.
+- Refused files had no name in the result. They are now named.
+
+### Findings closed
+
+| # | Finding | Proof |
+|---|---|---|
+| 2 | Card split into an "Available Credit" group | B-17, B-2 |
+| 3 | Every card row "duplicate" with no card account | B-3, B-R3 |
+| 16 | Card statements "not checked" | B-15/16/18, reader variants |
+| 17 | Issuer read as "Payments" | B-17 |
+| 18 | Card statements: no period, opening and closing unknown | B-15/16/18, B-27, reader variants (card) |
+| 19 | Waiting files show no new or read count | B-19, B-3, browser check |
+| 27 | Period taken from the first fee date | B-27, reader variants (closing date with billing days) |
+| 28 | Upload counts disagree | B-28, browser check (screen headline equals the API record) |
+| 4 (part) | One card read as "1 read" per statement | Counts now come from one record (B-3, B-19). The owner's own layout is not yet available |
+| 14 (part) | Wallet statements "not read" | Five wallet layouts read from real PDFs. The owner's wallet layout is not yet available |
+| 15 (part) | Card "did NOT reconcile" though it adds up | Summary-table balances read (B-15/16/18). The owner's card layout is not yet available |
+
+### Blocked, not skipped
+
+- **The owner's four anonymized layouts have not arrived yet** (a P2P wallet, a secured card and two other cards).
+- When they arrive, each will be added as a skeleton to `test/system/layouts.js` beside the fifteen. The readers must pass all of them together.
+- Documents used to correct a failure stop counting as unseen.
+- Findings 4, 14 and 15 stay "part fixed" until then.
+
+### Left for later phases, on purpose
+
+- **Phase C:** what a transaction means (provider categories, lender payments, own-account P2P transfers, paycheck or reimbursement).
+- **Phase G:** the colour of the confirmation box. The box uses the existing warning style. That style is kept because an unconfirmed account blocks filing, but it is to be reviewed with the rest of the warning colours.
+
+### Gate
+
+Phase B's conditions are met for synthetic layouts:
+- at least five layouts per kind, read through the production PDF reader;
+- the document record agrees everywhere;
+- no account is put together without the person's confirmation when the identity evidence disagrees, enforced in the API.
+
+**Phase B gate: passed for synthetic layouts. The owner's real-layout check is blocked until the layouts arrive.**
+
+Requirement 8 is not complete. Nothing is deployed.
